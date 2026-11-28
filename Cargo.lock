@@ -5796,6 +5796,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "tuikit-lv"
+version = "0.1.0"
+dependencies = [
+ "ratatui",
+ "tui-input",
+ "tuikit-ui",
+]
+
+[[package]]
+name = "tuikit-lv-cli"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "tuikit-lv",
+ "tuikit-ui",
+]
+
+[[package]]
 name = "tuikit-mdexport"
 version = "0.1.0"
 dependencies = [

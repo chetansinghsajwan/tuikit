@@ -1,0 +1,22 @@
+[package]
+name = "tuikit-lv"
+description = "Log viewer for tuikit: follows a file or a pipe, colors levels, searches and filters by level"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "lv"
+path = "src/lib.rs"
+
+[dependencies]
+ratatui.workspace = true
+tui-input.workspace = true
+tuikit-ui.workspace = true

@@ -33,6 +33,7 @@
       kanata-status = "tuikit-kanata-status";
       tb = "tuikit-tb-cli";
       sm = "tuikit-sm-cli";
+      lv = "tuikit-lv-cli";
       nu = "tuikit-nu";
       mdexport = "tuikit-mdexport";
     };

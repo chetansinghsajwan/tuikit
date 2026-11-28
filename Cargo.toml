@@ -17,6 +17,7 @@ tuikit-diagnostics-panel = { version = "0.1.0", path = "crates/diagnostics-panel
 tuikit-files = { version = "0.1.0", path = "crates/files" }
 tuikit-git-core = { version = "0.1.0", path = "crates/git-core" }
 tuikit-git-panel = { version = "0.1.0", path = "crates/git-panel" }
+tuikit-lv = { version = "0.1.0", path = "crates/lv" }
 tuikit-nu-core = { version = "0.1.0", path = "tools/nu/core" }
 tuikit-pick = { version = "0.1.0", path = "crates/pick" }
 tuikit-pv = { version = "0.1.0", path = "crates/pv" }

@@ -9,6 +9,7 @@ A terminal UI toolkit in Rust (on [ratatui](https://ratatui.rs)) and the tools b
 - **`files`**: file explorer.
 - **`gu`**: multi-pane git screen.
 - **`tb`**: table editor (round-trips Markdown tables).
+- **`lv`**: log viewer (a file or a pipe, followed as it grows, colored levels, search, level filter).
 - **`nu`**: network connections (Wi-Fi, Bluetooth); NetworkManager and BlueZ on Linux, CoreWLAN and IOBluetooth on macOS.
 - **`mdexport`**: Markdown to PDF through Typst.
 
@@ -37,7 +38,7 @@ cargo test --workspace
 cargo run -p tuikit-pick-cli      # any tool: tuikit-<name>-cli, tuikit-gu, tuikit-nu, tuikit-mdexport
 ```
 
-With Nix, every tool is a package of the flake: `nix build .#pick` (also `pv`, `files`, `gu`, `tb`, `nu`, `mdexport`).
+With Nix, every tool is a package of the flake: `nix build .#pick` (also `pv`, `files`, `gu`, `tb`, `lv`, `nu`, `mdexport`).
 
 ## Design
 
