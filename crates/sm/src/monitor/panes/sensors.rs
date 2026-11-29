@@ -34,8 +34,15 @@ fn meter_row(
 
 impl Monitor {
     /// The sensors pane: the battery (a bar, whether it charges, how long it lasts, its history),
-    /// the graphics card, then every temperature as a bar toward its critical point.
-    pub(in crate::monitor) fn draw_sensors(&self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
+    /// the graphics card, then every temperature as a bar toward its critical point. On its own tab
+    /// (`is_full`) the battery history grows to a third of the pane.
+    pub(in crate::monitor) fn draw_sensors(
+        &self,
+        area: Rect,
+        buf: &mut Buffer,
+        cx: &ui::Context,
+        is_full: bool,
+    ) {
         let s = &self.sampler.snapshot;
         let inner = Self::pane(cx, buf, area, "sensors", false);
         if inner.height == 0 || inner.width == 0 {
@@ -46,7 +53,7 @@ impl Monitor {
             temps.push(Temp { label: "gpu".into(), celsius, critical: None });
         }
         let below = 1 + 2 + 1 + temps.len().max(1) as u16;
-        let mut y = self.draw_battery(buf, cx, inner, inner.y, below);
+        let mut y = self.draw_battery(buf, cx, inner, inner.y, below, is_full);
         y = Self::draw_gpu(buf, cx, inner, y, s.gpu.as_ref());
         if y >= inner.bottom() {
             return;
@@ -72,6 +79,7 @@ impl Monitor {
         inner: Rect,
         y: u16,
         below: u16,
+        is_full: bool,
     ) -> u16 {
         let theme = cx.theme;
         let s = &self.sampler.snapshot;
@@ -95,7 +103,8 @@ impl Monitor {
             buf.set_stringn(inner.x, y + 1, text, usize::from(inner.width), muted);
         }
         let mut next = y + 2;
-        let rows = inner.bottom().saturating_sub(next + below).min(HISTORY_ROWS);
+        let most_rows = if is_full { inner.height / 3 } else { HISTORY_ROWS };
+        let rows = inner.bottom().saturating_sub(next + below).min(most_rows);
         if s.battery.is_some() && rows >= 2 {
             let area = Rect { y: next, height: rows, ..inner };
             let area = graph::axis(cx, buf, area, &[(1.0, "100%"), (0.5, "50%"), (0.0, "0")]);

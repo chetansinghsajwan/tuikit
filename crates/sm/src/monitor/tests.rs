@@ -85,3 +85,58 @@ fn the_sensors_pane_keeps_a_row_for_the_gpu_and_the_network_names_its_overlap() 
     assert!(text.contains("gpu memory"), "the card has its rows, `n/a` or not");
     assert!(text.contains("█ both"), "the legend names the overlap color");
 }
+
+/// The monitor on tab `index`, drawn into `width` by `height`, or `None` when the sandbox hides the
+/// machine.
+fn drawn_tab(index: usize, width: u16, height: u16) -> Option<Vec<String>> {
+    let mut monitor = Monitor::new(Duration::from_secs(1), &[]).ok()?;
+    monitor.tab_select(index);
+    let theme = Theme::default();
+    let cx = ui::Context::new(&theme);
+    let area = Rect::new(0, 0, width, height);
+    let mut buf = Buffer::empty(area);
+    monitor.render(&cx, area, &mut buf);
+    if std::env::var_os("SM_SHOW").is_some() {
+        println!("{}", lines(&buf).join("\n"));
+    }
+    Some(lines(&buf))
+}
+
+#[test]
+fn the_strip_names_every_tab_and_the_overview_is_first() {
+    let Some(screen) = drawn(140, 40) else { return };
+    for label in ["1 Overview", "2 CPU", "3 Memory", "4 Network", "5 Sensors", "6 Processes"] {
+        assert!(screen[0].contains(label), "{label} is on the strip: {}", screen[0]);
+    }
+}
+
+#[test]
+fn a_pane_tab_shows_that_pane_alone() {
+    let titles = ["cpu", "memory", "network", "sensors", "processes"];
+    for (i, shown) in titles.iter().enumerate() {
+        let Some(screen) = drawn_tab(i + 1, 140, 40) else { return };
+        let text = screen.join("\n");
+        assert!(text.contains(&format!("─ {shown} ─")), "{shown} fills its tab");
+        for other in titles.iter().filter(|t| *t != shown) {
+            assert!(!text.contains(&format!("─ {other} ─")), "{other} is not on the {shown} tab");
+        }
+    }
+}
+
+#[test]
+fn tabs_wrap_around_and_the_process_keys_wait_for_a_screen_with_processes() {
+    let Ok(mut monitor) = Monitor::new(Duration::from_secs(1), &[]) else { return };
+    monitor.tab_prev();
+    assert_eq!(monitor.tab, Tab::Processes);
+    monitor.tab_next();
+    assert_eq!(monitor.tab, Tab::Overview);
+    monitor.tab_select(1);
+    let mut host = app::NoHost;
+    monitor.run_action("proc.details", &mut host);
+    assert!(matches!(monitor.mode, Mode::Normal), "no list to open details on in the CPU tab");
+    monitor.run_action("panel.cpu", &mut host);
+    assert!(monitor.panels.is_shown(Panel::Cpu), "panels are toggled on the overview only");
+    monitor.tab_select(5);
+    monitor.run_action("proc.details", &mut host);
+    assert!(matches!(monitor.mode, Mode::Details(_)));
+}

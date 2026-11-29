@@ -4,7 +4,7 @@
 use crate::panels::{Panel, Panels};
 use crate::procs::{self, Options, Order, Row, Sort};
 use crate::sample::Sampler;
-use app::{App, Host, Navigable, Request};
+use app::{App, Host, Navigable, Request, Tabbed};
 use glide::Glide;
 use panes::process_columns;
 use ratatui::buffer::Buffer;
@@ -12,6 +12,7 @@ use ratatui::crossterm::event::{Event, KeyCode};
 use ratatui::layout::Rect;
 use std::time::{Duration, Instant};
 use sysinfo::Signal;
+use tabs::Tab;
 use tui_input::Input;
 use ui::Component;
 use ui::footer::{Footer, Notice};
@@ -22,6 +23,8 @@ use ui::table::Table;
 mod glide;
 /// The panes, one file each.
 mod panes;
+/// The tabs: the overview and one full-screen tab per pane.
+mod tabs;
 
 /// What the footer is busy with: nothing, a filter being typed, or a signal waiting for a yes.
 enum Mode {
@@ -48,6 +51,8 @@ pub struct Monitor {
     interval: Duration,
     last_refresh: Instant,
     panels: Panels,
+    /// The screen being shown.
+    tab: Tab,
     glide: Glide,
     /// When the frame being drawn started, so every bar of a frame is at the same point of its glide.
     frame_time: Instant,
@@ -80,6 +85,7 @@ impl Monitor {
             interval,
             last_refresh: Instant::now(),
             panels: Panels::without(hidden),
+            tab: Tab::Overview,
             glide,
             frame_time: Instant::now(),
             options: Options::default(),
@@ -170,7 +176,12 @@ impl Monitor {
             Mode::Normal => match &self.message {
                 Some(notice) => Footer::Notice(notice),
                 None => Footer::Hint(format!(
-                    "s sort  r reverse  t tree  / filter  enter details  x terminate  X kill  1-5 panels  ? help  q quit  every {}ms",
+                    "{}  [ ] 1-6 tabs  ? help  q quit  every {}ms",
+                    if self.tab.shows_processes() {
+                        "s sort  r reverse  t tree  / filter  enter details  x terminate  X kill"
+                    } else {
+                        "space w panels on the overview"
+                    },
                     self.interval.as_millis()
                 )),
             },
@@ -243,30 +254,17 @@ impl App for Monitor {
         self.interval
     }
 
-    /// Draws the panes: cpu and memory and network on top, the processes below, the footer last.
+    /// Draws the tab strip, the screen of the active tab and the footer last.
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         if area.height < 6 || area.width < 20 {
             return;
         }
         self.frame_time = Instant::now();
+        let strip = Rect { height: 1, ..area };
         let footer = Rect { y: area.bottom() - 1, height: 1, ..area };
-        let body = Rect { height: area.height - 1, ..area };
-        let placed = self.panels.place(body);
-        if let Some(rect) = placed.cpu {
-            self.draw_cpu(rect, buf, cx);
-        }
-        if let Some(rect) = placed.memory {
-            self.draw_memory(rect, buf, cx);
-        }
-        if let Some(rect) = placed.sensors {
-            self.draw_sensors(rect, buf, cx);
-        }
-        if let Some(rect) = placed.network {
-            self.draw_network(rect, buf, cx);
-        }
-        if let Some(rect) = placed.processes {
-            self.draw_procs(rect, buf, cx);
-        }
+        let body = Rect { y: area.y + 1, height: area.height - 2, ..area };
+        self.draw_tabs(strip, buf, cx);
+        self.draw_tab(body, buf, cx);
         if self.glide.is_moving(self.frame_time) {
             cx.motion.request_frame();
         }
@@ -286,6 +284,19 @@ impl App for Monitor {
     }
 
     fn run_action(&mut self, id: &'static str, _host: &mut dyn Host) -> Request {
+        // The process keys act on a list that is not on screen in the other tabs.
+        let on_processes = !id.starts_with("sort.")
+            && !id.starts_with("filter.")
+            && !id.starts_with("proc.")
+            && id != "view.tree";
+        if !on_processes && !self.tab.shows_processes() {
+            return Request::None;
+        }
+        // Panels are placed on the overview only.
+        if id.starts_with("panel.") && self.tab != Tab::Overview {
+            self.say("panels are turned on and off on the overview", true);
+            return Request::None;
+        }
         match id {
             "sort.next" => {
                 self.list.sort_next(&process_columns());
@@ -340,6 +351,10 @@ impl App for Monitor {
     }
 
     fn navigable(&mut self) -> Option<&mut dyn Navigable> {
+        Some(self)
+    }
+
+    fn tabbed(&mut self) -> Option<&mut dyn Tabbed> {
         Some(self)
     }
 }

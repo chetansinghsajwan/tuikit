@@ -67,8 +67,15 @@ impl Monitor {
         y + 3
     }
 
-    /// The memory pane: memory, swap and every disk.
-    pub(in crate::monitor) fn draw_memory(&self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
+    /// The memory pane: memory, swap and every disk. On its own tab (`is_full`) the history graph
+    /// grows to a third of the pane and keeps the rows every disk needs.
+    pub(in crate::monitor) fn draw_memory(
+        &self,
+        area: Rect,
+        buf: &mut Buffer,
+        cx: &ui::Context,
+        is_full: bool,
+    ) {
         let s = &self.sampler.snapshot;
         let inner = Self::pane(cx, buf, area, "memory", false);
         if inner.height == 0 || inner.width == 0 {
@@ -82,7 +89,7 @@ impl Monitor {
         let mut y = inner.y;
         let gauge = Gauge::new("mem", Some((s.memory_used, s.memory_total)), memory);
         y = Self::draw_meter(inner, buf, cx, y, gauge);
-        y = self.draw_memory_history(inner, buf, cx, y);
+        y = self.draw_memory_history(inner, buf, cx, y, is_full);
         // A machine without swap has none to show: the pane says so.
         let usage = (s.swap_total > 0).then_some((s.swap_used, s.swap_total));
         y = Self::draw_meter(inner, buf, cx, y, Gauge::new("swap", usage, swap));
@@ -116,10 +123,22 @@ impl Monitor {
     /// The history of memory use as a graph under its meter, when the pane is tall enough to keep
     /// the swap meter below it (a graph under two rows is not worth the room); returns the row after
     /// it.
-    fn draw_memory_history(&self, inner: Rect, buf: &mut Buffer, cx: &ui::Context, y: u16) -> u16 {
+    fn draw_memory_history(
+        &self,
+        inner: Rect,
+        buf: &mut Buffer,
+        cx: &ui::Context,
+        y: u16,
+        is_full: bool,
+    ) -> u16 {
         let theme = cx.theme;
-        let swap_rows = 3;
-        let rows = inner.bottom().saturating_sub(y + swap_rows).min(HISTORY_ROWS);
+        let mut kept_rows = 3;
+        let mut most_rows = HISTORY_ROWS;
+        if is_full {
+            kept_rows += 3 * self.sampler.snapshot.disks.len().max(1) as u16;
+            most_rows = inner.height / 3;
+        }
+        let rows = inner.bottom().saturating_sub(y + kept_rows).min(most_rows);
         if rows < 2 {
             return y;
         }

@@ -9,13 +9,23 @@ use ratatui::style::Style;
 use ratatui::text::Span;
 use ui::{Component, graph};
 
+/// The cells one column of cores takes on the CPU tab, before the tab adds another column.
+const CORE_COLUMN_WIDTH: u16 = 36;
+
 /// The most rows the history graph takes; the cores under it keep what they need first.
 const GRAPH_ROWS: u16 = 5;
 
 impl Monitor {
     /// The CPU pane: a line of facts, the load of the whole machine over time as a graph, then the
-    /// cores in two columns as horizontal bars.
-    pub(in crate::monitor) fn draw_cpu(&self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
+    /// cores as horizontal bars in two columns. On its own tab (`is_full`) the graph takes the room
+    /// the cores leave and the cores spread over as many columns as the width holds.
+    pub(in crate::monitor) fn draw_cpu(
+        &self,
+        area: Rect,
+        buf: &mut Buffer,
+        cx: &ui::Context,
+        is_full: bool,
+    ) {
         let theme = cx.theme;
         let s = &self.sampler.snapshot;
         let inner = Self::pane(cx, buf, area, "cpu", false);
@@ -43,8 +53,10 @@ impl Monitor {
         if rest.height == 0 {
             return;
         }
-        let core_rows = (s.cores.len() as u16).div_ceil(2);
-        let graph_rows = rest.height.saturating_sub(core_rows + 1).clamp(1, GRAPH_ROWS);
+        let columns = if is_full { (inner.width / CORE_COLUMN_WIDTH).clamp(2, 4) } else { 2 };
+        let core_rows = (s.cores.len() as u16).div_ceil(columns);
+        let most_graph_rows = if is_full { u16::MAX } else { GRAPH_ROWS };
+        let graph_rows = rest.height.saturating_sub(core_rows + 1).clamp(1, most_graph_rows);
         let area = Rect { height: graph_rows.min(rest.height), ..rest };
         let area = graph::axis(cx, buf, area, &[(1.0, "100%"), (0.5, "50%"), (0.0, "0")]);
         let history = self.sampler.cpu_history.values();
@@ -56,17 +68,18 @@ impl Monitor {
             return;
         }
         // A gap of two cells between the columns keeps a value off the next label.
-        let half = inner.width.saturating_sub(GAP) / 2;
+        let cell_width = inner.width.saturating_sub(GAP * (columns - 1)) / columns;
         for (i, load) in s.cores.iter().enumerate() {
             let row = i as u16 % core_rows;
             let column = i as u16 / core_rows;
-            if column > 1 {
+            if column >= columns {
                 break;
             }
+            let x = column * (cell_width + GAP);
             let cell = Rect {
-                x: inner.x + column * (half + GAP),
+                x: inner.x + x,
                 y: top + row,
-                width: if column == 0 { half } else { inner.width - half - GAP },
+                width: if column == columns - 1 { inner.width - x } else { cell_width },
                 height: 1,
             };
             let ratio = shown(&self.glide.cores, i, self.frame_time, load / 100.0);
