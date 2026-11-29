@@ -53,7 +53,7 @@ fn drawn_details(width: u16, height: u16) -> Option<Vec<String>> {
     let area = Rect::new(0, 0, width, height);
     let mut buf = Buffer::empty(area);
     monitor.render(&cx, area, &mut buf);
-    let mut host = ui::app::NoHost;
+    let mut host = app::NoHost;
     monitor.run_action("proc.details", &mut host);
     monitor.render(&cx, area, &mut buf);
     if std::env::var_os("SM_SHOW").is_some() {

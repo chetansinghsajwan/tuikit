@@ -5695,11 +5695,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "tuikit-app"
+version = "0.1.0"
+dependencies = [
+ "ratatui",
+ "tuikit-ui",
+]
+
+[[package]]
 name = "tuikit-cb"
 version = "0.1.0"
 dependencies = [
  "clap",
  "ratatui",
+ "tuikit-app",
  "tuikit-pick",
  "tuikit-ui",
 ]
@@ -5719,6 +5728,7 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "ratatui",
+ "tuikit-app",
  "tuikit-pick",
  "tuikit-ui",
 ]
@@ -5747,6 +5757,7 @@ dependencies = [
  "clap",
  "ratatui",
  "tui-input",
+ "tuikit-app",
  "tuikit-files",
  "tuikit-pv",
  "tuikit-ui",
@@ -5778,6 +5789,7 @@ dependencies = [
  "clap",
  "ratatui",
  "tui-input",
+ "tuikit-app",
  "tuikit-git-core",
  "tuikit-git-panel",
  "tuikit-pv",
@@ -5792,6 +5804,7 @@ dependencies = [
  "ratatui",
  "serde",
  "serde_json",
+ "tuikit-app",
  "tuikit-ui",
 ]
 
@@ -5801,6 +5814,7 @@ version = "0.1.0"
 dependencies = [
  "ratatui",
  "tui-input",
+ "tuikit-app",
  "tuikit-ui",
 ]
 
@@ -5809,6 +5823,7 @@ name = "tuikit-lv-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "tuikit-app",
  "tuikit-lv",
  "tuikit-ui",
 ]
@@ -5833,6 +5848,7 @@ dependencies = [
  "clap",
  "ratatui",
  "tui-input",
+ "tuikit-app",
  "tuikit-nu-core",
  "tuikit-ui",
 ]
@@ -5858,6 +5874,7 @@ dependencies = [
  "nucleo",
  "ratatui",
  "tui-input",
+ "tuikit-app",
  "tuikit-git-core",
  "tuikit-pv",
  "tuikit-ui",
@@ -5869,6 +5886,7 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "ratatui",
+ "tuikit-app",
  "tuikit-pick",
  "tuikit-ui",
 ]
@@ -5912,6 +5930,7 @@ dependencies = [
  "serde_json",
  "sysinfo",
  "tui-input",
+ "tuikit-app",
  "tuikit-ui",
  "unicode-width",
 ]
@@ -5921,6 +5940,7 @@ name = "tuikit-sm-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "tuikit-app",
  "tuikit-sm",
  "tuikit-ui",
 ]
@@ -5940,6 +5960,7 @@ version = "0.1.0"
 dependencies = [
  "ratatui",
  "tui-input",
+ "tuikit-app",
  "tuikit-ui",
  "unicode-width",
 ]
@@ -5949,6 +5970,7 @@ name = "tuikit-tb-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "tuikit-app",
  "tuikit-tb",
  "tuikit-ui",
 ]

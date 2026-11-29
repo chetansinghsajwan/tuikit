@@ -34,7 +34,7 @@ fn default_cfg() -> PathBuf {
 
 /// Entry point: loads the theme config, runs the app and maps a failure to exit code 2.
 fn main() -> ExitCode {
-    ui::app::main("kanata-status", || run(Cli::parse()).map(|()| 0))
+    app::main("kanata-status", || run(Cli::parse()).map(|()| 0))
 }
 
 /// Parses the config, follows the daemon and runs the screen on the shared app runner, which
@@ -46,7 +46,7 @@ fn run(cli: Cli) -> Result<(), String> {
     let (tx, rx) = mpsc::channel();
     link::follow(cli.addr.clone(), move |e| tx.send(e).is_ok());
     let mut app = App::new(cfg, cli.addr).with_events(rx);
-    ui::app::AppRunner::new("kanata-status")
+    app::AppRunner::new("kanata-status")
         .leader("ctrl-space")
         .with_navigation(false)
         .commands(commands())

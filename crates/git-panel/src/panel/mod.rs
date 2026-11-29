@@ -428,7 +428,7 @@ impl Panel {
             return Outcome::Command(id);
         }
         self.message = None;
-        if ui::app::run_nav(&mut self.list, id) {
+        if ui::nav::run_nav(&mut self.list, id) {
             return Outcome::None;
         }
         match id {
@@ -600,7 +600,7 @@ mod render;
 mod tests;
 
 /// The change rows are what the shared movement walks.
-impl ui::app::Navigable for Panel {
+impl ui::nav::Navigable for Panel {
     fn move_by(&mut self, delta: isize) {
         self.list.move_by(delta);
     }

@@ -17,7 +17,7 @@ struct Cli {
 
 /// Start-up and exit code: 0 on a normal quit, 2 on an error or when `dir` is no repository.
 fn main() -> ExitCode {
-    ui::app::main("gu", || run(Cli::parse()))
+    app::main("gu", || run(Cli::parse()))
 }
 
 /// Open the repository and run the screen on the runner until it asks to quit.
@@ -27,7 +27,7 @@ fn run(cli: Cli) -> io::Result<u8> {
         eprintln!("gu: not a git repository: {}", dir.display());
         return Ok(2);
     };
-    ui::app::AppRunner::new("gu")
+    app::AppRunner::new("gu")
         .contexts(gu::contexts())
         .groups(gu::GROUPS)
         .tick_interval(Duration::from_millis(200))

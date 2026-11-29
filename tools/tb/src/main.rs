@@ -15,10 +15,10 @@ struct Cli {
 
 /// Opens the table file and runs the editor. Failures exit with code 2.
 fn main() -> ExitCode {
-    ui::app::main("tb", || {
+    app::main("tb", || {
         let cli = Cli::parse();
         let mut grid = Grid::open(&cli.file).map_err(|e| e.to_string())?;
-        ui::app::AppRunner::new("tb")
+        app::AppRunner::new("tb")
             .commands(tb::keys::commands())
             .groups(tb::keys::GROUPS)
             .run(&mut grid)

@@ -32,11 +32,11 @@ fn parse_panel(text: &str) -> Result<Panel, String> {
 
 /// Opens the monitor and runs it. Failures exit with code 2.
 fn main() -> ExitCode {
-    ui::app::main("sm", || {
+    app::main("sm", || {
         let cli = Cli::parse();
         let interval = Duration::from_millis(cli.interval);
         let mut monitor = sm::monitor::Monitor::new(interval, &cli.hide)?;
-        ui::app::AppRunner::new("sm")
+        app::AppRunner::new("sm")
             .commands(sm::keys::commands())
             .groups(sm::keys::GROUPS)
             .tick_interval(interval)

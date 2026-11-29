@@ -1,8 +1,8 @@
 //! Tests for the app runner.
 
 use super::*;
-use crate::keys::{Action, DefaultBinding};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ui::keys::{Action, DefaultBinding};
 
 /// The tool's own action in the tests.
 const OWN: &[Action] = &[Action { id: "thing.do", name: "do", desc: "do the thing", basic: false }];
@@ -28,7 +28,7 @@ struct Fake {
 }
 
 impl App for Fake {
-    fn render(&mut self, _: &crate::Context, _: Rect, _: &mut Buffer) {}
+    fn render(&mut self, _: &ui::Context, _: Rect, _: &mut Buffer) {}
 
     fn captures_input(&self, _ev: &Event) -> bool {
         self.typing

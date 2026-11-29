@@ -4,10 +4,10 @@
 use crate::level::Level;
 use crate::search::Search;
 use crate::source::{Change, Source};
+use app::{App, Host, Navigable, Request};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use tui_input::Input;
-use ui::app::{App, Host, Navigable, Request};
 use ui::footer::Notice;
 use ui::prompt::Typed;
 use ui::table::Table;

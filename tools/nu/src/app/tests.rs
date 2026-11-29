@@ -2,10 +2,10 @@
 //! radios.
 
 use super::*;
+use app::App as _;
 use nu_core::bluetooth::Kind;
 use nu_core::fake::{Fake, FakeBluetooth};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use ui::app::App as _;
 
 /// A plain key press event.
 fn key(code: KeyCode) -> Event {
@@ -16,13 +16,13 @@ fn key(code: KeyCode) -> Event {
 /// the app.
 struct Rig {
     app: App,
-    dispatcher: ui::app::Dispatcher,
+    dispatcher: app::Dispatcher,
 }
 
 impl Rig {
     /// Sends one event through the dispatcher.
     fn handle_event(&mut self, ev: &Event) -> Request {
-        self.dispatcher.handle_event(&mut self.app, ev, &mut ui::app::NoHost)
+        self.dispatcher.handle_event(&mut self.app, ev, &mut app::NoHost)
     }
 }
 
@@ -51,7 +51,7 @@ fn press(app: &mut Rig, keys: &str) {
 fn app() -> (Rig, Arc<Fake>, Arc<FakeBluetooth>) {
     let (w, b) = (Arc::new(Fake::new()), Arc::new(FakeBluetooth::new()));
     let mut app = App::new(w.clone(), b.clone());
-    let dispatcher = ui::app::AppRunner::new("nu")
+    let dispatcher = app::AppRunner::new("nu")
         .commands(crate::keys::common())
         .contexts(crate::keys::panes())
         .dispatcher(&mut app);

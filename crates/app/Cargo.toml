@@ -1,0 +1,21 @@
+[package]
+name = "tuikit-app"
+description = "App runner for tuikit: the terminal, keymap, event loop and overlays every full-screen tool shares"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "app"
+path = "src/lib.rs"
+
+[dependencies]
+ratatui.workspace = true
+tuikit-ui.workspace = true

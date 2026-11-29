@@ -4,7 +4,6 @@
 
 pub mod anim;
 pub mod ansi;
-pub mod app;
 pub mod bigtext;
 pub mod clipboard;
 pub mod component;
@@ -18,6 +17,7 @@ pub mod keys;
 pub mod layout;
 pub mod list;
 pub mod multi;
+pub mod nav;
 pub mod pane;
 pub mod pill;
 pub mod popup;

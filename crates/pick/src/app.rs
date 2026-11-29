@@ -2,12 +2,12 @@
 //! (`pick` itself and the picker-style tools such as `ev`).
 
 use crate::{Action, Picker};
+use app::{App, Host, Request};
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::Event;
 use ratatui::layout::Rect;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use ui::app::{App, Host, Request};
 
 /// The picker as an app of the shared runner, which owns the terminal. Every event is the
 /// picker's own (it has its own keys), so the runner's keymap stays out of it.

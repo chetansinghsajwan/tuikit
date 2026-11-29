@@ -1,6 +1,7 @@
 //! The grid: state, keys and drawing.
 
 use crate::table::{self, Table};
+use app::{Navigable, Request};
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{Event, KeyCode};
 use ratatui::layout::Rect;
@@ -8,7 +9,6 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::Span;
 use std::path::PathBuf;
 use tui_input::Input;
-use ui::app::{Navigable, Request};
 use ui::footer::Footer;
 use ui::prompt::Typed;
 use ui::table::{Cell, Column, Row, Width};
@@ -430,7 +430,7 @@ impl Grid {
 
 /// Lets the shared app runner host the grid: it owns the keymap and the overlays, the grid draws
 /// and runs its own actions.
-impl ui::app::App for Grid {
+impl app::App for Grid {
     /// Draws the table, always focused since it is the only pane.
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         Grid::render(self, area, buf, cx, true);
@@ -441,11 +441,11 @@ impl ui::app::App for Grid {
         !matches!(self.mode, Mode::Normal)
     }
 
-    fn on_event(&mut self, ev: &Event, _host: &mut dyn ui::app::Host) -> Request {
+    fn on_event(&mut self, ev: &Event, _host: &mut dyn app::Host) -> Request {
         self.typing(ev)
     }
 
-    fn run_action(&mut self, id: &'static str, _host: &mut dyn ui::app::Host) -> Request {
+    fn run_action(&mut self, id: &'static str, _host: &mut dyn app::Host) -> Request {
         self.run_action_id(id)
     }
 

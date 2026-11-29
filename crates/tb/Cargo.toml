@@ -19,5 +19,6 @@ path = "src/lib.rs"
 [dependencies]
 ratatui.workspace = true
 tui-input.workspace = true
+tuikit-app.workspace = true
 tuikit-ui.workspace = true
 unicode-width.workspace = true

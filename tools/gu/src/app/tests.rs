@@ -58,7 +58,7 @@ fn ref_row(app: &App, name: &str) -> usize {
 /// the app.
 struct Rig {
     app: App,
-    dispatcher: ui::app::Dispatcher,
+    dispatcher: app::Dispatcher,
 }
 
 impl Rig {
@@ -74,17 +74,17 @@ impl Rig {
 
     /// Sends one event through the dispatcher.
     fn handle_event(&mut self, ev: &Event) -> Outcome {
-        Self::quit(self.dispatcher.handle_event(&mut self.app, ev, &mut ui::app::NoHost))
+        Self::quit(self.dispatcher.handle_event(&mut self.app, ev, &mut app::NoHost))
     }
 
     /// Runs the action the palette picked.
     fn run_palette(&mut self, id: &'static str) -> Outcome {
-        Self::quit(self.dispatcher.run_action(&mut self.app, id, &mut ui::app::NoHost))
+        Self::quit(self.dispatcher.run_action(&mut self.app, id, &mut app::NoHost))
     }
 
     /// Every action of the focused pane with its keys, as the palette and the help list them.
     fn keys_rows(&self) -> Vec<ui::keys::Row> {
-        use ui::app::App as _;
+        use app::App as _;
         self.dispatcher.palette_rows(self.app.context())
     }
 }
@@ -106,7 +106,7 @@ impl std::ops::DerefMut for Rig {
 /// The screen on a repository, behind a dispatcher built the way `gu` builds its app.
 fn rig(dir: &Path) -> Rig {
     let mut app = App::new(dir).unwrap();
-    let dispatcher = ui::app::AppRunner::new("gu")
+    let dispatcher = app::AppRunner::new("gu")
         .contexts(crate::keys::contexts())
         .groups(crate::keys::GROUPS)
         .dispatcher(&mut app);

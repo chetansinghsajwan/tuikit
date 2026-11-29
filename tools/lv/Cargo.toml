@@ -16,5 +16,6 @@ path = "src/main.rs"
 
 [dependencies]
 clap.workspace = true
+tuikit-app.workspace = true
 tuikit-lv.workspace = true
 tuikit-ui.workspace = true

@@ -4,6 +4,7 @@
 use crate::panels::{Panel, Panels};
 use crate::procs::{self, Options, Order, Row, Sort};
 use crate::sample::Sampler;
+use app::{App, Host, Navigable, Request};
 use glide::Glide;
 use panes::process_columns;
 use ratatui::buffer::Buffer;
@@ -13,7 +14,6 @@ use std::time::{Duration, Instant};
 use sysinfo::Signal;
 use tui_input::Input;
 use ui::Component;
-use ui::app::{App, Host, Navigable, Request};
 use ui::footer::{Footer, Notice};
 use ui::prompt::Typed;
 use ui::table::Table;

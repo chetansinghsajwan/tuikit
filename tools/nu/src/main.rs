@@ -20,7 +20,7 @@ struct Cli {
 
 /// Loads the shared config, runs the app and turns its result into an exit code.
 fn main() -> ExitCode {
-    ui::app::main("nu", || run(Cli::parse()))
+    app::main("nu", || run(Cli::parse()))
 }
 
 /// The real radios of this system: NetworkManager and BlueZ on Linux, CoreWLAN and IOBluetooth on
@@ -55,7 +55,7 @@ fn run(cli: Cli) -> io::Result<u8> {
         real_backends()
     };
     let mut app = App::new(wifi, bt);
-    ui::app::AppRunner::new("nu")
+    app::AppRunner::new("nu")
         .commands(nu::common())
         .contexts(nu::panes())
         .tick_interval(Duration::from_millis(200))

@@ -605,7 +605,7 @@ impl Panel {
 }
 
 /// The rows are what the shared movement walks.
-impl ui::app::Navigable for Panel {
+impl ui::nav::Navigable for Panel {
     fn move_by(&mut self, delta: isize) {
         self.list.move_by(delta);
     }

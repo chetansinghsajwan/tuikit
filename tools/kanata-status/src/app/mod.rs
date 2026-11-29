@@ -2,13 +2,13 @@
 
 use crate::kbd::{self, Config, KeyAction};
 use crate::link::{Event, State};
+use app::{Host, Request};
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Constraint, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget};
 use std::sync::mpsc::Receiver;
-use ui::app::{Host, Request};
 use ui::{Pane, mix};
 
 /// Cap on the history log, so a long session does not grow memory without bound.
@@ -360,7 +360,7 @@ mod tests;
 
 /// Lets the shared app runner host the screen: it owns the terminal, the keys, the help and the
 /// palette; the screen draws and follows the daemon.
-impl ui::app::App for App {
+impl app::App for App {
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         App::render(self, cx, area, buf);
     }

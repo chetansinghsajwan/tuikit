@@ -1,6 +1,7 @@
 //! The standalone explorer: tabs of the shared `Panel`, a preview and properties pane, and the
 //! //! hand-offs to the editor, `pick` and the system opener.
 
+use app::{Host, Navigable, Request, Tabbed, with_overlay, with_suspended};
 use files::meta::{self, DirSize, Meta};
 use files::{Outcome, Panel, PanelOptions, Search, ops};
 use ratatui::buffer::Buffer;
@@ -15,7 +16,6 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 use ui::Pane;
-use ui::app::{Host, Navigable, Request, Tabbed, with_overlay, with_suspended};
 
 /// What the command line asked for, passed from `main` so this module does not parse arguments.
 pub struct Options {
@@ -63,7 +63,7 @@ pub fn run(opts: Options) -> io::Result<()> {
     };
     let mut commands = files::keys::hosted_commands();
     commands.add(crate::commands::ACTIONS, crate::binds::DEFAULT_BINDINGS);
-    let result = ui::app::AppRunner::new("files")
+    let result = app::AppRunner::new("files")
         .commands(commands)
         .groups(files::keys::GROUPS)
         .tick_interval(Duration::from_millis(100))
@@ -74,7 +74,7 @@ pub fn run(opts: Options) -> io::Result<()> {
     result
 }
 
-impl ui::app::App for Explorer {
+impl app::App for Explorer {
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         self.draw(area, buf, cx);
         self.shown = self.dirsize.as_ref().map(DirSize::state);

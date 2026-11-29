@@ -69,9 +69,9 @@ fn list(dir: PathBuf, git: bool) -> Result<u8, String> {
 fn main() -> ExitCode {
     let cli = Cli::parse();
     if let Some(Command::List { dir, no_git }) = cli.command {
-        return ui::app::main("files", || list(dir.unwrap_or_else(|| PathBuf::from(".")), !no_git));
+        return ::app::main("files", || list(dir.unwrap_or_else(|| PathBuf::from(".")), !no_git));
     }
-    ui::app::main("files", || app::run(cli.into()).map(|()| 0))
+    ::app::main("files", || app::run(cli.into()).map(|()| 0))
 }
 
 impl From<Cli> for app::Options {

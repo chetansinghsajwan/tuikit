@@ -4,10 +4,6 @@
 //! suspend logic. The runner registers the shared actions itself (movement, palette, help), so the
 //! help and the palette look the same everywhere.
 
-use crate::Theme;
-use crate::component::Context;
-use crate::keys::{Commands, Feed, Group, Help, Keymap, Menu, Row, choose, render_menu};
-use crate::scroll::{self, PreviewScroll};
 use ratatui::Terminal;
 use ratatui::backend::CrosstermBackend;
 use ratatui::buffer::Buffer;
@@ -23,6 +19,12 @@ use ratatui::layout::Rect;
 use std::fs::{File, OpenOptions};
 use std::io;
 use std::time::Duration;
+use ui::Theme;
+use ui::component::Context;
+use ui::keys::{Commands, Feed, Group, Help, Keymap, Menu, Row, choose, render_menu};
+use ui::scroll::{self, PreviewScroll};
+
+pub use ui::nav::{Navigable, run_nav};
 
 /// The terminal the tools draw on, backed by `/dev/tty` so stdout stays free for the caller.
 pub type Term = Terminal<CrosstermBackend<File>>;
@@ -57,7 +59,7 @@ pub fn main<E: std::fmt::Display>(
     tool: &str,
     run: impl FnOnce() -> Result<u8, E>,
 ) -> std::process::ExitCode {
-    for problem in crate::config::init(tool) {
+    for problem in ui::config::init(tool) {
         eprintln!("{tool}: {problem}");
     }
     match run() {
@@ -93,7 +95,7 @@ impl Host for Term {
     }
 
     fn overlay(&mut self, f: &mut dyn FnMut()) -> io::Result<()> {
-        if crate::popup::wanted(false) {
+        if ui::popup::wanted(false) {
             f();
             Ok(())
         } else {
@@ -114,27 +116,6 @@ impl Host for NoHost {
     fn overlay(&mut self, f: &mut dyn FnMut()) -> io::Result<()> {
         f();
         Ok(())
-    }
-}
-
-/// Movement along the rows of an app. An app that offers it gets the shared `nav.*` actions
-/// (and their keys) without declaring them.
-pub trait Navigable {
-    /// Moves the cursor by `delta` rows, stopping at the first and the last.
-    fn move_by(&mut self, delta: isize);
-
-    /// How many rows a page move covers.
-    fn page_row_count(&self) -> usize;
-
-    /// Moves to the first row.
-    fn move_to_top(&mut self);
-
-    /// Moves to the last row.
-    fn move_to_bottom(&mut self);
-
-    /// How many rows `nav.up_step` and `nav.down_step` move.
-    fn step_size(&self) -> usize {
-        5
     }
 }
 
@@ -488,26 +469,6 @@ fn run_tab_action(tabs: &mut dyn Tabbed, id: &str) {
         "tab.close" => tabs.tab_close(),
         _ => {}
     }
-}
-
-/// Carries out the shared movement `id` (a `nav.*` action) on `nav`; false when `id` is not one. The
-/// runner runs it on the app's `Navigable`; a panel with its own action dispatch (hosted by an
-/// editor) runs it on its `Table`, so no panel repeats the movement.
-pub fn run_nav(nav: &mut dyn Navigable, id: &str) -> bool {
-    let page = nav.page_row_count().max(1) as isize;
-    let step = nav.step_size().max(1) as isize;
-    match id {
-        "nav.up" => nav.move_by(-1),
-        "nav.down" => nav.move_by(1),
-        "nav.up_step" => nav.move_by(-step),
-        "nav.down_step" => nav.move_by(step),
-        "nav.page_up" => nav.move_by(-page),
-        "nav.page_down" => nav.move_by(page),
-        "nav.top" => nav.move_to_top(),
-        "nav.bottom" => nav.move_to_bottom(),
-        _ => return false,
-    }
-    true
 }
 
 /// Opens the controlling terminal, so stdout stays free for the caller.

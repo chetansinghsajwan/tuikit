@@ -1,6 +1,6 @@
 //! The runner's own actions: movement, tabs, the palette and the help.
 
-use crate::keys::{Action, Group};
+use ui::keys::{Action, Group};
 
 /// The shared movement actions, registered when the app is `Navigable`. The keys follow
 /// `docs/usage-design.md`: `ctrl-d` and `ctrl-u` are left to the preview scroll.

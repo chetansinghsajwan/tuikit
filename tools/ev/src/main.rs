@@ -166,7 +166,7 @@ fn run(cli: Cli) -> io::Result<u8> {
     source::push_candidates(&picker.injector(), candidates(vars));
 
     let mut app = PickApp::new(picker, wake);
-    ui::app::AppRunner::new("ev")
+    app::AppRunner::new("ev")
         .with_navigation(false)
         .with_tabs(false)
         .tick_interval(Duration::from_millis(30))

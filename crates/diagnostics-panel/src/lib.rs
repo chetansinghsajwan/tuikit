@@ -208,7 +208,7 @@ impl Panel {
 
     /// Runs one action by id. Also lets the host run an action picked from its palette.
     pub fn run(&mut self, id: &'static str) -> Action {
-        if ui::app::run_nav(&mut self.list, id) {
+        if ui::nav::run_nav(&mut self.list, id) {
             return Action::None;
         }
         match id {

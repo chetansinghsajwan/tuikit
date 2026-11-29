@@ -22,6 +22,7 @@ path = "src/main.rs"
 clap.workspace = true
 ratatui.workspace = true
 tui-input.workspace = true
+tuikit-app.workspace = true
 tuikit-git-core.workspace = true
 tuikit-git-panel.workspace = true
 tuikit-pv.workspace = true

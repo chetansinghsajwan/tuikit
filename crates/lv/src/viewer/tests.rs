@@ -1,8 +1,8 @@
 //! Tests for the viewer screen, drawn into a buffer.
 
 use super::*;
+use app::NoHost;
 use ui::Theme;
-use ui::app::NoHost;
 
 /// A log of six lines: three levels, one stack trace line.
 fn log() -> Vec<String> {

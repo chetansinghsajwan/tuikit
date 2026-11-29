@@ -70,7 +70,7 @@ pub fn run(query: String, backend: &dyn Backend) -> io::Result<u8> {
         source::push_candidates(&picker.injector(), rows.collect());
 
         let mut app = PickApp::new(picker, wake);
-        ui::app::AppRunner::new("cb")
+        app::AppRunner::new("cb")
             .with_navigation(false)
             .with_tabs(false)
             .tick_interval(Duration::from_millis(30))

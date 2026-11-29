@@ -13,6 +13,7 @@ categories = ["command-line-interface"]
 
 # Internal crates: path for the workspace, version for publishing.
 [workspace.dependencies]
+tuikit-app = { version = "0.1.0", path = "crates/app" }
 tuikit-diagnostics-panel = { version = "0.1.0", path = "crates/diagnostics-panel" }
 tuikit-files = { version = "0.1.0", path = "crates/files" }
 tuikit-git-core = { version = "0.1.0", path = "crates/git-core" }

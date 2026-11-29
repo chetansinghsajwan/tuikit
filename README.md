@@ -17,6 +17,7 @@ A terminal UI toolkit in Rust (on [ratatui](https://ratatui.rs)) and the tools b
 
 | Crate                      | What it is                                                    |
 | -------------------------- | ------------------------------------------------------------- |
+| `tuikit-app`               | App runner: terminal, keymap, event loop, overlays            |
 | `tuikit-diagnostics-panel` | Editor-independent diagnostics panel                          |
 | `tuikit-files`             | File explorer panel                                           |
 | `tuikit-git-core`          | Git status, diffs and history on gix                          |

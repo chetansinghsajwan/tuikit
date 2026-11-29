@@ -1,6 +1,6 @@
 //! The default keys of the runner's own actions.
 
-use crate::keys::DefaultBinding;
+use ui::keys::DefaultBinding;
 
 /// The default keys of [`NAV`].
 pub(super) const NAV: &[DefaultBinding] = &[

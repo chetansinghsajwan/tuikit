@@ -7,13 +7,13 @@ use ratatui::crossterm::event::{KeyEvent, KeyModifiers};
 /// app.
 struct Rig {
     grid: Grid,
-    dispatcher: ui::app::Dispatcher,
+    dispatcher: app::Dispatcher,
 }
 
 impl Rig {
     /// Puts `grid` behind a dispatcher built the way `tb` builds its app.
     fn new(mut grid: Grid) -> Rig {
-        let dispatcher = ui::app::AppRunner::new("tb")
+        let dispatcher = app::AppRunner::new("tb")
             .commands(crate::keys::commands())
             .groups(crate::keys::GROUPS)
             .dispatcher(&mut grid);
@@ -22,7 +22,7 @@ impl Rig {
 
     /// Sends one event through the dispatcher.
     fn handle_event(&mut self, ev: &Event) -> Request {
-        self.dispatcher.handle_event(&mut self.grid, ev, &mut ui::app::NoHost)
+        self.dispatcher.handle_event(&mut self.grid, ev, &mut app::NoHost)
     }
 }
 

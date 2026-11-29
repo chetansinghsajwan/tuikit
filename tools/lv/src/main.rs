@@ -20,7 +20,7 @@ struct Cli {
 
 /// Opens the viewer and runs it. Failures exit with code 2.
 fn main() -> ExitCode {
-    ui::app::main("lv", || {
+    app::main("lv", || {
         let cli = Cli::parse();
         let source = match &cli.file {
             Some(path) => Source::file(path).map_err(|e| format!("{}: {e}", path.display()))?,
@@ -30,7 +30,7 @@ fn main() -> ExitCode {
             None => Source::stdin(),
         };
         let mut viewer = lv::viewer::Viewer::new(source, cli.top);
-        ui::app::AppRunner::new("lv")
+        app::AppRunner::new("lv")
             .commands(lv::keys::commands())
             .groups(lv::keys::GROUPS)
             .run(&mut viewer)

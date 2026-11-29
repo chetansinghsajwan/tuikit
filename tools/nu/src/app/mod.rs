@@ -1,6 +1,7 @@
 //! The `nu` screen: a Wi-Fi pane and a Bluetooth pane over the `nu-core` backends, with the state,
 //! key handling and background connection jobs. Drawing lives in `render`.
 
+use app::{Host, Navigable, Request};
 use nu_core::bluetooth::{Bluetooth, BtStatus, Device, rssi_percent};
 use nu_core::{Backend, Network, Security, Status};
 use ratatui::buffer::Buffer;
@@ -12,7 +13,6 @@ use ratatui::widgets::{Paragraph, Widget};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tui_input::Input;
-use ui::app::{Host, Navigable, Request};
 use ui::footer::Footer;
 use ui::prompt::Typed;
 use ui::table::Table;
@@ -411,7 +411,7 @@ mod tests;
 
 /// Lets the shared app runner host the screen: it owns the keymaps, the help and the palette; the
 /// screen draws and runs its own actions.
-impl ui::app::App for App {
+impl app::App for App {
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         App::render(self, cx, area, buf);
     }

@@ -67,20 +67,20 @@ fn renders_without_panicking_on_small_screens() {
 
 /// Presses a key with the given modifiers through the runner's dispatcher.
 fn press(
-    d: &mut ui::app::Dispatcher,
+    d: &mut app::Dispatcher,
     app: &mut App,
     code: ratatui::crossterm::event::KeyCode,
     mods: ratatui::crossterm::event::KeyModifiers,
 ) -> Request {
     use ratatui::crossterm::event::{Event, KeyEvent};
-    d.handle_event(app, &Event::Key(KeyEvent::new(code, mods)), &mut ui::app::NoHost)
+    d.handle_event(app, &Event::Key(KeyEvent::new(code, mods)), &mut app::NoHost)
 }
 
 #[test]
 fn only_ctrl_chords_do_anything_and_ctrl_space_opens_the_menu() {
     use ratatui::crossterm::event::{KeyCode, KeyModifiers};
     let mut app = app();
-    let mut d = ui::app::AppRunner::new("kanata-status")
+    let mut d = app::AppRunner::new("kanata-status")
         .leader("ctrl-space")
         .with_navigation(false)
         .commands(crate::commands())

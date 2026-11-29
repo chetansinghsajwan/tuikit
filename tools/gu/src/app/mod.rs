@@ -1,5 +1,6 @@
 //! The `App` state of the screen; its behaviour is split over the submodules below.
 
+use app::{Host, Navigable, Request, Tabbed};
 use git_core::{
     CommitInfo, Operation, RefInfo, RefKind, Repo, ResetMode, StashInfo, SubmoduleInfo,
 };
@@ -12,7 +13,6 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget};
 use std::path::{Path, PathBuf};
 use tui_input::Input;
-use ui::app::{Host, Navigable, Request, Tabbed};
 use ui::footer::Footer;
 use ui::prompt::Typed;
 use ui::{Component, Pane, Theme};
@@ -175,7 +175,7 @@ impl App {
 
 /// Lets the shared app runner host the screen: it owns the keymaps, the help, the palette and the
 /// terminal; the screen draws and runs its own actions.
-impl ui::app::App for App {
+impl app::App for App {
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         App::render(self, cx, area, buf);
     }
@@ -254,7 +254,7 @@ impl App {
             Outcome::Palette => Request::Palette,
             Outcome::Help => Request::Help,
             Outcome::Edit(path) => {
-                let ok = ui::app::with_suspended(host, || {
+                let ok = app::with_suspended(host, || {
                     let editor = std::env::var("VISUAL")
                         .or_else(|_| std::env::var("EDITOR"))
                         .unwrap_or_else(|_| "vi".into());
