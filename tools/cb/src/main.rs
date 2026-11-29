@@ -41,7 +41,7 @@ fn main() -> ExitCode {
     let result = match cli.command {
         Some(Cmd::Watch) => record::watch(backend),
         Some(Cmd::Store) => record::store(),
-        None => browse::run(cli.query, backend.as_ref()),
+        None => return app::main("cb", || browse::app(cli.query, backend.into())),
     };
     match result {
         Ok(code) => ExitCode::from(code),

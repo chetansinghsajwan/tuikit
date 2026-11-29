@@ -69,9 +69,17 @@ fn list(dir: PathBuf, git: bool) -> Result<u8, String> {
 fn main() -> ExitCode {
     let cli = Cli::parse();
     if let Some(Command::List { dir, no_git }) = cli.command {
-        return ::app::main("files", || list(dir.unwrap_or_else(|| PathBuf::from(".")), !no_git));
+        ui::config::init_and_report("files");
+        return match list(dir.unwrap_or_else(|| PathBuf::from(".")), !no_git) {
+            Ok(code) => ExitCode::from(code),
+            Err(e) => {
+                eprintln!("files: {e}");
+                ExitCode::from(2)
+            }
+        };
     }
-    ::app::main("files", || app::run(cli.into()).map(|()| 0))
+    // The local `app` module shadows the crate of the same name.
+    ::app::main("files", || app::Explorer::open(cli.into()))
 }
 
 impl From<Cli> for app::Options {

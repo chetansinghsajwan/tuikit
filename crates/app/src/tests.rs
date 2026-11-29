@@ -25,9 +25,20 @@ struct Fake {
     no_nav: bool,
     ctx: usize,
     scroll: Option<PreviewScroll>,
+    /// The commands the app declares, when the test wants others than `OWN`.
+    commands: Option<Commands>,
+    contexts: Vec<Commands>,
 }
 
 impl App for Fake {
+    fn commands(&self) -> Commands {
+        self.commands.clone().unwrap_or_else(|| Commands::of(OWN, OWN_KEYS))
+    }
+
+    fn contexts(&self) -> Vec<Commands> {
+        self.contexts.clone()
+    }
+
     fn render(&mut self, _: &ui::Context, _: Rect, _: &mut Buffer) {}
 
     fn captures_input(&self, _ev: &Event) -> bool {
@@ -124,14 +135,10 @@ fn press(d: &mut Dispatcher, s: &mut Fake, key: &str) -> Request {
     d.handle_event(s, &Event::Key(KeyEvent::new(code, mods)), &mut NoHost)
 }
 
-fn runner() -> AppRunner {
-    AppRunner::new("fake").commands(Commands::of(OWN, OWN_KEYS))
-}
-
 #[test]
 fn nav_is_on_by_default_and_moves_the_screen() {
     let mut s = Fake::default();
-    let mut d = runner().dispatcher(&mut s);
+    let mut d = Dispatcher::new(&mut s);
     press(&mut d, &mut s, "j");
     press(&mut d, &mut s, "j");
     assert_eq!(s.cursor, 2);
@@ -147,22 +154,17 @@ fn nav_is_on_by_default_and_moves_the_screen() {
 }
 
 #[test]
-fn a_screen_without_movement_or_with_no_nav_gets_no_nav_keys() {
+fn an_app_without_movement_gets_no_nav_keys() {
     let mut s = Fake { no_nav: true, ..Fake::default() };
-    let mut d = runner().dispatcher(&mut s);
+    let mut d = Dispatcher::new(&mut s);
     press(&mut d, &mut s, "j");
     assert_eq!(s.got, vec!['j'], "an unbound key goes to the app");
-
-    let mut s = Fake::default();
-    let mut d = runner().with_navigation(false).dispatcher(&mut s);
-    press(&mut d, &mut s, "j");
-    assert_eq!((s.cursor, s.got.as_slice()), (0, &['j'][..]));
 }
 
 #[test]
 fn ctrl_d_and_ctrl_u_are_not_movement() {
     let mut s = Fake::default();
-    let mut d = runner().dispatcher(&mut s);
+    let mut d = Dispatcher::new(&mut s);
     press(&mut d, &mut s, "ctrl-d");
     press(&mut d, &mut s, "ctrl-u");
     assert_eq!(s.cursor, 0, "they are left to the preview scroll");
@@ -174,7 +176,7 @@ fn a_screen_with_a_preview_gets_the_shared_scroll_keys_and_the_wheel() {
     let mut scroll = PreviewScroll::default();
     scroll.view(Rect::new(20, 0, 30, 10), 100);
     let mut s = Fake { scroll: Some(scroll), ..Fake::default() };
-    let mut d = runner().dispatcher(&mut s);
+    let mut d = Dispatcher::new(&mut s);
     press(&mut d, &mut s, "ctrl-d");
     assert_eq!(s.scroll.as_ref().unwrap().offset(), 5);
     press(&mut d, &mut s, "ctrl-u");
@@ -197,7 +199,7 @@ fn a_screen_with_a_preview_gets_the_shared_scroll_keys_and_the_wheel() {
 #[test]
 fn the_tools_own_actions_reach_the_screen_and_the_shell_ones_the_loop() {
     let mut s = Fake::default();
-    let mut d = runner().dispatcher(&mut s);
+    let mut d = Dispatcher::new(&mut s);
     assert_eq!(press(&mut d, &mut s, "t"), Request::None);
     assert_eq!(s.ran, vec!["thing.do"]);
     assert_eq!(press(&mut d, &mut s, "?"), Request::Help);
@@ -209,7 +211,7 @@ fn the_tools_own_actions_reach_the_screen_and_the_shell_ones_the_loop() {
 #[test]
 fn a_screen_that_takes_text_gets_every_key_the_leader_included() {
     let mut s = Fake { typing: true, ..Fake::default() };
-    let mut d = runner().dispatcher(&mut s);
+    let mut d = Dispatcher::new(&mut s);
     for k in ["j", "space", "?"] {
         press(&mut d, &mut s, k);
     }
@@ -221,7 +223,7 @@ fn a_screen_that_takes_text_gets_every_key_the_leader_included() {
 #[test]
 fn a_sequence_nothing_is_bound_to_is_reported_to_the_screen() {
     let mut s = Fake::default();
-    let mut d = runner().dispatcher(&mut s);
+    let mut d = Dispatcher::new(&mut s);
     press(&mut d, &mut s, "space");
     press(&mut d, &mut s, "z");
     assert_eq!(s.unbound.len(), 1);
@@ -230,7 +232,7 @@ fn a_sequence_nothing_is_bound_to_is_reported_to_the_screen() {
 #[test]
 fn the_help_lists_the_shared_and_the_own_actions() {
     let mut s = Fake::default();
-    let d = runner().dispatcher(&mut s);
+    let d = Dispatcher::new(&mut s);
     let rows = d.palette_rows(0);
     let text = format!("{rows:?}");
     for want in ["up", "page down", "commands", "keys", "do"] {
@@ -259,10 +261,11 @@ fn each_context_has_its_own_keymap() {
     const TWO: &[Action] =
         &[Action { id: "two.do", name: "two", desc: "in the second", basic: false }];
     const TWO_KEYS: &[DefaultBinding] = &[DefaultBinding { id: "two.do", keys: &["x"] }];
-    let mut s = Fake::default();
-    let mut d = AppRunner::new("fake")
-        .contexts(vec![Commands::of(ONE, ONE_KEYS), Commands::of(TWO, TWO_KEYS)])
-        .dispatcher(&mut s);
+    let mut s = Fake {
+        contexts: vec![Commands::of(ONE, ONE_KEYS), Commands::of(TWO, TWO_KEYS)],
+        ..Fake::default()
+    };
+    let mut d = Dispatcher::new(&mut s);
     press(&mut d, &mut s, "x");
     s.ctx = 1;
     press(&mut d, &mut s, "x");
@@ -279,7 +282,7 @@ fn each_context_has_its_own_keymap() {
 #[test]
 fn the_screen_hears_of_each_key_the_keymap_decides_on_but_not_captured_ones() {
     let mut s = Fake::default();
-    let mut d = runner().dispatcher(&mut s);
+    let mut d = Dispatcher::new(&mut s);
     press(&mut d, &mut s, "j");
     press(&mut d, &mut s, "?");
     assert_eq!(s.presses, 2);
@@ -291,7 +294,7 @@ fn the_screen_hears_of_each_key_the_keymap_decides_on_but_not_captured_ones() {
 #[test]
 fn tabs_get_the_shared_keys_and_the_number_keys() {
     let mut s = Fake { tabs: true, ..Fake::default() };
-    let mut d = runner().dispatcher(&mut s);
+    let mut d = Dispatcher::new(&mut s);
     press(&mut d, &mut s, "]");
     press(&mut d, &mut s, "]");
     assert_eq!(s.tab, 2);
@@ -309,8 +312,13 @@ fn dynamic_tabs_can_be_opened_and_a_bound_number_key_stays_the_screens() {
     const ONE: &[Action] =
         &[Action { id: "focus.one", name: "one", desc: "focus one", basic: false }];
     const KEYS: &[DefaultBinding] = &[DefaultBinding { id: "focus.one", keys: &["1"] }];
-    let mut s = Fake { tabs: true, dynamic: true, ..Fake::default() };
-    let mut d = AppRunner::new("fake").commands(Commands::of(ONE, KEYS)).dispatcher(&mut s);
+    let mut s = Fake {
+        tabs: true,
+        dynamic: true,
+        commands: Some(Commands::of(ONE, KEYS)),
+        ..Fake::default()
+    };
+    let mut d = Dispatcher::new(&mut s);
     press(&mut d, &mut s, "space");
     press(&mut d, &mut s, "t");
     press(&mut d, &mut s, "n");
@@ -320,14 +328,9 @@ fn dynamic_tabs_can_be_opened_and_a_bound_number_key_stays_the_screens() {
 }
 
 #[test]
-fn a_screen_without_tabs_or_with_no_tabs_gets_no_tab_keys() {
+fn an_app_without_tabs_gets_no_tab_keys() {
     let mut s = Fake::default();
-    let mut d = runner().dispatcher(&mut s);
+    let mut d = Dispatcher::new(&mut s);
     press(&mut d, &mut s, "]");
     assert_eq!(s.got, vec![']']);
-
-    let mut s = Fake { tabs: true, ..Fake::default() };
-    let mut d = runner().with_tabs(false).dispatcher(&mut s);
-    press(&mut d, &mut s, "]");
-    assert_eq!((s.tab, s.got.as_slice()), (0, &[']'][..]));
 }

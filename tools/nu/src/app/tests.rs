@@ -51,10 +51,7 @@ fn press(app: &mut Rig, keys: &str) {
 fn app() -> (Rig, Arc<Fake>, Arc<FakeBluetooth>) {
     let (w, b) = (Arc::new(Fake::new()), Arc::new(FakeBluetooth::new()));
     let mut app = App::new(w.clone(), b.clone());
-    let dispatcher = app::AppRunner::new("nu")
-        .commands(crate::keys::common())
-        .contexts(crate::keys::panes())
-        .dispatcher(&mut app);
+    let dispatcher = app::Dispatcher::new(&mut app);
     (Rig { app, dispatcher }, w, b)
 }
 

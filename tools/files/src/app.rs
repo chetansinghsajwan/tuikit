@@ -14,7 +14,6 @@ use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::time::Duration;
 use ui::Pane;
 
 /// What the command line asked for, passed from `main` so this module does not parse arguments.
@@ -34,7 +33,7 @@ struct Preview {
 }
 
 /// The state of the running explorer: its tabs, the preview cache and the properties pane.
-struct Explorer {
+pub struct Explorer {
     opts: Options,
     tabs: ui::tabs::Tabs<Panel>,
     preview: Option<Preview>,
@@ -46,35 +45,47 @@ struct Explorer {
     shown: Option<(u64, bool)>,
 }
 
-/// Runs the explorer on the shared app runner. On exit it writes the folder it ended in to
-/// `--cwd-file`, so a shell can follow.
-pub fn run(opts: Options) -> io::Result<()> {
-    let dir = opts.dir.canonicalize()?;
-    let panel_opts = panel_opts(&opts);
-    let mut explorer = Explorer {
-        tabs: ui::tabs::Tabs::new(Panel::new(dir, panel_opts)),
-        preview: None,
-        scroll: Default::default(),
-        show_meta: true,
-        meta: None,
-        dirsize: None,
-        shown: None,
-        opts,
-    };
-    let mut commands = files::keys::hosted_commands();
-    commands.add(crate::commands::ACTIONS, crate::binds::DEFAULT_BINDINGS);
-    let result = app::AppRunner::new("files")
-        .commands(commands)
-        .groups(files::keys::GROUPS)
-        .tick_interval(Duration::from_millis(100))
-        .run(&mut explorer);
-    if let Some(file) = &explorer.opts.cwd_file {
-        fs::write(file, explorer.tabs.active().root().as_os_str().as_encoded_bytes())?;
+impl Explorer {
+    /// Opens the explorer on the folder of `opts`.
+    pub fn open(opts: Options) -> io::Result<Explorer> {
+        let dir = opts.dir.canonicalize()?;
+        let panel_opts = panel_opts(&opts);
+        Ok(Explorer {
+            tabs: ui::tabs::Tabs::new(Panel::new(dir, panel_opts)),
+            preview: None,
+            scroll: Default::default(),
+            show_meta: true,
+            meta: None,
+            dirsize: None,
+            shown: None,
+            opts,
+        })
     }
-    result
 }
 
 impl app::App for Explorer {
+    fn commands(&self) -> ui::keys::Commands {
+        let mut commands = files::keys::hosted_commands();
+        commands.add(crate::commands::ACTIONS, crate::binds::DEFAULT_BINDINGS);
+        commands
+    }
+
+    fn groups(&self) -> &'static [ui::keys::Group] {
+        files::keys::GROUPS
+    }
+
+    fn tick_interval(&self) -> std::time::Duration {
+        std::time::Duration::from_millis(100)
+    }
+
+    /// Writes the folder the explorer ended in to `--cwd-file`, so a shell can follow.
+    fn finish(self) -> io::Result<u8> {
+        if let Some(file) = &self.opts.cwd_file {
+            fs::write(file, self.tabs.active().root().as_os_str().as_encoded_bytes())?;
+        }
+        Ok(0)
+    }
+
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         self.draw(area, buf, cx);
         self.shown = self.dirsize.as_ref().map(DirSize::state);

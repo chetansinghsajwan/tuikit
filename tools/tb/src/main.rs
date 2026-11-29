@@ -17,12 +17,6 @@ struct Cli {
 fn main() -> ExitCode {
     app::main("tb", || {
         let cli = Cli::parse();
-        let mut grid = Grid::open(&cli.file).map_err(|e| e.to_string())?;
-        app::AppRunner::new("tb")
-            .commands(tb::keys::commands())
-            .groups(tb::keys::GROUPS)
-            .run(&mut grid)
-            .map(|()| 0)
-            .map_err(|e| e.to_string())
+        Grid::open(&cli.file).map_err(|e| e.to_string())
     })
 }

@@ -132,6 +132,14 @@ pub fn init(tool: &str) -> Vec<String> {
     problems
 }
 
+/// `init`, printing what was wrong as `tool: problem` on stderr. For a tool that starts without
+/// `app::main` because it runs a command that draws no app.
+pub fn init_and_report(tool: &str) {
+    for problem in init(tool) {
+        eprintln!("{tool}: {problem}");
+    }
+}
+
 /// The loaded configuration (empty before `init`).
 pub fn get() -> &'static Config {
     CONFIG.get_or_init(Config::default)

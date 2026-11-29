@@ -80,11 +80,7 @@ fn press(
 fn only_ctrl_chords_do_anything_and_ctrl_space_opens_the_menu() {
     use ratatui::crossterm::event::{KeyCode, KeyModifiers};
     let mut app = app();
-    let mut d = app::AppRunner::new("kanata-status")
-        .leader("ctrl-space")
-        .with_navigation(false)
-        .commands(crate::commands())
-        .dispatcher(&mut app);
+    let mut d = app::Dispatcher::new(&mut app);
     let ctrl = KeyModifiers::CONTROL;
     // Plain keys reach kanata as well, so they must do nothing here (but `?`, the runner's help).
     for c in ['q', 'n', 'p', 'l', 'k', 'j', ' '] {

@@ -34,14 +34,6 @@ fn parse_panel(text: &str) -> Result<Panel, String> {
 fn main() -> ExitCode {
     app::main("sm", || {
         let cli = Cli::parse();
-        let interval = Duration::from_millis(cli.interval);
-        let mut monitor = sm::monitor::Monitor::new(interval, &cli.hide)?;
-        app::AppRunner::new("sm")
-            .commands(sm::keys::commands())
-            .groups(sm::keys::GROUPS)
-            .tick_interval(interval)
-            .run(&mut monitor)
-            .map(|()| 0)
-            .map_err(|e| e.to_string())
+        sm::monitor::Monitor::new(Duration::from_millis(cli.interval), &cli.hide)
     })
 }

@@ -9,7 +9,6 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
 
 /// Fuzzy picker. Candidates come from stdin or `--files`; the selection is
 /// printed to stdout, one per line.
@@ -97,41 +96,43 @@ const EXIT_NO_SELECTION: u8 = 1;
 /// Exit code when the user cancelled; 130 is the shell's code for an interrupt.
 const EXIT_CANCEL: u8 = 130;
 
-/// Parses the command line, runs the picker and maps a failure to exit code 2.
+/// Parses the command line and runs the picker. Failures exit with code 2.
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    match run(cli) {
-        Ok(code) => ExitCode::from(code),
-        Err(e) => {
-            eprintln!("pick: {e}");
-            ExitCode::from(2)
-        }
+    if let Some(code) = without_app(&cli) {
+        return ExitCode::from(code);
     }
+    app::main("pick", || picker_app(cli))
 }
 
-/// Builds the picker from the options, feeds it candidates, runs the event loop on `/dev/tty`
-/// and prints the selection. It uses `/dev/tty` so stdin and stdout stay free for the pipe.
-fn run(cli: Cli) -> io::Result<u8> {
+/// The cases that need no picker in this process: the usage when nothing is piped in, or the
+/// picker inside a zellij popup, whose result is relayed. Returns the exit code when it handled
+/// the run.
+fn without_app(cli: &Cli) -> Option<u8> {
+    if cli.files.is_none() && cli.grep.is_none() && cli.git.is_none() && io::stdin().is_terminal() {
+        eprintln!(
+            "usage: <command> | pick [--paths DIR]   or   pick --files [DIR]   or   pick --grep [DIR]   or   pick --git refs|commits|stashes"
+        );
+        return Some(2);
+    }
+    if ui::popup::wanted(cli.no_popup) {
+        let percent = ui::Theme::load().layout.popup_percent;
+        match ui::popup::run(std::env::args_os().skip(1).collect(), percent) {
+            Ok(code) => return Some(u8::try_from(code).unwrap_or(EXIT_CANCEL)),
+            Err(e) => eprintln!("pick: popup unavailable ({e}); using this terminal"),
+        }
+    }
+    None
+}
+
+/// Builds the picker from the options and feeds it candidates. The app draws on `/dev/tty`, so
+/// stdin and stdout stay free for the pipe, and prints the selection when it ends.
+fn picker_app(cli: Cli) -> io::Result<PickApp> {
     let mode = if cli.grep.is_some() { Mode::Grep } else { Mode::Fuzzy };
     let (root, paths) = match (&cli.files, &cli.grep, &cli.paths) {
         (Some(d), _, _) | (None, Some(d), _) | (None, None, Some(d)) => (d.canonicalize()?, true),
         (None, None, None) => (std::env::current_dir()?, false),
     };
-    if cli.files.is_none() && cli.grep.is_none() && cli.git.is_none() && io::stdin().is_terminal() {
-        eprintln!(
-            "usage: <command> | pick [--paths DIR]   or   pick --files [DIR]   or   pick --grep [DIR]   or   pick --git refs|commits|stashes"
-        );
-        return Ok(2);
-    }
-
-    // Inside zellij: open as a floating popup and relay the result.
-    if ui::popup::wanted(cli.no_popup) {
-        let percent = ui::Theme::load().layout.popup_percent;
-        match ui::popup::run(std::env::args_os().skip(1).collect(), percent) {
-            Ok(code) => return Ok(u8::try_from(code).unwrap_or(EXIT_CANCEL)),
-            Err(e) => eprintln!("pick: popup unavailable ({e}); using this terminal"),
-        }
-    }
 
     let wake = Arc::new(AtomicBool::new(true));
     let notify = {
@@ -165,10 +166,7 @@ fn run(cli: Cli) -> io::Result<u8> {
     if let Some(title) = &cli.title {
         picker.set_title(title.clone());
     }
-    if let Err(e) = picker.set_expect(&cli.expect) {
-        eprintln!("pick: {e}");
-        return Ok(2);
-    }
+    picker.set_expect(&cli.expect).map_err(io::Error::other)?;
     if let Some(cmd) = &cli.preview_cmd {
         picker.set_preview_command(cmd.clone(), cli.delimiter.clone());
     }
@@ -198,34 +196,26 @@ fn run(cli: Cli) -> io::Result<u8> {
         }
     }
 
-    // The runner draws on the controlling terminal, so stdin can carry candidates and stdout the
-    // selection.
-    let mut app = PickApp::new(picker, wake);
-    app::AppRunner::new("pick")
-        .with_navigation(false)
-        .with_tabs(false)
-        .tick_interval(Duration::from_millis(30))
-        .run(&mut app)?;
-    let result = app.into_result();
-
     // With `--expect`, the first line names the key used (empty for Enter).
     let expecting = !cli.expect.is_empty();
-    let (key, selection) = match result {
-        Action::Accept(sel) => (String::new(), sel),
-        Action::AcceptWith(k, sel) => (k, sel),
-        _ => return Ok(EXIT_CANCEL),
-    };
-    if selection.is_empty() && key.is_empty() {
-        return Ok(EXIT_NO_SELECTION);
-    }
-    let mut out = io::stdout().lock();
-    if expecting {
-        writeln!(out, "{key}")?;
-    }
-    for s in selection {
-        writeln!(out, "{s}")?;
-    }
-    Ok(0)
+    Ok(PickApp::new(picker, wake, move |result| {
+        let (key, selection) = match result {
+            Action::Accept(sel) => (String::new(), sel),
+            Action::AcceptWith(k, sel) => (k, sel),
+            _ => return Ok(EXIT_CANCEL),
+        };
+        if selection.is_empty() && key.is_empty() {
+            return Ok(EXIT_NO_SELECTION);
+        }
+        let mut out = io::stdout().lock();
+        if expecting {
+            writeln!(out, "{key}")?;
+        }
+        for s in selection {
+            writeln!(out, "{s}")?;
+        }
+        Ok(0)
+    }))
 }
 
 #[derive(Clone, Copy, clap::ValueEnum)]

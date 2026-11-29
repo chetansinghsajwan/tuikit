@@ -2,11 +2,10 @@
 
 use clap::Parser;
 use kanata_status::kbd::Config;
-use kanata_status::{App, commands, link};
+use kanata_status::{App, link};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::mpsc;
-use std::time::Duration;
 
 /// The keyboard, the active kanata layer, the keys held and the keys pressed.
 #[derive(Parser)]
@@ -34,23 +33,15 @@ fn default_cfg() -> PathBuf {
 
 /// Entry point: loads the theme config, runs the app and maps a failure to exit code 2.
 fn main() -> ExitCode {
-    app::main("kanata-status", || run(Cli::parse()).map(|()| 0))
+    app::main("kanata-status", || build(Cli::parse()))
 }
 
-/// Parses the config, follows the daemon and runs the screen on the shared app runner, which
-/// restores the terminal on the way out, even after an error.
-fn run(cli: Cli) -> Result<(), String> {
+/// Parses the config and follows the daemon, and builds the app over them.
+fn build(cli: Cli) -> Result<App, String> {
     let path = cli.cfg.unwrap_or_else(default_cfg);
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let cfg = Config::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
     let (tx, rx) = mpsc::channel();
     link::follow(cli.addr.clone(), move |e| tx.send(e).is_ok());
-    let mut app = App::new(cfg, cli.addr).with_events(rx);
-    app::AppRunner::new("kanata-status")
-        .leader("ctrl-space")
-        .with_navigation(false)
-        .commands(commands())
-        .tick_interval(Duration::from_millis(100))
-        .run(&mut app)
-        .map_err(|e| e.to_string())
+    Ok(App::new(cfg, cli.addr).with_events(rx))
 }

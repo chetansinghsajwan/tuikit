@@ -29,12 +29,6 @@ fn main() -> ExitCode {
             }
             None => Source::stdin(),
         };
-        let mut viewer = lv::viewer::Viewer::new(source, cli.top);
-        app::AppRunner::new("lv")
-            .commands(lv::keys::commands())
-            .groups(lv::keys::GROUPS)
-            .run(&mut viewer)
-            .map(|()| 0)
-            .map_err(|e| e.to_string())
+        Ok(lv::viewer::Viewer::new(source, cli.top))
     })
 }

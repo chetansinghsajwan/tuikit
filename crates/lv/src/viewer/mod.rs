@@ -188,6 +188,14 @@ impl Viewer {
 
 /// Lets the shared app runner host the viewer.
 impl App for Viewer {
+    fn commands(&self) -> ui::keys::Commands {
+        crate::keys::commands()
+    }
+
+    fn groups(&self) -> &'static [ui::keys::Group] {
+        crate::keys::GROUPS
+    }
+
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         if area.height < 5 || area.width < 20 {
             return;

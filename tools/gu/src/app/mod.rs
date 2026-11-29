@@ -176,6 +176,18 @@ impl App {
 /// Lets the shared app runner host the screen: it owns the keymaps, the help, the palette and the
 /// terminal; the screen draws and runs its own actions.
 impl app::App for App {
+    fn contexts(&self) -> Vec<ui::keys::Commands> {
+        crate::keys::contexts()
+    }
+
+    fn groups(&self) -> &'static [ui::keys::Group] {
+        crate::keys::GROUPS
+    }
+
+    fn tick_interval(&self) -> std::time::Duration {
+        std::time::Duration::from_millis(200)
+    }
+
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         App::render(self, cx, area, buf);
     }

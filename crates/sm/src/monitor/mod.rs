@@ -215,6 +215,19 @@ impl Monitor {
 
 /// Lets the shared app runner host the monitor.
 impl App for Monitor {
+    fn commands(&self) -> ui::keys::Commands {
+        crate::keys::commands()
+    }
+
+    fn groups(&self) -> &'static [ui::keys::Group] {
+        crate::keys::GROUPS
+    }
+
+    /// The monitor reads the machine at its own interval, so it wakes as often.
+    fn tick_interval(&self) -> std::time::Duration {
+        self.interval
+    }
+
     /// Draws the panes: cpu and memory and network on top, the processes below, the footer last.
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         if area.height < 6 || area.width < 20 {

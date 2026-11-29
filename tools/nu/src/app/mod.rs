@@ -412,6 +412,18 @@ mod tests;
 /// Lets the shared app runner host the screen: it owns the keymaps, the help and the palette; the
 /// screen draws and runs its own actions.
 impl app::App for App {
+    fn commands(&self) -> ui::keys::Commands {
+        crate::keys::common()
+    }
+
+    fn contexts(&self) -> Vec<ui::keys::Commands> {
+        crate::keys::panes()
+    }
+
+    fn tick_interval(&self) -> std::time::Duration {
+        std::time::Duration::from_millis(200)
+    }
+
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         App::render(self, cx, area, buf);
     }

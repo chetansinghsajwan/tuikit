@@ -11,7 +11,6 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
 use ui::Theme;
 
 /// Browse the environment variables. The selection is printed as `NAME=value`, one per line.
@@ -127,20 +126,15 @@ fn preview(line: &str, width: u16, theme: &Theme, reveal: bool) -> Vec<Line<'sta
     out
 }
 
-/// Parses the command line, runs the picker and maps a failure to exit code 2.
+/// Parses the command line and runs the picker. Failures exit with code 2.
 fn main() -> ExitCode {
-    match run(Cli::parse()) {
-        Ok(code) => ExitCode::from(code),
-        Err(e) => {
-            eprintln!("ev: {e}");
-            ExitCode::from(2)
-        }
-    }
+    app::main("ev", || picker_app(Cli::parse()))
 }
 
-/// Lists the variables in the picker on `/dev/tty` and prints the selection to stdout. It never
-/// opens a popup: a popup is another process and would show the popup's environment, not this one.
-fn run(cli: Cli) -> io::Result<u8> {
+/// The picker over the variables, which draws on `/dev/tty` and prints the selection to stdout. It
+/// never opens a popup: a popup is another process and would show the popup's environment, not
+/// this one.
+fn picker_app(cli: Cli) -> io::Result<PickApp> {
     let wake = Arc::new(AtomicBool::new(true));
     let notify = {
         let wake = wake.clone();
@@ -165,24 +159,20 @@ fn run(cli: Cli) -> io::Result<u8> {
         .map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned()));
     source::push_candidates(&picker.injector(), candidates(vars));
 
-    let mut app = PickApp::new(picker, wake);
-    app::AppRunner::new("ev")
-        .with_navigation(false)
-        .with_tabs(false)
-        .tick_interval(Duration::from_millis(30))
-        .run(&mut app)?;
-    let selection = match app.into_result() {
-        Action::Accept(sel) | Action::AcceptWith(_, sel) => sel,
-        _ => return Ok(EXIT_CANCEL),
-    };
-    if selection.is_empty() {
-        return Ok(EXIT_NO_SELECTION);
-    }
-    let mut out = io::stdout().lock();
-    for s in selection {
-        writeln!(out, "{s}")?;
-    }
-    Ok(0)
+    Ok(PickApp::new(picker, wake, |result| {
+        let selection = match result {
+            Action::Accept(sel) | Action::AcceptWith(_, sel) => sel,
+            _ => return Ok(EXIT_CANCEL),
+        };
+        if selection.is_empty() {
+            return Ok(EXIT_NO_SELECTION);
+        }
+        let mut out = io::stdout().lock();
+        for s in selection {
+            writeln!(out, "{s}")?;
+        }
+        Ok(0)
+    }))
 }
 
 #[cfg(test)]

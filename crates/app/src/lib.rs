@@ -1,8 +1,8 @@
 //! The app runner: the terminal, the keymap, the event loop and the overlays every full-screen
-//! tool shares (leader menu, keys help, command palette). A tool implements `App`, lists its
-//! own actions on an `AppRunner` and runs it, so none of them writes its own setup, loop, help or
-//! suspend logic. The runner registers the shared actions itself (movement, palette, help), so the
-//! help and the palette look the same everywhere.
+//! tool shares (leader menu, keys help, command palette). A tool implements `App`, which also
+//! declares its own actions, groups and tick, and starts with `main`, so none of them writes its
+//! own setup, loop, help, suspend logic or exit handling. The runner registers the shared actions
+//! itself (movement, palette, help), so the help and the palette look the same everywhere.
 
 use ratatui::Terminal;
 use ratatui::backend::CrosstermBackend;
@@ -50,25 +50,6 @@ pub trait Host {
     /// Runs `f`, which opens the picker: inside zellij that is a floating pane over the app, so
     /// the app stays; elsewhere the picker takes the terminal, so it is given up first.
     fn overlay(&mut self, f: &mut dyn FnMut()) -> io::Result<()>;
-}
-
-/// The whole of a tool's `main`: loads the shared config of `tool` (printing what is wrong with
-/// it), runs `run`, and turns its result into the exit code. `Ok(code)` exits with `code`; an
-/// error is printed as `tool: message` and exits with 2.
-pub fn main<E: std::fmt::Display>(
-    tool: &str,
-    run: impl FnOnce() -> Result<u8, E>,
-) -> std::process::ExitCode {
-    for problem in ui::config::init(tool) {
-        eprintln!("{tool}: {problem}");
-    }
-    match run() {
-        Ok(code) => std::process::ExitCode::from(code),
-        Err(e) => {
-            eprintln!("{tool}: {e}");
-            std::process::ExitCode::from(2)
-        }
-    }
 }
 
 /// Gives the terminal to `f` and takes it back afterwards.
@@ -154,9 +135,47 @@ pub trait Tabbed {
     fn tab_close(&mut self) {}
 }
 
-/// What a tool provides to the runner: how it draws and how it runs its own actions. The runner
-/// owns the keymap, so it decides which key means which action.
+/// A tool's app: how it draws, how it runs its own actions, and what it declares about itself
+/// (its actions, groups, leader key and tick). The runner owns the keymap, so it decides which key
+/// means which action.
 pub trait App {
+    /// The tool's own actions and their default keys.
+    fn commands(&self) -> Commands {
+        Commands::default()
+    }
+
+    /// Extra commands that apply only while a context is active (a focused pane), one set each;
+    /// `App::context` picks the set. Each context gets its own keymap, so the same key may mean
+    /// different things in different contexts.
+    fn contexts(&self) -> Vec<Commands> {
+        Vec::new()
+    }
+
+    /// Names for the tool's leader-menu prefixes.
+    fn groups(&self) -> &'static [Group] {
+        &[]
+    }
+
+    /// The key that starts the leader menu, unless the user's configuration sets another.
+    fn leader(&self) -> &'static str {
+        "space"
+    }
+
+    /// How long the loop waits for input before it calls `App::on_tick`.
+    fn tick_interval(&self) -> Duration {
+        Duration::from_millis(250)
+    }
+
+    /// Called once the loop has ended and the terminal is back: print the result, write files and
+    /// return the exit code of the process. It takes the app, so it can hand over what the app
+    /// holds.
+    fn finish(self) -> io::Result<u8>
+    where
+        Self: Sized,
+    {
+        Ok(0)
+    }
+
     /// Draws the whole app with `cx`.
     fn render(&mut self, cx: &Context, area: Rect, buf: &mut Buffer);
 
@@ -204,7 +223,7 @@ pub trait App {
         None
     }
 
-    /// Which set of `AppRunner::contexts` is active (the focused pane): its actions and keys apply now.
+    /// Which set of `App::contexts` is active (the focused pane): its actions and keys apply now.
     fn context(&self) -> usize {
         0
     }
@@ -216,141 +235,37 @@ mod binds;
 mod commands;
 use commands::{DYNAMIC_TABS, NAV, RUNNER, TAB_GROUP, TABS};
 
-/// How a tool wants its app set up: its name, its own actions and which shared parts it uses.
-pub struct AppRunner {
+/// Runs `build`, then the app it returns, and turns the outcome into the exit code of the process:
+/// the whole of a tool's `main`. It loads the shared config of `tool` (printing what is wrong with
+/// it), builds the app, runs it until it quits, and returns what `App::finish` says. A failure at
+/// any step is printed as `tool: message` and exits with 2.
+pub fn main<A: App, E: std::fmt::Display>(
     tool: &'static str,
-    leader: &'static str,
-    commands: Commands,
-    contexts: Vec<Commands>,
-    groups: &'static [Group],
-    nav: bool,
-    tabs: bool,
-    preview: bool,
-    tick: Duration,
+    build: impl FnOnce() -> Result<A, E>,
+) -> std::process::ExitCode {
+    ui::config::init_and_report(tool);
+    let outcome = build()
+        .map_err(|e| e.to_string())
+        .and_then(|mut app| run(tool, &mut app).map(|()| app).map_err(|e| e.to_string()))
+        .and_then(|app| app.finish().map_err(|e| e.to_string()));
+    match outcome {
+        Ok(code) => std::process::ExitCode::from(code),
+        Err(e) => {
+            eprintln!("{tool}: {e}");
+            std::process::ExitCode::from(2)
+        }
+    }
 }
 
-impl AppRunner {
-    /// An app for `tool` (it names the palette) with the default leader, no actions of its own,
-    /// the shared movement on and a tick of 250 ms.
-    pub fn new(tool: &'static str) -> AppRunner {
-        AppRunner {
-            tool,
-            leader: "space",
-            commands: Commands::default(),
-            contexts: Vec::new(),
-            groups: &[],
-            nav: true,
-            tabs: true,
-            preview: true,
-            tick: Duration::from_millis(250),
-        }
-    }
-
-    /// The key that starts the leader menu, unless the user's configuration sets another.
-    pub fn leader(mut self, leader: &'static str) -> AppRunner {
-        self.leader = leader;
-        self
-    }
-
-    /// The tool's own actions and their default keys.
-    pub fn commands(mut self, commands: Commands) -> AppRunner {
-        self.commands = commands;
-        self
-    }
-
-    /// Extra commands that apply only while a context is active (a focused pane), one set each;
-    /// `App::context` picks the set. Each context gets its own keymap, so the same key may mean
-    /// different things in different contexts.
-    pub fn contexts(mut self, contexts: Vec<Commands>) -> AppRunner {
-        self.contexts = contexts;
-        self
-    }
-
-    /// Names for the tool's leader-menu prefixes.
-    pub fn groups(mut self, groups: &'static [Group]) -> AppRunner {
-        self.groups = groups;
-        self
-    }
-
-    /// Leaves the shared movement out, even for an app that offers it.
-    pub fn with_navigation(mut self, on: bool) -> AppRunner {
-        self.nav = on;
-        self
-    }
-
-    /// Leaves the shared tab actions out, even for an app that offers tabs.
-    pub fn with_tabs(mut self, on: bool) -> AppRunner {
-        self.tabs = on;
-        self
-    }
-
-    /// Leaves the shared preview scroll out, even for an app that has a preview.
-    pub fn with_preview(mut self, on: bool) -> AppRunner {
-        self.preview = on;
-        self
-    }
-
-    /// How long the loop waits for input before it calls `App::tick`.
-    pub fn tick_interval(mut self, tick: Duration) -> AppRunner {
-        self.tick = tick;
-        self
-    }
-
-    /// Builds the keymaps (one per context) from the shared actions, the tool's and the user's
-    /// configuration. Panics when two actions of a keymap share an id, so a clash shows up at
-    /// startup, not as a dead key.
-    pub fn dispatcher<S: App>(&self, app: &mut S) -> Dispatcher {
-        let nav = self.nav && app.navigable().is_some();
-        let tabs = self.tabs && app.tabbed().is_some();
-        let preview = self.preview && app.preview_scroll().is_some();
-        let mut all = Commands::default();
-        if nav {
-            all.add(NAV, binds::NAV);
-        }
-        if tabs {
-            all.add(TABS, binds::TABS);
-            if app.tabbed().is_some_and(|t| t.can_open_close_tabs()) {
-                all.add(DYNAMIC_TABS, binds::DYNAMIC_TABS);
-            }
-        }
-        if preview {
-            all.add(scroll::ACTIONS, binds::PREVIEW);
-        }
-        let mut groups = self.groups.to_vec();
-        if tabs && groups.iter().all(|g| g.prefix != TAB_GROUP.prefix) {
-            groups.push(TAB_GROUP);
-        }
-        all.add(RUNNER, binds::RUNNER);
-        all.extend(&self.commands);
-        let none = [Commands::default()];
-        let contexts = if self.contexts.is_empty() { &none[..] } else { &self.contexts };
-        let keymaps = contexts
-            .iter()
-            .map(|own| {
-                let mut all = all.clone();
-                all.extend(own);
-                for (i, a) in all.actions.iter().enumerate() {
-                    assert!(
-                        all.actions[..i].iter().all(|b| b.id != a.id),
-                        "action {} is registered twice",
-                        a.id
-                    );
-                }
-                Keymap::new(self.leader, &all, &groups)
-            })
-            .collect();
-        Dispatcher { keymaps, nav, tabs, preview }
-    }
-
-    /// Runs the app until it quits and always restores the terminal afterwards.
-    pub fn run<S: App>(self, app: &mut S) -> io::Result<()> {
-        let mut dispatcher = self.dispatcher(app);
-        let mut term = open()?;
-        enter(&mut term)?;
-        let result = event_loop(&self, &mut dispatcher, &mut term, app);
-        let _ = leave(&mut term);
-        result
-    }
+/// Runs `app` on the terminal until it quits and always restores the terminal afterwards. `main`
+/// calls it; call it yourself only to run another app after the first, as `cb` does after a delete.
+pub fn run<A: App>(tool: &'static str, app: &mut A) -> io::Result<()> {
+    let mut dispatcher = Dispatcher::new(app);
+    let mut term = open()?;
+    enter(&mut term)?;
+    let result = event_loop(tool, &mut dispatcher, &mut term, app);
+    let _ = leave(&mut term);
+    result
 }
 
 /// Turns events into actions: the keymap decides, the runner runs the shared actions and the
@@ -364,6 +279,55 @@ pub struct Dispatcher {
 }
 
 impl Dispatcher {
+    /// Builds the keymaps (one per context) from the shared actions, the app's own and the user's
+    /// configuration. Panics when two actions of a keymap share an id, so a clash shows up at
+    /// startup, not as a dead key.
+    pub fn new<A: App>(app: &mut A) -> Dispatcher {
+        let nav = app.navigable().is_some();
+        let tabs = app.tabbed().is_some();
+        let preview = app.preview_scroll().is_some();
+        let mut all = Commands::default();
+        if nav {
+            all.add(NAV, binds::NAV);
+        }
+        if tabs {
+            all.add(TABS, binds::TABS);
+            if app.tabbed().is_some_and(|t| t.can_open_close_tabs()) {
+                all.add(DYNAMIC_TABS, binds::DYNAMIC_TABS);
+            }
+        }
+        if preview {
+            all.add(scroll::ACTIONS, binds::PREVIEW);
+        }
+        let mut groups = app.groups().to_vec();
+        if tabs && groups.iter().all(|g| g.prefix != TAB_GROUP.prefix) {
+            groups.push(TAB_GROUP);
+        }
+        all.add(RUNNER, binds::RUNNER);
+        all.extend(&app.commands());
+        let mut contexts = app.contexts();
+        if contexts.is_empty() {
+            contexts.push(Commands::default());
+        }
+        let leader = app.leader();
+        let keymaps = contexts
+            .iter()
+            .map(|own| {
+                let mut all = all.clone();
+                all.extend(own);
+                for (i, a) in all.actions.iter().enumerate() {
+                    assert!(
+                        all.actions[..i].iter().all(|b| b.id != a.id),
+                        "action {} is registered twice",
+                        a.id
+                    );
+                }
+                Keymap::new(leader, &all, &groups)
+            })
+            .collect();
+        Dispatcher { keymaps, nav, tabs, preview }
+    }
+
     /// Handles one event: an app that claims it gets it as is, else keys go through the keymap.
     pub fn handle_event<S: App>(
         &mut self,
@@ -496,7 +460,7 @@ fn leave(term: &mut Term) -> io::Result<()> {
 /// Draws the app and the overlays when something changed, then handles input until the app
 /// asks to quit.
 fn event_loop<S: App>(
-    runner: &AppRunner,
+    tool: &'static str,
     dispatcher: &mut Dispatcher,
     term: &mut Term,
     app: &mut S,
@@ -520,7 +484,7 @@ fn event_loop<S: App>(
                 cx.motion.finish(f.buffer_mut(), cx.theme);
             })?;
         }
-        if !event::poll(cx.motion.poll_timeout(runner.tick))? {
+        if !event::poll(cx.motion.poll_timeout(app.tick_interval()))? {
             dirty = app.on_tick() || cx.motion.take_redraw();
             continue;
         }
@@ -549,7 +513,7 @@ fn event_loop<S: App>(
             Request::Help => help = Some(Help::default()),
             Request::Palette => {
                 let rows = dispatcher.palette_rows(app.context());
-                if let Some(id) = with_overlay(term, || choose(runner.tool, &rows, "Commands"))?
+                if let Some(id) = with_overlay(term, || choose(tool, &rows, "Commands"))?
                     && dispatcher.run_action(app, id, term) == Request::Quit
                 {
                     return Ok(());

@@ -361,6 +361,19 @@ mod tests;
 /// Lets the shared app runner host the screen: it owns the terminal, the keys, the help and the
 /// palette; the screen draws and follows the daemon.
 impl app::App for App {
+    fn commands(&self) -> ui::keys::Commands {
+        commands()
+    }
+
+    /// Its keys are Ctrl chords, so the leader is one too.
+    fn leader(&self) -> &'static str {
+        "ctrl-space"
+    }
+
+    fn tick_interval(&self) -> std::time::Duration {
+        std::time::Duration::from_millis(100)
+    }
+
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         App::render(self, cx, area, buf);
     }

@@ -4,10 +4,8 @@ use clap::Parser;
 use nu::App;
 use nu_core::Backend;
 use nu_core::bluetooth::Bluetooth;
-use std::io;
 use std::process::ExitCode;
 use std::sync::Arc;
-use std::time::Duration;
 
 /// Connections on one screen: Wi-Fi through NetworkManager and Bluetooth through BlueZ.
 #[derive(Parser)]
@@ -20,7 +18,7 @@ struct Cli {
 
 /// Loads the shared config, runs the app and turns its result into an exit code.
 fn main() -> ExitCode {
-    app::main("nu", || run(Cli::parse()))
+    app::main("nu", || Ok::<_, std::convert::Infallible>(build(Cli::parse())))
 }
 
 /// The real radios of this system: NetworkManager and BlueZ on Linux, CoreWLAN and IOBluetooth on
@@ -46,19 +44,13 @@ fn real_backends() -> (Arc<dyn Backend>, Arc<dyn Bluetooth>) {
     (Arc::new(nu_core::macos::MacWifi::new()), Arc::new(nu_core::macos::MacBluetooth::new()))
 }
 
-/// Sets up the backends and runs the app on the runner. Returns the exit code.
-fn run(cli: Cli) -> io::Result<u8> {
+/// Sets up the backends and builds the app over them.
+fn build(cli: Cli) -> App {
     // Each radio that cannot be reached shows why in its own pane.
     let (wifi, bt): (Arc<dyn Backend>, Arc<dyn Bluetooth>) = if cli.fake {
         (Arc::new(nu_core::fake::Fake::new()), Arc::new(nu_core::fake::FakeBluetooth::new()))
     } else {
         real_backends()
     };
-    let mut app = App::new(wifi, bt);
-    app::AppRunner::new("nu")
-        .commands(nu::common())
-        .contexts(nu::panes())
-        .tick_interval(Duration::from_millis(200))
-        .run(&mut app)?;
-    Ok(0)
+    App::new(wifi, bt)
 }
