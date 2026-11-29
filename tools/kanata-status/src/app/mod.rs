@@ -63,7 +63,7 @@ impl App {
         }
     }
 
-    /// Reads the daemon's events from `events` on each tick of the shell.
+    /// Reads the daemon's events from `events` on each tick of the runner.
     pub fn with_events(mut self, events: Receiver<Event>) -> App {
         self.events = Some(events);
         self
@@ -358,9 +358,9 @@ fn quarters(key: &str) -> usize {
 #[cfg(test)]
 mod tests;
 
-/// Lets the shared app shell host the screen: it owns the terminal, the keys, the help and the
+/// Lets the shared app runner host the screen: it owns the terminal, the keys, the help and the
 /// palette; the screen draws and follows the daemon.
-impl ui::app::Screen for App {
+impl ui::app::App for App {
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         App::render(self, cx, area, buf);
     }

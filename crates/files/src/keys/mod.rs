@@ -16,8 +16,8 @@ pub const GROUPS: &[Group] = &[
     Group { prefix: "leader t", name: "tabs" },
 ];
 
-/// The commands for a host that owns the keymap (the shared app shell): all of `COMMANDS` except
-/// the movement, the palette and the help, which the shell registers itself.
+/// The commands for a host that owns the keymap (the shared app runner): all of `COMMANDS` except
+/// the movement, the palette and the help, which the runner registers itself.
 pub fn hosted_commands() -> Commands {
     let shell_owned = |id: &str| id.starts_with("nav.") || matches!(id, "palette" | "help");
     Commands {

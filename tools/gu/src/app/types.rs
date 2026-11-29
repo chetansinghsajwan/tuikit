@@ -7,7 +7,7 @@ pub(super) const TAB_LOG_LIMIT: usize = 3000;
 /// Most cells (two per lane) the graph column may take.
 pub(super) const GRAPH_MAX: usize = 24;
 
-/// What the screen decided after an event, for `finish` to turn into a shell request.
+/// What the screen decided after an event, for `finish` to turn into a runner request.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Outcome {
     /// Nothing more to do.
@@ -16,7 +16,7 @@ pub enum Outcome {
     Quit,
     /// Open this file in the editor (the host suspends the screen), then call `edited`.
     Edit(PathBuf),
-    /// The user asked for the command palette: the shell lists the focused pane's actions.
+    /// The user asked for the command palette: the runner lists the focused pane's actions.
     Palette,
     /// The user asked for the keys help.
     Help,

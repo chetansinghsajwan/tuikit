@@ -46,7 +46,7 @@ struct Explorer {
     shown: Option<(u64, bool)>,
 }
 
-/// Runs the explorer on the shared app shell. On exit it writes the folder it ended in to
+/// Runs the explorer on the shared app runner. On exit it writes the folder it ended in to
 /// `--cwd-file`, so a shell can follow.
 pub fn run(opts: Options) -> io::Result<()> {
     let dir = opts.dir.canonicalize()?;
@@ -63,7 +63,7 @@ pub fn run(opts: Options) -> io::Result<()> {
     };
     let mut commands = files::keys::hosted_commands();
     commands.add(crate::commands::ACTIONS, crate::binds::DEFAULT_BINDINGS);
-    let result = ui::app::Shell::new("files")
+    let result = ui::app::AppRunner::new("files")
         .commands(commands)
         .groups(files::keys::GROUPS)
         .tick_interval(Duration::from_millis(100))
@@ -74,7 +74,7 @@ pub fn run(opts: Options) -> io::Result<()> {
     result
 }
 
-impl ui::app::Screen for Explorer {
+impl ui::app::App for Explorer {
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         self.draw(area, buf, cx);
         self.shown = self.dirsize.as_ref().map(DirSize::state);
@@ -439,7 +439,7 @@ impl Explorer {
     }
 }
 
-/// The panel options of a tab: the standalone app's columns. The shell owns the keys, so the
+/// The panel options of a tab: the standalone app's columns. The runner owns the keys, so the
 /// panel's own keymap stays empty of host actions.
 fn panel_opts(o: &Options) -> PanelOptions {
     PanelOptions {

@@ -65,7 +65,7 @@ fn renders_without_panicking_on_small_screens() {
     }
 }
 
-/// Presses a key with the given modifiers through the shell's dispatcher.
+/// Presses a key with the given modifiers through the runner's dispatcher.
 fn press(
     d: &mut ui::app::Dispatcher,
     app: &mut App,
@@ -80,13 +80,13 @@ fn press(
 fn only_ctrl_chords_do_anything_and_ctrl_space_opens_the_menu() {
     use ratatui::crossterm::event::{KeyCode, KeyModifiers};
     let mut app = app();
-    let mut d = ui::app::Shell::new("kanata-status")
+    let mut d = ui::app::AppRunner::new("kanata-status")
         .leader("ctrl-space")
         .with_navigation(false)
         .commands(crate::commands())
         .dispatcher(&mut app);
     let ctrl = KeyModifiers::CONTROL;
-    // Plain keys reach kanata as well, so they must do nothing here (but `?`, the shell's help).
+    // Plain keys reach kanata as well, so they must do nothing here (but `?`, the runner's help).
     for c in ['q', 'n', 'p', 'l', 'k', 'j', ' '] {
         let before = app.browsing;
         assert_eq!(press(&mut d, &mut app, KeyCode::Char(c), KeyModifiers::NONE), Request::None);

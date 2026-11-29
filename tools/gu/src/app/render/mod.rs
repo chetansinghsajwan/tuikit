@@ -134,7 +134,7 @@ impl App {
         self.render_overlays(area, buf, cx);
     }
 
-    /// The popup over everything else (the shell draws the menu and the help above it).
+    /// The popup over everything else (the runner draws the menu and the help above it).
     pub(super) fn render_overlays(&mut self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
         if let Mode::Popup(p) = &self.mode {
             p.render(area, buf, cx);

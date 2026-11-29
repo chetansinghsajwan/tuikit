@@ -2,7 +2,7 @@
 //! its own tool so that editing, origins and the like can grow here later.
 
 use clap::Parser;
-use pick::{Action, Candidate, PickScreen, Picker, PickerOptions, PreviewFn, source};
+use pick::{Action, Candidate, PickApp, Picker, PickerOptions, PreviewFn, source};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use std::collections::HashSet;
@@ -165,13 +165,13 @@ fn run(cli: Cli) -> io::Result<u8> {
         .map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned()));
     source::push_candidates(&picker.injector(), candidates(vars));
 
-    let mut screen = PickScreen::new(picker, wake);
-    ui::app::Shell::new("ev")
+    let mut app = PickApp::new(picker, wake);
+    ui::app::AppRunner::new("ev")
         .with_navigation(false)
         .with_tabs(false)
         .tick_interval(Duration::from_millis(30))
-        .run(&mut screen)?;
-    let selection = match screen.into_result() {
+        .run(&mut app)?;
+    let selection = match app.into_result() {
         Action::Accept(sel) | Action::AcceptWith(_, sel) => sel,
         _ => return Ok(EXIT_CANCEL),
     };

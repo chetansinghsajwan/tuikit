@@ -1,7 +1,7 @@
-//! The app shell: the terminal, the keymap, the event loop and the overlays every full-screen
-//! tool shares (leader menu, keys help, command palette). A tool implements `Screen`, lists its
-//! own actions on an `Shell` and runs it, so none of them writes its own setup, loop, help or
-//! suspend logic. The shell registers the shared actions itself (movement, palette, help), so the
+//! The app runner: the terminal, the keymap, the event loop and the overlays every full-screen
+//! tool shares (leader menu, keys help, command palette). A tool implements `App`, lists its
+//! own actions on an `AppRunner` and runs it, so none of them writes its own setup, loop, help or
+//! suspend logic. The runner registers the shared actions itself (movement, palette, help), so the
 //! help and the palette look the same everywhere.
 
 use crate::Theme;
@@ -27,7 +27,7 @@ use std::time::Duration;
 /// The terminal the tools draw on, backed by `/dev/tty` so stdout stays free for the caller.
 pub type Term = Terminal<CrosstermBackend<File>>;
 
-/// What a screen asks the shell to do after it handled an event or ran an action.
+/// What an app asks the runner to do after it handled an event or ran an action.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Request {
     None,
@@ -39,14 +39,14 @@ pub enum Request {
     Palette,
 }
 
-/// The terminal as a screen may use it while it handles an event: to hand the terminal to an
-/// editor or to open the picker over the screen. Kept apart from `Term` so tests need no terminal.
+/// The terminal as an app may use it while it handles an event: to hand the terminal to an
+/// editor or to open the picker over the app. Kept apart from `Term` so tests need no terminal.
 pub trait Host {
     /// Gives the terminal up while `f` runs (an editor, a pager) and takes it back.
     fn suspend(&mut self, f: &mut dyn FnMut()) -> io::Result<()>;
 
-    /// Runs `f`, which opens the picker: inside zellij that is a floating pane over the screen, so
-    /// the screen stays; elsewhere the picker takes the terminal, so it is given up first.
+    /// Runs `f`, which opens the picker: inside zellij that is a floating pane over the app, so
+    /// the app stays; elsewhere the picker takes the terminal, so it is given up first.
     fn overlay(&mut self, f: &mut dyn FnMut()) -> io::Result<()>;
 }
 
@@ -77,7 +77,7 @@ pub fn with_suspended<T>(host: &mut dyn Host, f: impl FnOnce() -> T) -> io::Resu
     Ok(out.expect("the host runs the closure"))
 }
 
-/// Runs `f`, which opens the picker, over the screen where the terminal allows it.
+/// Runs `f`, which opens the picker, over the app where the terminal allows it.
 pub fn with_overlay<T>(host: &mut dyn Host, f: impl FnOnce() -> T) -> io::Result<T> {
     let mut f = Some(f);
     let mut out = None;
@@ -117,7 +117,7 @@ impl Host for NoHost {
     }
 }
 
-/// Movement along the rows of a screen. A screen that offers it gets the shared `nav.*` actions
+/// Movement along the rows of an app. An app that offers it gets the shared `nav.*` actions
 /// (and their keys) without declaring them.
 pub trait Navigable {
     /// Moves the cursor by `delta` rows, stopping at the first and the last.
@@ -138,7 +138,7 @@ pub trait Navigable {
     }
 }
 
-/// Tabs of a screen. A screen that offers them gets the shared `tab.*` actions (and their keys)
+/// Tabs of an app. An app that offers them gets the shared `tab.*` actions (and their keys)
 /// without declaring them, and the number keys `1` to `9` go to a tab when nothing else is bound
 /// to them.
 pub trait Tabbed {
@@ -173,13 +173,13 @@ pub trait Tabbed {
     fn tab_close(&mut self) {}
 }
 
-/// What a tool provides to the shell: how it draws and how it runs its own actions. The shell
+/// What a tool provides to the runner: how it draws and how it runs its own actions. The runner
 /// owns the keymap, so it decides which key means which action.
-pub trait Screen {
-    /// Draws the whole screen with `cx`.
+pub trait App {
+    /// Draws the whole app with `cx`.
     fn render(&mut self, cx: &Context, area: Rect, buf: &mut Buffer);
 
-    /// Whether this event is the screen's own and the keymap, leader included, stays out of it:
+    /// Whether this event is the app's own and the keymap, leader included, stays out of it:
     /// typed text in a prompt, an answer to a question.
     fn captures_input(&self, _ev: &Event) -> bool {
         false
@@ -194,7 +194,7 @@ pub trait Screen {
     /// Runs one of the tool's own actions by id (also what a palette pick resolves to).
     fn run_action(&mut self, id: &'static str, host: &mut dyn Host) -> Request;
 
-    /// Called for each key press the keymap is about to decide on (not for keys the screen
+    /// Called for each key press the keymap is about to decide on (not for keys the app
     /// captures): a place to clear a message left by the last action.
     fn on_keypress(&mut self) {}
 
@@ -202,41 +202,41 @@ pub trait Screen {
     fn on_unbound_keys(&mut self, _keys: &str) {}
 
     /// Called when no input came for a tick: background work and clocks go here. Returns whether
-    /// the screen changed and must be drawn again.
+    /// the app changed and must be drawn again.
     fn on_tick(&mut self) -> bool {
         false
     }
 
-    /// The movement the screen offers, if any.
+    /// The movement the app offers, if any.
     fn navigable(&mut self) -> Option<&mut dyn Navigable> {
         None
     }
 
-    /// The scroll state of the screen's preview pane, if it has one. The shell then runs the shared
+    /// The scroll state of the app's preview pane, if it has one. The runner then runs the shared
     /// `preview.*` actions on it and scrolls it with the mouse wheel over the pane.
     fn preview_scroll(&mut self) -> Option<&mut PreviewScroll> {
         None
     }
 
-    /// The tabs the screen offers, if any.
+    /// The tabs the app offers, if any.
     fn tabbed(&mut self) -> Option<&mut dyn Tabbed> {
         None
     }
 
-    /// Which set of `Shell::contexts` is active (the focused pane): its actions and keys apply now.
+    /// Which set of `AppRunner::contexts` is active (the focused pane): its actions and keys apply now.
     fn context(&self) -> usize {
         0
     }
 }
 
-/// The default keys of the shell's own actions.
+/// The default keys of the runner's own actions.
 mod binds;
-/// The shell's own actions.
+/// The runner's own actions.
 mod commands;
-use commands::{DYNAMIC_TABS, NAV, SHELL, TAB_GROUP, TABS};
+use commands::{DYNAMIC_TABS, NAV, RUNNER, TAB_GROUP, TABS};
 
 /// How a tool wants its app set up: its name, its own actions and which shared parts it uses.
-pub struct Shell {
+pub struct AppRunner {
     tool: &'static str,
     leader: &'static str,
     commands: Commands,
@@ -248,11 +248,11 @@ pub struct Shell {
     tick: Duration,
 }
 
-impl Shell {
+impl AppRunner {
     /// An app for `tool` (it names the palette) with the default leader, no actions of its own,
     /// the shared movement on and a tick of 250 ms.
-    pub fn new(tool: &'static str) -> Shell {
-        Shell {
+    pub fn new(tool: &'static str) -> AppRunner {
+        AppRunner {
             tool,
             leader: "space",
             commands: Commands::default(),
@@ -266,51 +266,51 @@ impl Shell {
     }
 
     /// The key that starts the leader menu, unless the user's configuration sets another.
-    pub fn leader(mut self, leader: &'static str) -> Shell {
+    pub fn leader(mut self, leader: &'static str) -> AppRunner {
         self.leader = leader;
         self
     }
 
     /// The tool's own actions and their default keys.
-    pub fn commands(mut self, commands: Commands) -> Shell {
+    pub fn commands(mut self, commands: Commands) -> AppRunner {
         self.commands = commands;
         self
     }
 
     /// Extra commands that apply only while a context is active (a focused pane), one set each;
-    /// `Screen::context` picks the set. Each context gets its own keymap, so the same key may mean
+    /// `App::context` picks the set. Each context gets its own keymap, so the same key may mean
     /// different things in different contexts.
-    pub fn contexts(mut self, contexts: Vec<Commands>) -> Shell {
+    pub fn contexts(mut self, contexts: Vec<Commands>) -> AppRunner {
         self.contexts = contexts;
         self
     }
 
     /// Names for the tool's leader-menu prefixes.
-    pub fn groups(mut self, groups: &'static [Group]) -> Shell {
+    pub fn groups(mut self, groups: &'static [Group]) -> AppRunner {
         self.groups = groups;
         self
     }
 
-    /// Leaves the shared movement out, even for a screen that offers it.
-    pub fn with_navigation(mut self, on: bool) -> Shell {
+    /// Leaves the shared movement out, even for an app that offers it.
+    pub fn with_navigation(mut self, on: bool) -> AppRunner {
         self.nav = on;
         self
     }
 
-    /// Leaves the shared tab actions out, even for a screen that offers tabs.
-    pub fn with_tabs(mut self, on: bool) -> Shell {
+    /// Leaves the shared tab actions out, even for an app that offers tabs.
+    pub fn with_tabs(mut self, on: bool) -> AppRunner {
         self.tabs = on;
         self
     }
 
-    /// Leaves the shared preview scroll out, even for a screen that has a preview.
-    pub fn with_preview(mut self, on: bool) -> Shell {
+    /// Leaves the shared preview scroll out, even for an app that has a preview.
+    pub fn with_preview(mut self, on: bool) -> AppRunner {
         self.preview = on;
         self
     }
 
-    /// How long the loop waits for input before it calls `Screen::tick`.
-    pub fn tick_interval(mut self, tick: Duration) -> Shell {
+    /// How long the loop waits for input before it calls `App::tick`.
+    pub fn tick_interval(mut self, tick: Duration) -> AppRunner {
         self.tick = tick;
         self
     }
@@ -318,17 +318,17 @@ impl Shell {
     /// Builds the keymaps (one per context) from the shared actions, the tool's and the user's
     /// configuration. Panics when two actions of a keymap share an id, so a clash shows up at
     /// startup, not as a dead key.
-    pub fn dispatcher<S: Screen>(&self, screen: &mut S) -> Dispatcher {
-        let nav = self.nav && screen.navigable().is_some();
-        let tabs = self.tabs && screen.tabbed().is_some();
-        let preview = self.preview && screen.preview_scroll().is_some();
+    pub fn dispatcher<S: App>(&self, app: &mut S) -> Dispatcher {
+        let nav = self.nav && app.navigable().is_some();
+        let tabs = self.tabs && app.tabbed().is_some();
+        let preview = self.preview && app.preview_scroll().is_some();
         let mut all = Commands::default();
         if nav {
             all.add(NAV, binds::NAV);
         }
         if tabs {
             all.add(TABS, binds::TABS);
-            if screen.tabbed().is_some_and(|t| t.can_open_close_tabs()) {
+            if app.tabbed().is_some_and(|t| t.can_open_close_tabs()) {
                 all.add(DYNAMIC_TABS, binds::DYNAMIC_TABS);
             }
         }
@@ -339,7 +339,7 @@ impl Shell {
         if tabs && groups.iter().all(|g| g.prefix != TAB_GROUP.prefix) {
             groups.push(TAB_GROUP);
         }
-        all.add(SHELL, binds::SHELL);
+        all.add(RUNNER, binds::RUNNER);
         all.extend(&self.commands);
         let none = [Commands::default()];
         let contexts = if self.contexts.is_empty() { &none[..] } else { &self.contexts };
@@ -361,19 +361,19 @@ impl Shell {
         Dispatcher { keymaps, nav, tabs, preview }
     }
 
-    /// Runs the screen until it quits and always restores the terminal afterwards.
-    pub fn run<S: Screen>(self, screen: &mut S) -> io::Result<()> {
-        let mut dispatcher = self.dispatcher(screen);
+    /// Runs the app until it quits and always restores the terminal afterwards.
+    pub fn run<S: App>(self, app: &mut S) -> io::Result<()> {
+        let mut dispatcher = self.dispatcher(app);
         let mut term = open()?;
         enter(&mut term)?;
-        let result = event_loop(&self, &mut dispatcher, &mut term, screen);
+        let result = event_loop(&self, &mut dispatcher, &mut term, app);
         let _ = leave(&mut term);
         result
     }
 }
 
-/// Turns events into actions: the keymap decides, the shell runs the shared actions and the
-/// screen the rest.
+/// Turns events into actions: the keymap decides, the runner runs the shared actions and the
+/// app the rest.
 pub struct Dispatcher {
     /// One per context, the first alone when the tool has none.
     keymaps: Vec<Keymap>,
@@ -383,53 +383,53 @@ pub struct Dispatcher {
 }
 
 impl Dispatcher {
-    /// Handles one event: a screen that claims it gets it as is, else keys go through the keymap.
-    pub fn handle_event<S: Screen>(
+    /// Handles one event: an app that claims it gets it as is, else keys go through the keymap.
+    pub fn handle_event<S: App>(
         &mut self,
-        screen: &mut S,
+        app: &mut S,
         ev: &Event,
         host: &mut dyn Host,
     ) -> Request {
         if self.preview
             && matches!(ev, Event::Mouse(_))
-            && screen.preview_scroll().is_some_and(|p| p.wheel(ev))
+            && app.preview_scroll().is_some_and(|p| p.wheel(ev))
         {
             return Request::None;
         }
-        let Event::Key(key) = ev else { return screen.on_event(ev, host) };
+        let Event::Key(key) = ev else { return app.on_event(ev, host) };
         if key.kind == KeyEventKind::Release {
             return Request::None;
         }
-        if screen.captures_input(ev) {
-            return screen.on_event(ev, host);
+        if app.captures_input(ev) {
+            return app.on_event(ev, host);
         }
-        screen.on_keypress();
-        let ctx = self.context_index(screen.context());
+        app.on_keypress();
+        let ctx = self.context_index(app.context());
         match self.keymaps[ctx].feed(key) {
-            Feed::Run(id) => self.run_action(screen, id, host),
+            Feed::Run(id) => self.run_action(app, id, host),
             Feed::NoBinding => {
-                screen.on_unbound_keys(self.keymaps[ctx].rejected());
+                app.on_unbound_keys(self.keymaps[ctx].rejected());
                 Request::None
             }
             Feed::Unbound => {
                 if self.tabs
                     && let KeyCode::Char(c @ '1'..='9') = key.code
                     && !key.modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
-                    && let Some(tabs) = screen.tabbed()
+                    && let Some(tabs) = app.tabbed()
                 {
                     tabs.tab_select(c as usize - '1' as usize);
                     return Request::None;
                 }
-                screen.on_event(ev, host)
+                app.on_event(ev, host)
             }
             Feed::Pending | Feed::Cancelled => Request::None,
         }
     }
 
-    /// Runs an action by id: the shared ones here, the tool's own on the screen.
-    pub fn run_action<S: Screen>(
+    /// Runs an action by id: the shared ones here, the tool's own on the app.
+    pub fn run_action<S: App>(
         &mut self,
-        screen: &mut S,
+        app: &mut S,
         id: &'static str,
         host: &mut dyn Host,
     ) -> Request {
@@ -437,34 +437,34 @@ impl Dispatcher {
             "palette" => Request::Palette,
             "help" => Request::Help,
             _ if self.nav && NAV.iter().any(|a| a.id == id) => {
-                if let Some(nav) = screen.navigable() {
+                if let Some(nav) = app.navigable() {
                     run_nav(nav, id);
                 }
                 Request::None
             }
             _ if self.preview && scroll::ACTIONS.iter().any(|a| a.id == id) => {
-                if let Some(p) = screen.preview_scroll() {
+                if let Some(p) = app.preview_scroll() {
                     p.run(id);
                 }
                 Request::None
             }
             _ if self.tabs && id.starts_with("tab.") => {
-                if let Some(tabs) = screen.tabbed() {
+                if let Some(tabs) = app.tabbed() {
                     run_tab_action(tabs, id);
                 }
                 Request::None
             }
-            _ => screen.run_action(id, host),
+            _ => app.run_action(id, host),
         }
     }
 
-    /// The keymap of a context, clamped so a screen reporting a context it did not register still
+    /// The keymap of a context, clamped so an app reporting a context it did not register still
     /// gets one.
     fn context_index(&self, ctx: usize) -> usize {
         ctx.min(self.keymaps.len() - 1)
     }
 
-    /// The pending key-prefix menu of a context, to draw over the screen.
+    /// The pending key-prefix menu of a context, to draw over the app.
     pub fn leader_menu(&self, ctx: usize) -> Option<Menu> {
         self.keymaps[self.context_index(ctx)].menu()
     }
@@ -475,7 +475,7 @@ impl Dispatcher {
     }
 }
 
-/// Carries out one shared tab action on the screen.
+/// Carries out one shared tab action on the app.
 fn run_tab_action(tabs: &mut dyn Tabbed, id: &str) {
     match id {
         "tab.next" => tabs.tab_next(),
@@ -491,7 +491,7 @@ fn run_tab_action(tabs: &mut dyn Tabbed, id: &str) {
 }
 
 /// Carries out the shared movement `id` (a `nav.*` action) on `nav`; false when `id` is not one. The
-/// shell runs it on the screen's `Navigable`; a panel with its own action dispatch (hosted by an
+/// runner runs it on the app's `Navigable`; a panel with its own action dispatch (hosted by an
 /// editor) runs it on its `Table`, so no panel repeats the movement.
 pub fn run_nav(nav: &mut dyn Navigable, id: &str) -> bool {
     let page = nav.page_row_count().max(1) as isize;
@@ -526,19 +526,19 @@ fn enter(term: &mut Term) -> io::Result<()> {
     term.resize(Rect::from(area))
 }
 
-/// Gives the terminal back to the shell.
+/// Gives the terminal back to the runner.
 fn leave(term: &mut Term) -> io::Result<()> {
     disable_raw_mode()?;
     execute!(term.backend_mut(), DisableMouseCapture, LeaveAlternateScreen)
 }
 
-/// Draws the screen and the overlays when something changed, then handles input until the screen
+/// Draws the app and the overlays when something changed, then handles input until the app
 /// asks to quit.
-fn event_loop<S: Screen>(
-    app: &Shell,
+fn event_loop<S: App>(
+    runner: &AppRunner,
     dispatcher: &mut Dispatcher,
     term: &mut Term,
-    screen: &mut S,
+    app: &mut S,
 ) -> io::Result<()> {
     let theme = Theme::load();
     let cx = Context::new(&theme);
@@ -546,10 +546,10 @@ fn event_loop<S: Screen>(
     let mut dirty = true;
     loop {
         if dirty {
-            let ctx = screen.context();
+            let ctx = app.context();
             term.draw(|f| {
                 let area = f.area();
-                screen.render(&cx, area, f.buffer_mut());
+                app.render(&cx, area, f.buffer_mut());
                 if let Some(menu) = dispatcher.leader_menu(ctx) {
                     render_menu(area, f.buffer_mut(), &cx, &menu);
                 }
@@ -559,8 +559,8 @@ fn event_loop<S: Screen>(
                 cx.motion.finish(f.buffer_mut(), cx.theme);
             })?;
         }
-        if !event::poll(cx.motion.poll_timeout(app.tick))? {
-            dirty = screen.on_tick() || cx.motion.take_redraw();
+        if !event::poll(cx.motion.poll_timeout(runner.tick))? {
+            dirty = app.on_tick() || cx.motion.take_redraw();
             continue;
         }
         let ev = event::read()?;
@@ -583,13 +583,13 @@ fn event_loop<S: Screen>(
             }
             continue;
         }
-        match dispatcher.handle_event(screen, &ev, term) {
+        match dispatcher.handle_event(app, &ev, term) {
             Request::Quit => return Ok(()),
             Request::Help => help = Some(Help::default()),
             Request::Palette => {
-                let rows = dispatcher.palette_rows(screen.context());
-                if let Some(id) = with_overlay(term, || choose(app.tool, &rows, "Commands"))?
-                    && dispatcher.run_action(screen, id, term) == Request::Quit
+                let rows = dispatcher.palette_rows(app.context());
+                if let Some(id) = with_overlay(term, || choose(runner.tool, &rows, "Commands"))?
+                    && dispatcher.run_action(app, id, term) == Request::Quit
                 {
                     return Ok(());
                 }
@@ -599,6 +599,6 @@ fn event_loop<S: Screen>(
     }
 }
 
-/// Tests for the app shell.
+/// Tests for the app runner.
 #[cfg(test)]
 mod tests;

@@ -30,7 +30,7 @@ fn main() -> ExitCode {
             None => Source::stdin(),
         };
         let mut viewer = lv::viewer::Viewer::new(source, cli.top);
-        ui::app::Shell::new("lv")
+        ui::app::AppRunner::new("lv")
             .commands(lv::keys::commands())
             .groups(lv::keys::GROUPS)
             .run(&mut viewer)

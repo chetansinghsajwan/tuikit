@@ -1,4 +1,4 @@
-//! The `kanata-status` binary: wires the config and the daemon link into the app shell.
+//! The `kanata-status` binary: wires the config and the daemon link into the app runner.
 
 use clap::Parser;
 use kanata_status::kbd::Config;
@@ -37,7 +37,7 @@ fn main() -> ExitCode {
     ui::app::main("kanata-status", || run(Cli::parse()).map(|()| 0))
 }
 
-/// Parses the config, follows the daemon and runs the screen on the shared app shell, which
+/// Parses the config, follows the daemon and runs the screen on the shared app runner, which
 /// restores the terminal on the way out, even after an error.
 fn run(cli: Cli) -> Result<(), String> {
     let path = cli.cfg.unwrap_or_else(default_cfg);
@@ -46,7 +46,7 @@ fn run(cli: Cli) -> Result<(), String> {
     let (tx, rx) = mpsc::channel();
     link::follow(cli.addr.clone(), move |e| tx.send(e).is_ok());
     let mut app = App::new(cfg, cli.addr).with_events(rx);
-    ui::app::Shell::new("kanata-status")
+    ui::app::AppRunner::new("kanata-status")
         .leader("ctrl-space")
         .with_navigation(false)
         .commands(commands())

@@ -428,9 +428,9 @@ impl Grid {
     }
 }
 
-/// Lets the shared app shell host the grid: it owns the keymap and the overlays, the grid draws
+/// Lets the shared app runner host the grid: it owns the keymap and the overlays, the grid draws
 /// and runs its own actions.
-impl ui::app::Screen for Grid {
+impl ui::app::App for Grid {
     /// Draws the table, always focused since it is the only pane.
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         Grid::render(self, area, buf, cx, true);

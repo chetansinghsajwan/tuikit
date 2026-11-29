@@ -1,7 +1,7 @@
 //! The log viewer: a file or a pipe shown as rows with a colored level, followed as it grows,
 //! searched and filtered by level. `level` tells a line's level, `search` finds text in it,
 //! `source` reads the lines, `keys` lists the actions and `viewer` is the screen the shared app
-//! shell hosts.
+//! runner hosts.
 
 /// The actions and their default keys.
 pub mod keys;

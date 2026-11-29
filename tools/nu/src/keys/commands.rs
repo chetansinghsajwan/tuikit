@@ -2,7 +2,7 @@
 
 use ui::keys::Action;
 
-/// Switching panes and quitting. The shell adds movement, the palette and the help.
+/// Switching panes and quitting. The runner adds movement, the palette and the help.
 pub(super) const COMMON: &[Action] = &[
     Action { id: "focus.next", name: "next pane", desc: "focus the next pane", basic: true },
     Action {

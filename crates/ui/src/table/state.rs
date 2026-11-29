@@ -17,7 +17,7 @@ pub struct Sort {
 
 /// A table a tool keeps: where the cursor is (a row, and a column in cell mode), how far it is
 /// scrolled, which rows the cursor can land on (all of them, unless the tool says otherwise with
-/// `set_rows`), the sort, and the widths its `Fit` columns grew to. It is `Navigable`, so the shell's
+/// `set_rows`), the sort, and the widths its `Fit` columns grew to. It is `Navigable`, so the runner's
 /// movement actions move it. It is drawn with `view`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Table {

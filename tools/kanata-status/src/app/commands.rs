@@ -2,7 +2,7 @@
 
 use ui::keys::Action;
 
-/// The few keys the screen binds. All are Ctrl chords, and the shell's leader is one too, because
+/// The few keys the screen binds. All are Ctrl chords, and the runner's leader is one too, because
 /// kanata passes every key typed here on to the system as well, so a plain key must not do
 /// anything by accident.
 pub const ACTIONS: &[Action] = &[

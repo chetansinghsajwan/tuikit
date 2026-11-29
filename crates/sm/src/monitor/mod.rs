@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use sysinfo::Signal;
 use tui_input::Input;
 use ui::Component;
-use ui::app::{Host, Navigable, Request, Screen};
+use ui::app::{App, Host, Navigable, Request};
 use ui::footer::{Footer, Notice};
 use ui::prompt::Typed;
 use ui::table::Table;
@@ -213,8 +213,8 @@ impl Monitor {
     }
 }
 
-/// Lets the shared app shell host the monitor.
-impl Screen for Monitor {
+/// Lets the shared app runner host the monitor.
+impl App for Monitor {
     /// Draws the panes: cpu and memory and network on top, the processes below, the footer last.
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         if area.height < 6 || area.width < 20 {

@@ -1,4 +1,4 @@
-//! The default keys of the shell's own actions.
+//! The default keys of the runner's own actions.
 
 use crate::keys::DefaultBinding;
 
@@ -36,8 +36,8 @@ pub(super) const DYNAMIC_TABS: &[DefaultBinding] = &[
     DefaultBinding { id: "tab.close", keys: &["leader t c"] },
 ];
 
-/// The default keys of [`SHELL`].
-pub(super) const SHELL: &[DefaultBinding] = &[
+/// The default keys of [`RUNNER`].
+pub(super) const RUNNER: &[DefaultBinding] = &[
     DefaultBinding { id: "palette", keys: &["leader space"] },
     DefaultBinding { id: "help", keys: &["?"] },
 ];

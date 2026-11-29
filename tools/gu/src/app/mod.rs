@@ -173,9 +173,9 @@ impl App {
     }
 }
 
-/// Lets the shared app shell host the screen: it owns the keymaps, the help, the palette and the
+/// Lets the shared app runner host the screen: it owns the keymaps, the help, the palette and the
 /// terminal; the screen draws and runs its own actions.
-impl ui::app::Screen for App {
+impl ui::app::App for App {
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         App::render(self, cx, area, buf);
     }
@@ -245,7 +245,7 @@ impl ui::app::Screen for App {
 }
 
 impl App {
-    /// Turns what the screen decided into what the shell understands; an edit hands the terminal
+    /// Turns what the screen decided into what the runner understands; an edit hands the terminal
     /// to the editor and reloads when it returns.
     fn finish(&mut self, quit: Outcome, host: &mut dyn Host) -> Request {
         match quit {

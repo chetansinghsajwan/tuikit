@@ -45,7 +45,7 @@ pub fn commit_files_commands() -> Commands {
 /// The context of the files of a commit, after Files and the four list panes.
 pub const COMMIT_FILES_CONTEXT: usize = 5;
 
-/// The commands of each context the shell switches between: Files (0), then Branches, Commits,
+/// The commands of each context the runner switches between: Files (0), then Branches, Commits,
 /// Stashes and Submodules (1 to 4), then the files of a commit (`COMMIT_FILES_CONTEXT`).
 pub fn contexts() -> Vec<Commands> {
     std::iter::once(files_commands())

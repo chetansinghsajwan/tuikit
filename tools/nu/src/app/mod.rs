@@ -409,9 +409,9 @@ use render::*;
 #[cfg(test)]
 mod tests;
 
-/// Lets the shared app shell host the screen: it owns the keymaps, the help and the palette; the
+/// Lets the shared app runner host the screen: it owns the keymaps, the help and the palette; the
 /// screen draws and runs its own actions.
-impl ui::app::Screen for App {
+impl ui::app::App for App {
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         App::render(self, cx, area, buf);
     }

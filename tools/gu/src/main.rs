@@ -1,4 +1,4 @@
-//! The `gu` binary: opens the repository and runs `gu::App` on the shared app shell.
+//! The `gu` binary: opens the repository and runs `gu::App` on the shared app runner.
 
 use clap::Parser;
 use gu::App;
@@ -20,14 +20,14 @@ fn main() -> ExitCode {
     ui::app::main("gu", || run(Cli::parse()))
 }
 
-/// Open the repository and run the screen on the shell until it asks to quit.
+/// Open the repository and run the screen on the runner until it asks to quit.
 fn run(cli: Cli) -> io::Result<u8> {
     let dir = cli.dir.map(Ok).unwrap_or_else(std::env::current_dir)?;
     let Some(mut app) = App::new(&dir) else {
         eprintln!("gu: not a git repository: {}", dir.display());
         return Ok(2);
     };
-    ui::app::Shell::new("gu")
+    ui::app::AppRunner::new("gu")
         .contexts(gu::contexts())
         .groups(gu::GROUPS)
         .tick_interval(Duration::from_millis(200))

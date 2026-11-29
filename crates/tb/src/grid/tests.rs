@@ -3,7 +3,7 @@
 use super::*;
 use ratatui::crossterm::event::{KeyEvent, KeyModifiers};
 
-/// A grid with the shell's dispatcher in front of it, so keys reach it the way they do in the
+/// A grid with the runner's dispatcher in front of it, so keys reach it the way they do in the
 /// app.
 struct Rig {
     grid: Grid,
@@ -13,7 +13,7 @@ struct Rig {
 impl Rig {
     /// Puts `grid` behind a dispatcher built the way `tb` builds its app.
     fn new(mut grid: Grid) -> Rig {
-        let dispatcher = ui::app::Shell::new("tb")
+        let dispatcher = ui::app::AppRunner::new("tb")
             .commands(crate::keys::commands())
             .groups(crate::keys::GROUPS)
             .dispatcher(&mut grid);

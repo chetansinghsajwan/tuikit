@@ -3,7 +3,7 @@
 
 use crate::backend::Backend;
 use crate::store;
-use pick::{Action, Candidate, PickScreen, Picker, PickerOptions, PreviewFn, source};
+use pick::{Action, Candidate, PickApp, Picker, PickerOptions, PreviewFn, source};
 use ratatui::text::Line;
 use std::io;
 use std::sync::Arc;
@@ -69,13 +69,13 @@ pub fn run(query: String, backend: &dyn Backend) -> io::Result<u8> {
         let rows = entries.iter().rev().map(|e| Candidate::with_raw(row(&e.text), e.text.clone()));
         source::push_candidates(&picker.injector(), rows.collect());
 
-        let mut screen = PickScreen::new(picker, wake);
-        ui::app::Shell::new("cb")
+        let mut app = PickApp::new(picker, wake);
+        ui::app::AppRunner::new("cb")
             .with_navigation(false)
             .with_tabs(false)
             .tick_interval(Duration::from_millis(30))
-            .run(&mut screen)?;
-        let (key, selection) = match screen.into_result() {
+            .run(&mut app)?;
+        let (key, selection) = match app.into_result() {
             Action::Accept(sel) => (String::new(), sel),
             Action::AcceptWith(k, sel) => (k, sel),
             _ => return Ok(EXIT_CANCEL),

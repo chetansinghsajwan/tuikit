@@ -7,7 +7,7 @@ use crate::source::{Change, Source};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use tui_input::Input;
-use ui::app::{Host, Navigable, Request, Screen};
+use ui::app::{App, Host, Navigable, Request};
 use ui::footer::Notice;
 use ui::prompt::Typed;
 use ui::table::Table;
@@ -186,8 +186,8 @@ impl Viewer {
     }
 }
 
-/// Lets the shared app shell host the viewer.
-impl Screen for Viewer {
+/// Lets the shared app runner host the viewer.
+impl App for Viewer {
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         if area.height < 5 || area.width < 20 {
             return;

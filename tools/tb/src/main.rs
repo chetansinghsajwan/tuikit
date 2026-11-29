@@ -18,7 +18,7 @@ fn main() -> ExitCode {
     ui::app::main("tb", || {
         let cli = Cli::parse();
         let mut grid = Grid::open(&cli.file).map_err(|e| e.to_string())?;
-        ui::app::Shell::new("tb")
+        ui::app::AppRunner::new("tb")
             .commands(tb::keys::commands())
             .groups(tb::keys::GROUPS)
             .run(&mut grid)

@@ -12,7 +12,7 @@ pub fn commands() -> ui::keys::Commands {
     ui::keys::Commands::of(ACTIONS, binds::DEFAULT_BINDINGS)
 }
 
-/// The commands for a host that owns the keymap (the shared app shell): all of `commands()`
+/// The commands for a host that owns the keymap (the shared app runner): all of `commands()`
 /// except the movement, the preview scroll, the palette and the help, which the shell registers itself.
 pub fn hosted_commands() -> ui::keys::Commands {
     let shell_owned = |id: &str| {

@@ -3,7 +3,7 @@
 
 use clap::Parser;
 use pick::source::GitSource;
-use pick::{Action, Mode, PickScreen, Picker, PickerOptions, source};
+use pick::{Action, Mode, PickApp, Picker, PickerOptions, source};
 use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -198,15 +198,15 @@ fn run(cli: Cli) -> io::Result<u8> {
         }
     }
 
-    // The shell draws on the controlling terminal, so stdin can carry candidates and stdout the
+    // The runner draws on the controlling terminal, so stdin can carry candidates and stdout the
     // selection.
-    let mut screen = PickScreen::new(picker, wake);
-    ui::app::Shell::new("pick")
+    let mut app = PickApp::new(picker, wake);
+    ui::app::AppRunner::new("pick")
         .with_navigation(false)
         .with_tabs(false)
         .tick_interval(Duration::from_millis(30))
-        .run(&mut screen)?;
-    let result = screen.into_result();
+        .run(&mut app)?;
+    let result = app.into_result();
 
     // With `--expect`, the first line names the key used (empty for Enter).
     let expecting = !cli.expect.is_empty();

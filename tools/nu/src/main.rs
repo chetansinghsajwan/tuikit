@@ -1,4 +1,4 @@
-//! The `nu` binary: picks the real or fake radios and runs `nu::App` on the shared app shell.
+//! The `nu` binary: picks the real or fake radios and runs `nu::App` on the shared app runner.
 
 use clap::Parser;
 use nu::App;
@@ -46,7 +46,7 @@ fn real_backends() -> (Arc<dyn Backend>, Arc<dyn Bluetooth>) {
     (Arc::new(nu_core::macos::MacWifi::new()), Arc::new(nu_core::macos::MacBluetooth::new()))
 }
 
-/// Sets up the backends and runs the app on the shell. Returns the exit code.
+/// Sets up the backends and runs the app on the runner. Returns the exit code.
 fn run(cli: Cli) -> io::Result<u8> {
     // Each radio that cannot be reached shows why in its own pane.
     let (wifi, bt): (Arc<dyn Backend>, Arc<dyn Bluetooth>) = if cli.fake {
@@ -55,7 +55,7 @@ fn run(cli: Cli) -> io::Result<u8> {
         real_backends()
     };
     let mut app = App::new(wifi, bt);
-    ui::app::Shell::new("nu")
+    ui::app::AppRunner::new("nu")
         .commands(nu::common())
         .contexts(nu::panes())
         .tick_interval(Duration::from_millis(200))

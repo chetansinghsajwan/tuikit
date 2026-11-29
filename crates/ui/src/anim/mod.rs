@@ -158,7 +158,7 @@ pub fn still_motion() -> &'static Motion {
     STILL.with(|m| *m)
 }
 
-/// The process-wide `Motion`: what the shell finishes each frame and what `Context::new` hands out.
+/// The process-wide `Motion`: what the runner finishes each frame and what `Context::new` hands out.
 pub fn default_motion() -> &'static Motion {
     DEFAULT.with(|m| *m)
 }

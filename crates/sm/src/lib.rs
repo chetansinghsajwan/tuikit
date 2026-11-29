@@ -1,6 +1,6 @@
 //! The system monitor: CPU, memory, disks, network and a process list that sorts, filters, shows a
 //! tree and sends signals. `sample` reads the machine, `procs` orders the process list, `format`
-//! writes sizes and times, and `monitor` is the screen the shared app shell hosts.
+//! writes sizes and times, and `monitor` is the screen the shared app runner hosts.
 
 /// Sizes, rates and durations as short text.
 pub mod format;

@@ -1,8 +1,8 @@
-//! The shell's own actions: movement, tabs, the palette and the help.
+//! The runner's own actions: movement, tabs, the palette and the help.
 
 use crate::keys::{Action, Group};
 
-/// The shared movement actions, registered when the screen is `Navigable`. The keys follow
+/// The shared movement actions, registered when the app is `Navigable`. The keys follow
 /// `docs/usage-design.md`: `ctrl-d` and `ctrl-u` are left to the preview scroll.
 pub(super) const NAV: &[Action] = &[
     Action { id: "nav.up", name: "up", desc: "move the cursor up", basic: true },
@@ -25,7 +25,7 @@ pub(super) const NAV: &[Action] = &[
     Action { id: "nav.bottom", name: "bottom", desc: "go to the last row", basic: true },
 ];
 
-/// The tab actions of every screen with tabs.
+/// The tab actions of every app with tabs.
 pub(super) const TABS: &[Action] = &[
     Action { id: "tab.next", name: "next tab", desc: "switch to the next tab", basic: true },
     Action {
@@ -36,7 +36,7 @@ pub(super) const TABS: &[Action] = &[
     },
 ];
 
-/// The extra tab actions of a screen whose tabs the user opens and closes.
+/// The extra tab actions of an app whose tabs the user opens and closes.
 pub(super) const DYNAMIC_TABS: &[Action] = &[
     Action {
         id: "tab.new",
@@ -71,8 +71,8 @@ pub(super) const DYNAMIC_TABS: &[Action] = &[
     Action { id: "tab.close", name: "close tab", desc: "close this tab", basic: false },
 ];
 
-/// The actions of the shell itself, on every screen.
-pub(super) const SHELL: &[Action] = &[
+/// The actions of the runner itself, on every app.
+pub(super) const RUNNER: &[Action] = &[
     Action {
         id: "palette",
         name: "commands",

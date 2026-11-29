@@ -54,7 +54,7 @@ fn ref_row(app: &App, name: &str) -> usize {
         .unwrap_or_else(|| panic!("no ref {name}"))
 }
 
-/// The screen with the shell's dispatcher in front of it, so keys reach it the way they do in
+/// The screen with the runner's dispatcher in front of it, so keys reach it the way they do in
 /// the app.
 struct Rig {
     app: App,
@@ -62,7 +62,7 @@ struct Rig {
 }
 
 impl Rig {
-    /// Turns what the shell would do into the `Outcome` the tests were written against.
+    /// Turns what the runner would do into the `Outcome` the tests were written against.
     fn quit(request: Request) -> Outcome {
         match request {
             Request::None => Outcome::Continue,
@@ -84,7 +84,7 @@ impl Rig {
 
     /// Every action of the focused pane with its keys, as the palette and the help list them.
     fn keys_rows(&self) -> Vec<ui::keys::Row> {
-        use ui::app::Screen;
+        use ui::app::App as _;
         self.dispatcher.palette_rows(self.app.context())
     }
 }
@@ -106,7 +106,7 @@ impl std::ops::DerefMut for Rig {
 /// The screen on a repository, behind a dispatcher built the way `gu` builds its app.
 fn rig(dir: &Path) -> Rig {
     let mut app = App::new(dir).unwrap();
-    let dispatcher = ui::app::Shell::new("gu")
+    let dispatcher = ui::app::AppRunner::new("gu")
         .contexts(crate::keys::contexts())
         .groups(crate::keys::GROUPS)
         .dispatcher(&mut app);

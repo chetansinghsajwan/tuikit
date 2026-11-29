@@ -18,7 +18,7 @@ pub struct Context<'a> {
 }
 
 impl<'a> Context<'a> {
-    /// A context on `theme` with the process-wide motion, the one the shell finishes each frame.
+    /// A context on `theme` with the process-wide motion, the one the runner finishes each frame.
     pub fn new(theme: &'a Theme) -> Context<'a> {
         Context { theme, motion: anim::default_motion() }
     }

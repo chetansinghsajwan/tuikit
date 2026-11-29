@@ -5,14 +5,14 @@ use super::*;
 use nu_core::bluetooth::Kind;
 use nu_core::fake::{Fake, FakeBluetooth};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use ui::app::Screen;
+use ui::app::App as _;
 
 /// A plain key press event.
 fn key(code: KeyCode) -> Event {
     Event::Key(KeyEvent::new(code, KeyModifiers::NONE))
 }
 
-/// The screen with the shell's dispatcher in front of it, so keys reach it the way they do in
+/// The screen with the runner's dispatcher in front of it, so keys reach it the way they do in
 /// the app.
 struct Rig {
     app: App,
@@ -51,7 +51,7 @@ fn press(app: &mut Rig, keys: &str) {
 fn app() -> (Rig, Arc<Fake>, Arc<FakeBluetooth>) {
     let (w, b) = (Arc::new(Fake::new()), Arc::new(FakeBluetooth::new()));
     let mut app = App::new(w.clone(), b.clone());
-    let dispatcher = ui::app::Shell::new("nu")
+    let dispatcher = ui::app::AppRunner::new("nu")
         .commands(crate::keys::common())
         .contexts(crate::keys::panes())
         .dispatcher(&mut app);
