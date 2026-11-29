@@ -5734,6 +5734,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "tuikit-fe-cli"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "ratatui",
+ "tui-input",
+ "tuikit-app",
+ "tuikit-files",
+ "tuikit-pv",
+ "tuikit-ui",
+ "unicode-width",
+]
+
+[[package]]
 name = "tuikit-files"
 version = "0.1.0"
 dependencies = [
@@ -5748,20 +5762,6 @@ dependencies = [
  "tuikit-git-core",
  "tuikit-pv",
  "tuikit-ui",
-]
-
-[[package]]
-name = "tuikit-files-cli"
-version = "0.1.0"
-dependencies = [
- "clap",
- "ratatui",
- "tui-input",
- "tuikit-app",
- "tuikit-files",
- "tuikit-pv",
- "tuikit-ui",
- "unicode-width",
 ]
 
 [[package]]

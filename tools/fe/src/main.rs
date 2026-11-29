@@ -1,4 +1,4 @@
-//! `files`: the standalone file explorer (tree, preview pane, tabs) on the same
+//! `fe`: the standalone file explorer (tree, preview pane, tabs) on the same
 //! panel the editors embed.
 
 /// The explorer itself: terminal setup, tabs, preview and the actions around the shared panel.
@@ -38,7 +38,7 @@ struct Cli {
     no_git: bool,
 }
 
-/// What `files` does besides the explorer.
+/// What `fe` does besides the explorer.
 #[derive(Subcommand)]
 enum Command {
     /// Print a folder's entries as a list (permissions, size, age, git state) and exit.
@@ -69,17 +69,17 @@ fn list(dir: PathBuf, git: bool) -> Result<u8, String> {
 fn main() -> ExitCode {
     let cli = Cli::parse();
     if let Some(Command::List { dir, no_git }) = cli.command {
-        ui::config::init_and_report("files");
+        ui::config::init_and_report("fe");
         return match list(dir.unwrap_or_else(|| PathBuf::from(".")), !no_git) {
             Ok(code) => ExitCode::from(code),
             Err(e) => {
-                eprintln!("files: {e}");
+                eprintln!("fe: {e}");
                 ExitCode::from(2)
             }
         };
     }
     // The local `app` module shadows the crate of the same name.
-    ::app::main::<app::Explorer>("files", cli.into())
+    ::app::main::<app::FileExplorer>("fe", cli.into())
 }
 
 impl From<Cli> for app::Options {

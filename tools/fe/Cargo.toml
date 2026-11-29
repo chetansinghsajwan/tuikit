@@ -1,6 +1,6 @@
 [package]
-name = "tuikit-files-cli"
-description = "files: terminal file explorer"
+name = "tuikit-fe-cli"
+description = "fe: terminal file explorer"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,7 +11,7 @@ publish = false
 workspace = true
 
 [[bin]]
-name = "files"
+name = "fe"
 path = "src/main.rs"
 
 [dependencies]

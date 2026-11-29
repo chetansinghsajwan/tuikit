@@ -26,7 +26,7 @@
     tools = {
       pick = "tuikit-pick-cli";
       pv = "tuikit-pv-cli";
-      files = "tuikit-files-cli";
+      fe = "tuikit-fe-cli";
       gu = "tuikit-gu";
       ev = "tuikit-ev";
       cb = "tuikit-cb";

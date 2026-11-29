@@ -6,7 +6,7 @@ A terminal UI toolkit in Rust (on [ratatui](https://ratatui.rs)) and the tools b
 
 - **`pick`**: fuzzy picker for files, stdin, grep and git sources, with preview.
 - **`pv`**: preview files in the terminal: code, Markdown, images, media, documents, tables, diffs.
-- **`files`**: file explorer.
+- **`fe`**: file explorer.
 - **`gu`**: multi-pane git screen.
 - **`tb`**: table editor (round-trips Markdown tables).
 - **`lv`**: log viewer (a file or a pipe, followed as it grows, colored levels, search, level filter).
@@ -39,7 +39,7 @@ cargo test --workspace
 cargo run -p tuikit-pick-cli      # any tool: tuikit-<name>-cli, tuikit-gu, tuikit-nu, tuikit-mdexport
 ```
 
-With Nix, every tool is a package of the flake: `nix build .#pick` (also `pv`, `files`, `gu`, `tb`, `lv`, `nu`, `mdexport`).
+With Nix, every tool is a package of the flake: `nix build .#pick` (also `pv`, `fe`, `gu`, `tb`, `lv`, `nu`, `mdexport`).
 
 ## Design
 

@@ -33,7 +33,7 @@ struct Preview {
 }
 
 /// The state of the running explorer: its tabs, the preview cache and the properties pane.
-pub struct Explorer {
+pub struct FileExplorer {
     opts: Options,
     tabs: ui::tabs::Tabs<Panel>,
     preview: Option<Preview>,
@@ -45,15 +45,15 @@ pub struct Explorer {
     shown: Option<(u64, bool)>,
 }
 
-impl app::App for Explorer {
+impl app::App for FileExplorer {
     type Args = Options;
     type Error = io::Error;
 
     /// Opens the explorer on the folder of `opts`.
-    fn init(opts: Options) -> io::Result<Explorer> {
+    fn init(opts: Options) -> io::Result<FileExplorer> {
         let dir = opts.dir.canonicalize()?;
         let panel_opts = panel_opts(&opts);
-        Ok(Explorer {
+        Ok(FileExplorer {
             tabs: ui::tabs::Tabs::new(Panel::new(dir, panel_opts)),
             preview: None,
             scroll: Default::default(),
@@ -145,7 +145,7 @@ impl app::App for Explorer {
 }
 
 /// The explorer's tabs are panels the user opens and closes.
-impl Tabbed for Explorer {
+impl Tabbed for FileExplorer {
     fn tab_next(&mut self) {
         self.tabs.select_next();
     }
@@ -188,7 +188,7 @@ impl Tabbed for Explorer {
     }
 }
 
-impl Explorer {
+impl FileExplorer {
     /// The panel of the active tab.
     fn panel(&mut self) -> &mut Panel {
         self.tabs.active_mut()
@@ -420,7 +420,7 @@ fn bulk_rename(root: &Path, paths: &[PathBuf]) -> Result<usize, String> {
     Ok(moves.len())
 }
 
-impl Explorer {
+impl FileExplorer {
     /// Draw the properties pane at the bottom of `area`; returns what is left for the preview.
     fn render_meta(
         &mut self,
