@@ -8,6 +8,7 @@ use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
+use ui::exit::Exit;
 
 /// Fuzzy picker. Candidates come from stdin or `--files`; the selection is
 /// printed to stdout, one per line.
@@ -17,18 +18,22 @@ struct Cli {
     /// Pick from the files under DIR (default: current directory).
     #[arg(long, value_name = "DIR", num_args = 0..=1, default_missing_value = ".")]
     files: Option<PathBuf>,
+
     /// Search file contents under DIR (default: current directory). The query is a
     /// regex; results print as `path:line:col:text`.
     #[arg(long, value_name = "DIR", num_args = 0..=1, default_missing_value = ".", conflicts_with = "files")]
     grep: Option<PathBuf>,
+
     /// List git objects of the repository in the current directory: refs
     /// (branches and tags), commits from HEAD, or stashes. Prints the ref name,
     /// the full commit hash, or `stash@{n}`.
     #[arg(long, value_name = "WHAT", conflicts_with_all = ["files", "grep", "paths"])]
     git: Option<GitWhat>,
+
     /// Treat stdin lines as paths (preview, git state) relative to DIR.
     #[arg(long, value_name = "DIR")]
     paths: Option<PathBuf>,
+
     /// With `--files`, include folders too (marked with a trailing `/`).
     #[arg(long)]
     dirs: bool,
@@ -90,11 +95,6 @@ struct Cli {
     timestamps: bool,
 }
 
-/// Exit code when the picker was accepted with nothing selected.
-const EXIT_NO_SELECTION: u8 = 1;
-/// Exit code when the user cancelled; 130 is the shell's code for an interrupt.
-const EXIT_CANCEL: u8 = 130;
-
 /// Parses the command line and runs the picker. Failures exit with code 2.
 fn main() -> ExitCode {
     let cli = Cli::parse();
@@ -112,12 +112,12 @@ fn without_app(cli: &Cli) -> Option<u8> {
         eprintln!(
             "usage: <command> | pick [--paths DIR]   or   pick --files [DIR]   or   pick --grep [DIR]   or   pick --git refs|commits|stashes"
         );
-        return Some(2);
+        return Some(Exit::Failed.into());
     }
     if ui::popup::wanted(cli.no_popup) {
         let percent = ui::Theme::load().layout.popup_percent;
         match ui::popup::run(std::env::args_os().skip(1).collect(), percent) {
-            Ok(code) => return Some(u8::try_from(code).unwrap_or(EXIT_CANCEL)),
+            Ok(code) => return Some(u8::try_from(code).unwrap_or(Exit::Cancelled.into())),
             Err(e) => eprintln!("pick: popup unavailable ({e}); using this terminal"),
         }
     }
@@ -209,10 +209,10 @@ impl PickTool for Pick {
         let (key, selection) = match result {
             Action::Accept(sel) => (String::new(), sel),
             Action::AcceptWith(k, sel) => (k, sel),
-            _ => return Ok(EXIT_CANCEL),
+            _ => return Ok(Exit::Cancelled.into()),
         };
         if selection.is_empty() && key.is_empty() {
-            return Ok(EXIT_NO_SELECTION);
+            return Ok(Exit::NoMatch.into());
         }
         let mut out = io::stdout().lock();
         if self.expecting {
@@ -221,7 +221,7 @@ impl PickTool for Pick {
         for s in selection {
             writeln!(out, "{s}")?;
         }
-        Ok(0)
+        Ok(Exit::Done.into())
     }
 }
 

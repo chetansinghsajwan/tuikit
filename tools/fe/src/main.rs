@@ -74,7 +74,7 @@ fn main() -> ExitCode {
             Ok(code) => ExitCode::from(code),
             Err(e) => {
                 eprintln!("fe: {e}");
-                ExitCode::from(2)
+                ui::exit::Exit::Failed.into()
             }
         };
     }

@@ -7,9 +7,7 @@ use pick::{Action, Candidate, PickApp, PickTool, Picker, PickerOptions, PreviewF
 use ratatui::text::Line;
 use std::io;
 use std::sync::Arc;
-
-/// Exit code when the user cancelled; 130 is the shell's code for an interrupt.
-const EXIT_CANCEL: u8 = 130;
+use ui::exit::Exit;
 
 /// One list row for an entry: the text on one line.
 fn row(text: &str) -> String {
@@ -84,10 +82,10 @@ impl PickTool for Browse {
         let (key, selection) = match result {
             Action::Accept(sel) => (String::new(), sel),
             Action::AcceptWith(k, sel) => (k, sel),
-            _ => return Ok(EXIT_CANCEL),
+            _ => return Ok(Exit::Cancelled.into()),
         };
         let Some(text) = selection.into_iter().next() else {
-            return Ok(1);
+            return Ok(Exit::NoMatch.into());
         };
         if key == "ctrl-x" {
             store::remove(&text)?;
@@ -97,7 +95,7 @@ impl PickTool for Browse {
             return app::App::finish(next);
         }
         self.backend.write(&text)?;
-        Ok(0)
+        Ok(Exit::Done.into())
     }
 }
 

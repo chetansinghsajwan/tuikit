@@ -256,7 +256,7 @@ pub fn main<A: App>(tool: &'static str, args: A::Args) -> std::process::ExitCode
         Ok(code) => std::process::ExitCode::from(code),
         Err(e) => {
             eprintln!("{tool}: {e}");
-            std::process::ExitCode::from(2)
+            ui::exit::Exit::Failed.into()
         }
     }
 }

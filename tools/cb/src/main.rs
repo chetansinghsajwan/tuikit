@@ -32,9 +32,6 @@ enum Cmd {
     Store,
 }
 
-/// Exit code for a failure other than a cancel.
-const EXIT_ERROR: u8 = 2;
-
 /// Parses the command line and runs the chosen command.
 fn main() -> ExitCode {
     let cli = Cli::parse();
@@ -51,7 +48,7 @@ fn main() -> ExitCode {
         Ok(code) => ExitCode::from(code),
         Err(e) => {
             eprintln!("cb: {e}");
-            ExitCode::from(EXIT_ERROR)
+            ui::exit::Exit::Failed.into()
         }
     }
 }

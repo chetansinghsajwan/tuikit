@@ -9,6 +9,7 @@ pub mod clipboard;
 pub mod component;
 pub mod config;
 pub mod dim;
+pub mod exit;
 pub mod footer;
 pub mod graph;
 pub mod icons;

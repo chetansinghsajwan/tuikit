@@ -11,6 +11,7 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
 use ui::Theme;
+use ui::exit::Exit;
 
 /// Browse the environment variables. The selection is printed as `NAME=value`, one per line.
 #[derive(Parser)]
@@ -24,10 +25,6 @@ struct Cli {
     query: String,
 }
 
-/// Exit code when the picker was accepted with nothing selected.
-const EXIT_NO_SELECTION: u8 = 1;
-/// Exit code when the user cancelled; 130 is the shell's code for an interrupt.
-const EXIT_CANCEL: u8 = 130;
 /// Name parts that mark a variable as holding a secret.
 const SECRET_PARTS: [&str; 6] = ["TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "KEY"];
 /// Variables that hold a list of directories although their name does not end in `PATH`.
@@ -165,16 +162,16 @@ impl PickTool for Ev {
     fn finish(self, result: Action) -> io::Result<u8> {
         let selection = match result {
             Action::Accept(sel) | Action::AcceptWith(_, sel) => sel,
-            _ => return Ok(EXIT_CANCEL),
+            _ => return Ok(Exit::Cancelled.into()),
         };
         if selection.is_empty() {
-            return Ok(EXIT_NO_SELECTION);
+            return Ok(Exit::NoMatch.into());
         }
         let mut out = io::stdout().lock();
         for s in selection {
             writeln!(out, "{s}")?;
         }
-        Ok(0)
+        Ok(Exit::Done.into())
     }
 }
 
