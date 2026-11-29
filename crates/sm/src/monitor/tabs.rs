@@ -60,7 +60,7 @@ impl Monitor {
             Tab::Overview => self.draw_overview(body, buf, cx),
             Tab::Cpu => self.draw_cpu(body, buf, cx, true),
             Tab::Memory => self.draw_memory(body, buf, cx, true),
-            Tab::Network => self.draw_network(body, buf, cx),
+            Tab::Network => self.draw_network(body, buf, cx, true),
             Tab::Sensors => self.draw_sensors(body, buf, cx, true),
             Tab::Processes => self.draw_procs(body, buf, cx),
         }
@@ -79,7 +79,7 @@ impl Monitor {
             self.draw_sensors(rect, buf, cx, false);
         }
         if let Some(rect) = placed.network {
-            self.draw_network(rect, buf, cx);
+            self.draw_network(rect, buf, cx, false);
         }
         if let Some(rect) = placed.processes {
             self.draw_procs(rect, buf, cx);

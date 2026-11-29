@@ -140,3 +140,21 @@ fn tabs_wrap_around_and_the_process_keys_wait_for_a_screen_with_processes() {
     monitor.run_action("proc.details", &mut host);
     assert!(matches!(monitor.mode, Mode::Details(_)));
 }
+
+#[test]
+fn the_tabs_show_the_detail_the_overview_has_no_room_for() {
+    let Some(network) = drawn_tab(3, 140, 40) else { return };
+    let text = network.join("\n");
+    for header in ["INTERFACE", "RECEIVED", "SENT"] {
+        assert!(text.contains(header), "{header} heads the interface table");
+    }
+    let Some(cpu) = drawn_tab(1, 140, 40) else { return };
+    assert!(cpu.join("\n").contains(" cores"), "the CPU tab counts the cores");
+    let Some(memory) = drawn_tab(2, 140, 40) else { return };
+    assert!(memory.join("\n").contains("available"), "the memory tab says what is available");
+    let Some(overview) = drawn(140, 40) else { return };
+    assert!(
+        !overview.join("\n").contains("INTERFACE"),
+        "the overview keeps its panes as they were"
+    );
+}

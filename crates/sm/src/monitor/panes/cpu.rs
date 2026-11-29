@@ -33,21 +33,28 @@ impl Monitor {
             return;
         }
         let muted = Style::new().fg(theme.colors.muted.into());
+        let mut about = format!(
+            "  load {:.2} {:.2} {:.2}  up {}",
+            s.load.0,
+            s.load.1,
+            s.load.2,
+            format::duration(s.uptime)
+        );
+        if is_full {
+            about.push_str(&format!("  {} cores", s.cores.len()));
+            if s.cpu_mhz > 0 {
+                about.push_str(&format!("  {:.2} GHz", s.cpu_mhz as f64 / 1000.0));
+            }
+            if !s.cpu_brand.is_empty() {
+                about.push_str(&format!("  {}", s.cpu_brand));
+            }
+        }
         let facts = vec![
             Span::styled(
                 format!("{:.0}%", s.cpu),
                 Style::new().fg(graph::heat(theme, s.cpu / 100.0)),
             ),
-            Span::styled(
-                format!(
-                    "  load {:.2} {:.2} {:.2}  up {}",
-                    s.load.0,
-                    s.load.1,
-                    s.load.2,
-                    format::duration(s.uptime)
-                ),
-                muted,
-            ),
+            Span::styled(about, muted),
         ];
         let rest = Self::info(buf, inner, facts);
         if rest.height == 0 {

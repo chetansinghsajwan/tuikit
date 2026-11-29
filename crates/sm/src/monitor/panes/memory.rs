@@ -87,7 +87,12 @@ impl Monitor {
         let memory = self.glide.memory.map_or(mem_ratio, |bar| bar.value(now));
         let swap = self.glide.swap.map_or(swap_ratio, |bar| bar.value(now));
         let mut y = inner.y;
-        let gauge = Gauge::new("mem", Some((s.memory_used, s.memory_total)), memory);
+        let mut gauge = Gauge::new("mem", Some((s.memory_used, s.memory_total)), memory);
+        if is_full {
+            let muted = Style::new().fg(cx.theme.colors.muted.into());
+            let available = format!("  {} available", format::bytes(s.memory_available));
+            gauge.notes.push(Span::styled(available, muted));
+        }
         y = Self::draw_meter(inner, buf, cx, y, gauge);
         y = self.draw_memory_history(inner, buf, cx, y, is_full);
         // A machine without swap has none to show: the pane says so.

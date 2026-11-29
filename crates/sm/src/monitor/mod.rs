@@ -61,6 +61,8 @@ pub struct Monitor {
     message: Option<Notice>,
     /// The cursor, the scroll and the sort of the process rows.
     list: Table,
+    /// The scroll of the interface rows of the network tab.
+    interfaces: Table,
     /// The process under the cursor, so a refresh that reorders the list keeps the cursor on it.
     selected: Option<u32>,
 }
@@ -92,6 +94,7 @@ impl Monitor {
             mode: Mode::Normal,
             message: None,
             list: Table::new().with_sort(Sort::Cpu.column(), Sort::Cpu.is_descending()),
+            interfaces: Table::new(),
             selected: None,
         })
     }

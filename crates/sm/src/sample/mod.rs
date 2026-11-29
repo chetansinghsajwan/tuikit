@@ -84,6 +84,18 @@ pub struct Temp {
     pub critical: Option<f32>,
 }
 
+/// One network interface.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Interface {
+    pub name: String,
+    /// Bytes per second received and sent over it.
+    pub down: u64,
+    pub up: u64,
+    /// Bytes received and sent since the machine started.
+    pub total_down: u64,
+    pub total_up: u64,
+}
+
 /// The machine at one moment.
 #[derive(Debug, Clone, Default)]
 pub struct Snapshot {
@@ -92,10 +104,14 @@ pub struct Snapshot {
     pub cpu: f32,
     /// Use of each core, 0 to 100.
     pub cores: Vec<f32>,
+    /// The average clock of the cores, in megahertz; 0 when the machine does not say.
+    pub cpu_mhz: u64,
     pub load: (f64, f64, f64),
     pub uptime: u64,
     pub memory_used: u64,
     pub memory_total: u64,
+    /// What a program can still get without swapping: free memory and what the system can give back.
+    pub memory_available: u64,
     pub swap_used: u64,
     pub swap_total: u64,
     pub disks: Vec<DiskInfo>,
@@ -105,6 +121,8 @@ pub struct Snapshot {
     /// Bytes per second received and sent over all interfaces.
     pub download: u64,
     pub upload: u64,
+    /// Every interface, by name.
+    pub interfaces: Vec<Interface>,
     pub procs: Vec<Proc>,
 }
 
@@ -194,14 +212,30 @@ impl Sampler {
         s.cpu_brand = self.system.cpus().first().map(|c| c.brand().to_string()).unwrap_or_default();
         s.cpu = self.system.global_cpu_usage();
         s.cores = self.system.cpus().iter().map(|c| c.usage()).collect();
+        let cpus = self.system.cpus();
+        s.cpu_mhz = cpus.iter().map(|c| c.frequency()).sum::<u64>() / cpus.len().max(1) as u64;
         s.load = System::load_average().map(|l| (l.one, l.five, l.fifteen)).unwrap_or_default();
         s.uptime = System::uptime().unwrap_or_default();
         s.memory_used = self.system.used_memory();
         s.memory_total = self.system.total_memory();
+        s.memory_available = self.system.available_memory();
         s.swap_used = self.system.used_swap();
         s.swap_total = self.system.total_swap();
         s.download = (received as f64 / elapsed) as u64;
         s.upload = (sent as f64 / elapsed) as u64;
+        let per_second = |bytes: u64| (bytes as f64 / elapsed) as u64;
+        s.interfaces = self
+            .networks
+            .iter()
+            .map(|(name, n)| Interface {
+                name: name.to_string_lossy().into_owned(),
+                down: per_second(n.received()),
+                up: per_second(n.transmitted()),
+                total_down: n.total_received(),
+                total_up: n.total_transmitted(),
+            })
+            .collect();
+        s.interfaces.sort_by(|a, b| a.name.cmp(&b.name));
         s.disks = self
             .disks
             .iter()
