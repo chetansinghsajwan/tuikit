@@ -26,6 +26,12 @@ for dependencies, gitleaks for secrets, semgrep for SAST.
 - **Doc comments:** put a `///` doc comment on every function, type and module (`//!` at the top of
   the file), public or private, and on non-obvious constants. Say what it is for and why it
   exists, in simple language, not what each line does.
+- **Spacing:** space code out for the human reader. Put a blank line between struct fields, enum
+  variants and trait items that each carry a doc comment or attributes, and between the logical
+  steps of a function body (setup, the work, the result). `rustfmt` neither adds nor removes these
+  lines.
+- **Grouped constants:** related constants (a tool's exit codes) live in one type, not as loose
+  `const`s: `ui::exit::Exit` holds the exit codes every tool uses.
 - **Tests:** a `#[test]` function whose name already says what it checks needs no doc comment.
 - **Comments:** prefer `//` line comments over block comments.
 - **Errors:** no `unwrap()` in production code; use `?`, or `expect` with the reason it cannot
