@@ -52,7 +52,7 @@ jobs:
           persist-credentials: false
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
       - name: Build
-        run: nix build .#pick-static .#pv-static .#files-static .#gu-static .#tb-static .#nu-static .#mdexport-static --print-build-logs --no-link --print-out-paths > out-paths.txt
+        run: nix build .#pick-static .#pv-static .#fe-static .#gu-static .#tb-static .#nu-static .#mdexport-static --print-build-logs --no-link --print-out-paths > out-paths.txt
       - name: Package
         env:
           TAG: ${{ github.ref_name }}
