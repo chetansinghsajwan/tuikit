@@ -15,8 +15,5 @@ struct Cli {
 
 /// Opens the table file and runs the editor. Failures exit with code 2.
 fn main() -> ExitCode {
-    app::main("tb", || {
-        let cli = Cli::parse();
-        Grid::open(&cli.file).map_err(|e| e.to_string())
-    })
+    app::main::<Grid>("tb", Cli::parse().file)
 }

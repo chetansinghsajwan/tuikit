@@ -1,8 +1,7 @@
 //! `lv`: the log viewer.
 
 use clap::Parser;
-use lv::source::Source;
-use std::io::IsTerminal;
+use lv::viewer::Viewer;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -20,15 +19,6 @@ struct Cli {
 
 /// Opens the viewer and runs it. Failures exit with code 2.
 fn main() -> ExitCode {
-    app::main("lv", || {
-        let cli = Cli::parse();
-        let source = match &cli.file {
-            Some(path) => Source::file(path).map_err(|e| format!("{}: {e}", path.display()))?,
-            None if std::io::stdin().is_terminal() => {
-                return Err("give a log file, or pipe a log into lv".to_string());
-            }
-            None => Source::stdin(),
-        };
-        Ok(lv::viewer::Viewer::new(source, cli.top))
-    })
+    let cli = Cli::parse();
+    app::main::<Viewer>("lv", lv::viewer::Options { file: cli.file, top: cli.top })
 }

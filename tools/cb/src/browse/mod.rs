@@ -3,11 +3,10 @@
 
 use crate::backend::Backend;
 use crate::store;
-use pick::{Action, Candidate, PickApp, Picker, PickerOptions, PreviewFn, source};
+use pick::{Action, Candidate, PickApp, PickTool, Picker, PickerOptions, PreviewFn, source};
 use ratatui::text::Line;
 use std::io;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Exit code when the user cancelled; 130 is the shell's code for an interrupt.
 const EXIT_CANCEL: u8 = 130;
@@ -39,54 +38,67 @@ fn preview(text: &str, width: u16, theme: &ui::Theme) -> Vec<Line<'static>> {
     out
 }
 
-/// The browser over the history, starting with `query` typed. When it ends, the chosen entry goes
-/// back on the clipboard through `backend`; ctrl-x deletes it and shows the list again.
-pub fn app(query: String, backend: Arc<dyn Backend>) -> io::Result<PickApp> {
-    let entries = store::load();
-    let wake = Arc::new(AtomicBool::new(true));
-    let notify = {
-        let wake = wake.clone();
-        Arc::new(move || wake.store(true, Ordering::Relaxed)) as Arc<dyn Fn() + Send + Sync>
-    };
-    let mut picker = Picker::new(
-        PickerOptions {
-            mode: pick::Mode::Fuzzy,
-            paths: false,
-            root: std::env::current_dir()?,
-            preview: true,
-            git: false,
-            query,
-        },
-        notify,
-    );
-    picker.set_title("Clipboard History");
-    picker.set_expect(&["ctrl-x".to_string()]).map_err(io::Error::other)?;
-    let f: PreviewFn = Arc::new(preview);
-    picker.set_preview_fn(f);
-    // Newest first; the whole text is the raw line, so the selection is the entry itself.
-    let rows = entries.iter().rev().map(|e| Candidate::with_raw(row(&e.text), e.text.clone()));
-    source::push_candidates(&picker.injector(), rows.collect());
-    Ok(PickApp::new(picker, wake, move |result| copy_or_delete(result, backend)))
+/// What the browser starts from.
+pub struct Args {
+    /// The text typed in the query when the list opens.
+    pub query: String,
+    /// Where the chosen entry goes back to.
+    pub backend: Arc<dyn Backend>,
 }
 
-/// Puts the chosen entry back on the clipboard, or deletes it (ctrl-x) and browses the rest.
-fn copy_or_delete(result: Action, backend: Arc<dyn Backend>) -> io::Result<u8> {
-    let (key, selection) = match result {
-        Action::Accept(sel) => (String::new(), sel),
-        Action::AcceptWith(k, sel) => (k, sel),
-        _ => return Ok(EXIT_CANCEL),
-    };
-    let Some(text) = selection.into_iter().next() else {
-        return Ok(1);
-    };
-    if key == "ctrl-x" {
-        store::remove(&text)?;
-        let mut next = app(String::new(), backend)?;
-        app::run("cb", &mut next)?;
-        return app::App::finish(next);
+/// `cb` on the shared picker app: the history in a fuzzy picker. The chosen entry goes back on the
+/// clipboard through `backend`; ctrl-x deletes it and shows the list again.
+pub struct Browse {
+    backend: Arc<dyn Backend>,
+}
+
+impl PickTool for Browse {
+    type Args = Args;
+
+    /// Lists the stored entries, newest first.
+    fn init(args: Args, notify: Arc<dyn Fn() + Send + Sync>) -> io::Result<(Picker, Browse)> {
+        let entries = store::load();
+        let mut picker = Picker::new(
+            PickerOptions {
+                mode: pick::Mode::Fuzzy,
+                paths: false,
+                root: std::env::current_dir()?,
+                preview: true,
+                git: false,
+                query: args.query,
+            },
+            notify,
+        );
+        picker.set_title("Clipboard History");
+        picker.set_expect(&["ctrl-x".to_string()]).map_err(io::Error::other)?;
+        let f: PreviewFn = Arc::new(preview);
+        picker.set_preview_fn(f);
+        // The whole text is the raw line, so the selection is the entry itself.
+        let rows = entries.iter().rev().map(|e| Candidate::with_raw(row(&e.text), e.text.clone()));
+        source::push_candidates(&picker.injector(), rows.collect());
+        Ok((picker, Browse { backend: args.backend }))
     }
-    backend.write(&text)?;
-    Ok(0)
+
+    /// Puts the chosen entry back on the clipboard, or deletes it (ctrl-x) and browses the rest.
+    fn finish(self, result: Action) -> io::Result<u8> {
+        let (key, selection) = match result {
+            Action::Accept(sel) => (String::new(), sel),
+            Action::AcceptWith(k, sel) => (k, sel),
+            _ => return Ok(EXIT_CANCEL),
+        };
+        let Some(text) = selection.into_iter().next() else {
+            return Ok(1);
+        };
+        if key == "ctrl-x" {
+            store::remove(&text)?;
+            let again = Args { query: String::new(), backend: self.backend };
+            let mut next = <PickApp<Browse> as app::App>::init(again)?;
+            app::run("cb", &mut next)?;
+            return app::App::finish(next);
+        }
+        self.backend.write(&text)?;
+        Ok(0)
+    }
 }
 
 #[cfg(test)]

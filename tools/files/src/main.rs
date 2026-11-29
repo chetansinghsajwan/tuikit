@@ -79,7 +79,7 @@ fn main() -> ExitCode {
         };
     }
     // The local `app` module shadows the crate of the same name.
-    ::app::main("files", || app::Explorer::open(cli.into()))
+    ::app::main::<app::Explorer>("files", cli.into())
 }
 
 impl From<Cli> for app::Options {

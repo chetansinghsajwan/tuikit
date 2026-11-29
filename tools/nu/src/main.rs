@@ -18,7 +18,7 @@ struct Cli {
 
 /// Loads the shared config, runs the app and turns its result into an exit code.
 fn main() -> ExitCode {
-    app::main("nu", || Ok::<_, std::convert::Infallible>(build(Cli::parse())))
+    app::main::<App>("nu", backends(Cli::parse()))
 }
 
 /// The real radios of this system: NetworkManager and BlueZ on Linux, CoreWLAN and IOBluetooth on
@@ -44,13 +44,12 @@ fn real_backends() -> (Arc<dyn Backend>, Arc<dyn Bluetooth>) {
     (Arc::new(nu_core::macos::MacWifi::new()), Arc::new(nu_core::macos::MacBluetooth::new()))
 }
 
-/// Sets up the backends and builds the app over them.
-fn build(cli: Cli) -> App {
-    // Each radio that cannot be reached shows why in its own pane.
-    let (wifi, bt): (Arc<dyn Backend>, Arc<dyn Bluetooth>) = if cli.fake {
+/// The backends the app talks to: pretend ones with `--fake`, else the real radios. Each radio
+/// that cannot be reached shows why in its own pane.
+fn backends(cli: Cli) -> (Arc<dyn Backend>, Arc<dyn Bluetooth>) {
+    if cli.fake {
         (Arc::new(nu_core::fake::Fake::new()), Arc::new(nu_core::fake::FakeBluetooth::new()))
     } else {
         real_backends()
-    };
-    App::new(wifi, bt)
+    }
 }

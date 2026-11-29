@@ -31,6 +31,13 @@ struct Fake {
 }
 
 impl App for Fake {
+    type Args = ();
+    type Error = std::convert::Infallible;
+
+    fn init((): ()) -> Result<Self, Self::Error> {
+        Ok(Fake::default())
+    }
+
     fn commands(&self) -> Commands {
         self.commands.clone().unwrap_or_else(|| Commands::of(OWN, OWN_KEYS))
     }

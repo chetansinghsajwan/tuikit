@@ -431,6 +431,14 @@ impl Grid {
 /// Lets the shared app runner host the grid: it owns the keymap and the overlays, the grid draws
 /// and runs its own actions.
 impl app::App for Grid {
+    type Args = PathBuf;
+    type Error = String;
+
+    /// Opens the table file; it is created when saved if it does not exist.
+    fn init(path: PathBuf) -> Result<Grid, String> {
+        Grid::open(&path)
+    }
+
     fn commands(&self) -> ui::keys::Commands {
         crate::keys::commands()
     }

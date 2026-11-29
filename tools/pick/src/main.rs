@@ -3,12 +3,11 @@
 
 use clap::Parser;
 use pick::source::GitSource;
-use pick::{Action, Mode, PickApp, Picker, PickerOptions, source};
+use pick::{Action, Mode, PickApp, PickTool, Picker, PickerOptions, source};
 use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Fuzzy picker. Candidates come from stdin or `--files`; the selection is
 /// printed to stdout, one per line.
@@ -102,7 +101,7 @@ fn main() -> ExitCode {
     if let Some(code) = without_app(&cli) {
         return ExitCode::from(code);
     }
-    app::main("pick", || picker_app(cli))
+    app::main::<PickApp<Pick>>("pick", cli)
 }
 
 /// The cases that need no picker in this process: the usage when nothing is piped in, or the
@@ -125,80 +124,88 @@ fn without_app(cli: &Cli) -> Option<u8> {
     None
 }
 
-/// Builds the picker from the options and feeds it candidates. The app draws on `/dev/tty`, so
-/// stdin and stdout stay free for the pipe, and prints the selection when it ends.
-fn picker_app(cli: Cli) -> io::Result<PickApp> {
-    let mode = if cli.grep.is_some() { Mode::Grep } else { Mode::Fuzzy };
-    let (root, paths) = match (&cli.files, &cli.grep, &cli.paths) {
-        (Some(d), _, _) | (None, Some(d), _) | (None, None, Some(d)) => (d.canonicalize()?, true),
-        (None, None, None) => (std::env::current_dir()?, false),
-    };
+/// `pick` on the shared picker app. The app draws on `/dev/tty`, so stdin and stdout stay free for
+/// the pipe, and prints the selection when it ends.
+struct Pick {
+    /// Whether `--expect` was given: the first output line then names the key used.
+    expecting: bool,
+}
 
-    let wake = Arc::new(AtomicBool::new(true));
-    let notify = {
-        let wake = wake.clone();
-        Arc::new(move || wake.store(true, Ordering::Relaxed)) as Arc<dyn Fn() + Send + Sync>
-    };
-    let mut picker = Picker::new(
-        PickerOptions {
-            mode,
-            paths,
-            root: root.clone(),
-            preview: !cli.no_preview && (paths || cli.git.is_some()),
-            git: !cli.no_git,
-            query: cli.query,
-        },
-        notify,
-    );
-    // Path lists read better as a hierarchy; folder listings and plain text stay flat.
-    picker.set_tree(
-        !cli.flat
-            && ((cli.files.is_some() && !cli.dirs && !cli.only_dirs)
-                || cli.paths.is_some()
-                || cli.grep.is_some()),
-    );
-    if cli.git.is_some() {
-        picker.set_icon(ui::icons::IconProvider::default().git);
-    }
-    picker.set_separator(!cli.no_separator);
-    picker.set_row_style(pick::RowStyle { syntax: cli.syntax.clone(), numbers: cli.numbers });
-    picker.set_timestamps(cli.timestamps);
-    if let Some(title) = &cli.title {
-        picker.set_title(title.clone());
-    }
-    picker.set_expect(&cli.expect).map_err(io::Error::other)?;
-    if let Some(cmd) = &cli.preview_cmd {
-        picker.set_preview_command(cmd.clone(), cli.delimiter.clone());
-    }
-    match (&cli.files, cli.git, mode) {
-        (Some(_), _, _) if cli.only_dirs => source::spawn_dirs(picker.injector(), root),
-        (Some(_), _, _) => source::spawn_files(picker.injector(), root, cli.dirs, cli.max_depth),
-        (None, Some(what), _) => source::spawn_git(picker.injector(), root, what.into()),
-        (None, None, Mode::Grep) => {} // the picker runs the search itself
-        (None, None, Mode::Fuzzy) => {
-            let mut reader = io::BufReader::new(io::stdin());
-            // The first lines are a fixed header, not candidates.
-            let mut header = Vec::new();
-            for _ in 0..cli.header_lines {
-                let mut line = String::new();
-                if reader.read_line(&mut line)? == 0 {
-                    break;
-                }
-                header.push(line.trim_end_matches(['\n', '\r']).to_string());
+impl PickTool for Pick {
+    type Args = Cli;
+
+    /// Builds the picker from the options and feeds it candidates.
+    fn init(cli: Cli, notify: Arc<dyn Fn() + Send + Sync>) -> io::Result<(Picker, Pick)> {
+        let mode = if cli.grep.is_some() { Mode::Grep } else { Mode::Fuzzy };
+        let (root, paths) = match (&cli.files, &cli.grep, &cli.paths) {
+            (Some(d), _, _) | (None, Some(d), _) | (None, None, Some(d)) => {
+                (d.canonicalize()?, true)
             }
-            picker.set_header(header);
-            let fmt = source::LineFormat {
-                with_nth: cli.with_nth,
-                delimiter: cli.delimiter.clone(),
-                timestamps: cli.timestamps,
-            };
-            source::spawn_lines_with(picker.injector(), reader, fmt);
+            (None, None, None) => (std::env::current_dir()?, false),
+        };
+        let mut picker = Picker::new(
+            PickerOptions {
+                mode,
+                paths,
+                root: root.clone(),
+                preview: !cli.no_preview && (paths || cli.git.is_some()),
+                git: !cli.no_git,
+                query: cli.query,
+            },
+            notify,
+        );
+        // Path lists read better as a hierarchy; folder listings and plain text stay flat.
+        picker.set_tree(
+            !cli.flat
+                && ((cli.files.is_some() && !cli.dirs && !cli.only_dirs)
+                    || cli.paths.is_some()
+                    || cli.grep.is_some()),
+        );
+        if cli.git.is_some() {
+            picker.set_icon(ui::icons::IconProvider::default().git);
         }
+        picker.set_separator(!cli.no_separator);
+        picker.set_row_style(pick::RowStyle { syntax: cli.syntax.clone(), numbers: cli.numbers });
+        picker.set_timestamps(cli.timestamps);
+        if let Some(title) = &cli.title {
+            picker.set_title(title.clone());
+        }
+        picker.set_expect(&cli.expect).map_err(io::Error::other)?;
+        if let Some(cmd) = &cli.preview_cmd {
+            picker.set_preview_command(cmd.clone(), cli.delimiter.clone());
+        }
+        match (&cli.files, cli.git, mode) {
+            (Some(_), _, _) if cli.only_dirs => source::spawn_dirs(picker.injector(), root),
+            (Some(_), _, _) => {
+                source::spawn_files(picker.injector(), root, cli.dirs, cli.max_depth)
+            }
+            (None, Some(what), _) => source::spawn_git(picker.injector(), root, what.into()),
+            (None, None, Mode::Grep) => {} // the picker runs the search itself
+            (None, None, Mode::Fuzzy) => {
+                let mut reader = io::BufReader::new(io::stdin());
+                // The first lines are a fixed header, not candidates.
+                let mut header = Vec::new();
+                for _ in 0..cli.header_lines {
+                    let mut line = String::new();
+                    if reader.read_line(&mut line)? == 0 {
+                        break;
+                    }
+                    header.push(line.trim_end_matches(['\n', '\r']).to_string());
+                }
+                picker.set_header(header);
+                let fmt = source::LineFormat {
+                    with_nth: cli.with_nth,
+                    delimiter: cli.delimiter.clone(),
+                    timestamps: cli.timestamps,
+                };
+                source::spawn_lines_with(picker.injector(), reader, fmt);
+            }
+        }
+        Ok((picker, Pick { expecting: !cli.expect.is_empty() }))
     }
 
-    // With `--expect`, the first line names the key used (empty for Enter).
-    let expecting = !cli.expect.is_empty();
-    Ok(PickApp::new(picker, wake, move |result| {
+    /// Prints the selection; with `--expect`, the first line names the key used (empty for Enter).
+    fn finish(self, result: Action) -> io::Result<u8> {
         let (key, selection) = match result {
             Action::Accept(sel) => (String::new(), sel),
             Action::AcceptWith(k, sel) => (k, sel),
@@ -208,14 +215,14 @@ fn picker_app(cli: Cli) -> io::Result<PickApp> {
             return Ok(EXIT_NO_SELECTION);
         }
         let mut out = io::stdout().lock();
-        if expecting {
+        if self.expecting {
             writeln!(out, "{key}")?;
         }
         for s in selection {
             writeln!(out, "{s}")?;
         }
         Ok(0)
-    }))
+    }
 }
 
 #[derive(Clone, Copy, clap::ValueEnum)]

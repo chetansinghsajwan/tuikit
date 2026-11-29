@@ -2,7 +2,7 @@
 //! its own tool so that editing, origins and the like can grow here later.
 
 use clap::Parser;
-use pick::{Action, Candidate, PickApp, Picker, PickerOptions, PreviewFn, source};
+use pick::{Action, Candidate, PickApp, PickTool, Picker, PickerOptions, PreviewFn, source};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use std::collections::HashSet;
@@ -10,7 +10,6 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use ui::Theme;
 
 /// Browse the environment variables. The selection is printed as `NAME=value`, one per line.
@@ -128,38 +127,42 @@ fn preview(line: &str, width: u16, theme: &Theme, reveal: bool) -> Vec<Line<'sta
 
 /// Parses the command line and runs the picker. Failures exit with code 2.
 fn main() -> ExitCode {
-    app::main("ev", || picker_app(Cli::parse()))
+    app::main::<PickApp<Ev>>("ev", Cli::parse())
 }
 
-/// The picker over the variables, which draws on `/dev/tty` and prints the selection to stdout. It
-/// never opens a popup: a popup is another process and would show the popup's environment, not
-/// this one.
-fn picker_app(cli: Cli) -> io::Result<PickApp> {
-    let wake = Arc::new(AtomicBool::new(true));
-    let notify = {
-        let wake = wake.clone();
-        Arc::new(move || wake.store(true, Ordering::Relaxed)) as Arc<dyn Fn() + Send + Sync>
-    };
-    let mut picker = Picker::new(
-        PickerOptions {
-            mode: pick::Mode::Fuzzy,
-            paths: false,
-            root: std::env::current_dir()?,
-            preview: true,
-            git: false,
-            query: cli.query,
-        },
-        notify,
-    );
-    picker.set_title("Environment");
-    let reveal = cli.reveal;
-    let f: PreviewFn = Arc::new(move |line, width, theme| preview(line, width, theme, reveal));
-    picker.set_preview_fn(f);
-    let vars = std::env::vars_os()
-        .map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned()));
-    source::push_candidates(&picker.injector(), candidates(vars));
+/// `ev` on the shared picker app: the picker over the variables, which draws on `/dev/tty` and
+/// prints the selection to stdout. It never opens a popup: a popup is another process and would
+/// show the popup's environment, not this one.
+struct Ev;
 
-    Ok(PickApp::new(picker, wake, |result| {
+impl PickTool for Ev {
+    type Args = Cli;
+
+    /// Lists the variables in the picker.
+    fn init(cli: Cli, notify: Arc<dyn Fn() + Send + Sync>) -> io::Result<(Picker, Ev)> {
+        let mut picker = Picker::new(
+            PickerOptions {
+                mode: pick::Mode::Fuzzy,
+                paths: false,
+                root: std::env::current_dir()?,
+                preview: true,
+                git: false,
+                query: cli.query,
+            },
+            notify,
+        );
+        picker.set_title("Environment");
+        let reveal = cli.reveal;
+        let f: PreviewFn = Arc::new(move |line, width, theme| preview(line, width, theme, reveal));
+        picker.set_preview_fn(f);
+        let vars = std::env::vars_os()
+            .map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned()));
+        source::push_candidates(&picker.injector(), candidates(vars));
+        Ok((picker, Ev))
+    }
+
+    /// Prints the selection, one per line.
+    fn finish(self, result: Action) -> io::Result<u8> {
         let selection = match result {
             Action::Accept(sel) | Action::AcceptWith(_, sel) => sel,
             _ => return Ok(EXIT_CANCEL),
@@ -172,7 +175,7 @@ fn picker_app(cli: Cli) -> io::Result<PickApp> {
             writeln!(out, "{s}")?;
         }
         Ok(0)
-    }))
+    }
 }
 
 #[cfg(test)]

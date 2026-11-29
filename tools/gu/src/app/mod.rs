@@ -11,6 +11,7 @@ use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget};
+use std::io;
 use std::path::{Path, PathBuf};
 use tui_input::Input;
 use ui::footer::Footer;
@@ -176,6 +177,17 @@ impl App {
 /// Lets the shared app runner host the screen: it owns the keymaps, the help, the palette and the
 /// terminal; the screen draws and runs its own actions.
 impl app::App for App {
+    /// A path inside the repository (the current directory when none is given).
+    type Args = Option<PathBuf>;
+    type Error = io::Error;
+
+    /// Opens the repository containing the path.
+    fn init(dir: Option<PathBuf>) -> io::Result<App> {
+        let dir = dir.map(Ok).unwrap_or_else(std::env::current_dir)?;
+        App::new(&dir)
+            .ok_or_else(|| io::Error::other(format!("not a git repository: {}", dir.display())))
+    }
+
     fn contexts(&self) -> Vec<ui::keys::Commands> {
         crate::keys::contexts()
     }

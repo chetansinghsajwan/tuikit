@@ -1,11 +1,9 @@
 //! The `kanata-status` binary: wires the config and the daemon link into the app runner.
 
 use clap::Parser;
-use kanata_status::kbd::Config;
-use kanata_status::{App, link};
+use kanata_status::{App, Options};
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::sync::mpsc;
 
 /// The keyboard, the active kanata layer, the keys held and the keys pressed.
 #[derive(Parser)]
@@ -33,15 +31,7 @@ fn default_cfg() -> PathBuf {
 
 /// Entry point: loads the theme config, runs the app and maps a failure to exit code 2.
 fn main() -> ExitCode {
-    app::main("kanata-status", || build(Cli::parse()))
-}
-
-/// Parses the config and follows the daemon, and builds the app over them.
-fn build(cli: Cli) -> Result<App, String> {
-    let path = cli.cfg.unwrap_or_else(default_cfg);
-    let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let cfg = Config::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-    let (tx, rx) = mpsc::channel();
-    link::follow(cli.addr.clone(), move |e| tx.send(e).is_ok());
-    Ok(App::new(cfg, cli.addr).with_events(rx))
+    let cli = Cli::parse();
+    let options = Options { cfg: cli.cfg.unwrap_or_else(default_cfg), addr: cli.addr };
+    app::main::<App>("kanata-status", options)
 }

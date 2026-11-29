@@ -138,7 +138,17 @@ pub trait Tabbed {
 /// A tool's app: how it draws, how it runs its own actions, and what it declares about itself
 /// (its actions, groups, leader key and tick). The runner owns the keymap, so it decides which key
 /// means which action.
-pub trait App {
+pub trait App: Sized {
+    /// What the app starts from: the parsed command line, or whatever its tool hands over.
+    type Args;
+
+    /// Why the app could not start; printed as `tool: error` before the process exits with 2.
+    type Error: std::fmt::Display;
+
+    /// Builds the app from `args`: open the files, check the repository, set the state up. It runs
+    /// before the terminal is touched, so an error prints normally.
+    fn init(args: Self::Args) -> Result<Self, Self::Error>;
+
     /// The tool's own actions and their default keys.
     fn commands(&self) -> Commands {
         Commands::default()
@@ -169,10 +179,7 @@ pub trait App {
     /// Called once the loop has ended and the terminal is back: print the result, write files and
     /// return the exit code of the process. It takes the app, so it can hand over what the app
     /// holds.
-    fn finish(self) -> io::Result<u8>
-    where
-        Self: Sized,
-    {
+    fn finish(self) -> io::Result<u8> {
         Ok(0)
     }
 
@@ -235,16 +242,13 @@ mod binds;
 mod commands;
 use commands::{DYNAMIC_TABS, NAV, RUNNER, TAB_GROUP, TABS};
 
-/// Runs `build`, then the app it returns, and turns the outcome into the exit code of the process:
-/// the whole of a tool's `main`. It loads the shared config of `tool` (printing what is wrong with
-/// it), builds the app, runs it until it quits, and returns what `App::finish` says. A failure at
-/// any step is printed as `tool: message` and exits with 2.
-pub fn main<A: App, E: std::fmt::Display>(
-    tool: &'static str,
-    build: impl FnOnce() -> Result<A, E>,
-) -> std::process::ExitCode {
+/// Starts the app `A` from `args` and turns the outcome into the exit code of the process: the
+/// whole of a tool's `main`. It loads the shared config of `tool` (printing what is wrong with
+/// it), calls `App::init`, runs the app until it quits, and returns what `App::finish` says. A
+/// failure at any step is printed as `tool: message` and exits with 2.
+pub fn main<A: App>(tool: &'static str, args: A::Args) -> std::process::ExitCode {
     ui::config::init_and_report(tool);
-    let outcome = build()
+    let outcome = A::init(args)
         .map_err(|e| e.to_string())
         .and_then(|mut app| run(tool, &mut app).map(|()| app).map_err(|e| e.to_string()))
         .and_then(|app| app.finish().map_err(|e| e.to_string()));

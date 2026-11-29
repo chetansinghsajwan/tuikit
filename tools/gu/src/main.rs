@@ -2,7 +2,6 @@
 
 use clap::Parser;
 use gu::App;
-use std::io;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -17,9 +16,5 @@ struct Cli {
 /// Opens the repository and runs the app. It exits with 0 on a normal quit, and with 2 on an
 /// error or when `dir` is no repository.
 fn main() -> ExitCode {
-    app::main("gu", || {
-        let dir = Cli::parse().dir.map(Ok).unwrap_or_else(std::env::current_dir)?;
-        App::new(&dir)
-            .ok_or_else(|| io::Error::other(format!("not a git repository: {}", dir.display())))
-    })
+    app::main::<App>("gu", Cli::parse().dir)
 }

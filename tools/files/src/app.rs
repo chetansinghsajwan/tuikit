@@ -45,9 +45,12 @@ pub struct Explorer {
     shown: Option<(u64, bool)>,
 }
 
-impl Explorer {
+impl app::App for Explorer {
+    type Args = Options;
+    type Error = io::Error;
+
     /// Opens the explorer on the folder of `opts`.
-    pub fn open(opts: Options) -> io::Result<Explorer> {
+    fn init(opts: Options) -> io::Result<Explorer> {
         let dir = opts.dir.canonicalize()?;
         let panel_opts = panel_opts(&opts);
         Ok(Explorer {
@@ -61,9 +64,7 @@ impl Explorer {
             opts,
         })
     }
-}
 
-impl app::App for Explorer {
     fn commands(&self) -> ui::keys::Commands {
         let mut commands = files::keys::hosted_commands();
         commands.add(crate::commands::ACTIONS, crate::binds::DEFAULT_BINDINGS);

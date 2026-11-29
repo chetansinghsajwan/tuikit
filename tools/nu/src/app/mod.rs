@@ -412,6 +412,14 @@ mod tests;
 /// Lets the shared app runner host the screen: it owns the keymaps, the help and the palette; the
 /// screen draws and runs its own actions.
 impl app::App for App {
+    /// The Wi-Fi and the Bluetooth backend the panes talk to.
+    type Args = (Arc<dyn Backend>, Arc<dyn Bluetooth>);
+    type Error = std::convert::Infallible;
+
+    fn init((wifi, bt): Self::Args) -> Result<App, Self::Error> {
+        Ok(App::new(wifi, bt))
+    }
+
     fn commands(&self) -> ui::keys::Commands {
         crate::keys::common()
     }

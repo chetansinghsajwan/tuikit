@@ -9,6 +9,7 @@ mod record;
 mod store;
 
 use clap::{Parser, Subcommand};
+use pick::PickApp;
 use std::process::ExitCode;
 
 /// Browse the clipboard history; Enter copies the entry, ctrl-x deletes it.
@@ -41,7 +42,10 @@ fn main() -> ExitCode {
     let result = match cli.command {
         Some(Cmd::Watch) => record::watch(backend),
         Some(Cmd::Store) => record::store(),
-        None => return app::main("cb", || browse::app(cli.query, backend.into())),
+        None => {
+            let args = browse::Args { query: cli.query, backend: backend.into() };
+            return app::main::<PickApp<browse::Browse>>("cb", args);
+        }
     };
     match result {
         Ok(code) => ExitCode::from(code),

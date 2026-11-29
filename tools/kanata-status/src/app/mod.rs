@@ -8,7 +8,8 @@ use ratatui::layout::{Constraint, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget};
-use std::sync::mpsc::Receiver;
+use std::path::PathBuf;
+use std::sync::mpsc::{self, Receiver};
 use ui::{Pane, mix};
 
 /// Cap on the history log, so a long session does not grow memory without bound.
@@ -45,6 +46,14 @@ pub struct App {
     history: Vec<Item>,
     /// The daemon's events, read on each tick.
     events: Option<Receiver<Event>>,
+}
+
+/// What the app starts from.
+pub struct Options {
+    /// The kanata config the keyboard is drawn from.
+    pub cfg: PathBuf,
+    /// The address of the `kb daemon` whose state is followed.
+    pub addr: String,
 }
 
 impl App {
@@ -361,6 +370,20 @@ mod tests;
 /// Lets the shared app runner host the screen: it owns the terminal, the keys, the help and the
 /// palette; the screen draws and follows the daemon.
 impl app::App for App {
+    type Args = Options;
+    type Error = String;
+
+    /// Reads and parses the config, then follows the daemon.
+    fn init(args: Options) -> Result<App, String> {
+        let path = args.cfg;
+        let text =
+            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let cfg = Config::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        let (tx, rx) = mpsc::channel();
+        crate::link::follow(args.addr.clone(), move |e| tx.send(e).is_ok());
+        Ok(App::new(cfg, args.addr).with_events(rx))
+    }
+
     fn commands(&self) -> ui::keys::Commands {
         commands()
     }

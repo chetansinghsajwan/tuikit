@@ -10,6 +10,6 @@ mod preview_cmd;
 pub mod source;
 mod tree;
 
-pub use app::PickApp;
+pub use app::{PickApp, PickTool};
 pub use candidate::{Ancestor, Buffer, Candidate, GitItem, GitKind, Hier, Loc};
 pub use picker::{Action, LiveSource, Mode, Picker, PickerOptions, PreviewFn, RowStyle};

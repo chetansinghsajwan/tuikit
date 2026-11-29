@@ -11,39 +11,56 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+/// What a picker tool adds to the shared `PickApp`: how it sets its picker up and what it does
+/// when the picker ends. `pick`, `ev` and `cb` each implement it.
+pub trait PickTool: Sized {
+    /// What the tool starts from: its command line.
+    type Args;
+
+    /// Builds the picker and the tool's own state. `notify` is the callback the picker's
+    /// background sources call when they have news, so the loop wakes.
+    fn init(args: Self::Args, notify: Arc<dyn Fn() + Send + Sync>) -> io::Result<(Picker, Self)>;
+
+    /// Called once the picker ended and the terminal is back: print the selection and return the
+    /// exit code.
+    fn finish(self, result: Action) -> io::Result<u8>;
+}
+
 /// The picker as an app of the shared runner, which owns the terminal. Every event is the
 /// picker's own (it has its own keys), so the runner's keymap stays out of it.
-pub struct PickApp {
+pub struct PickApp<T: PickTool> {
     picker: Picker,
     /// Set by the background sources when they have news; the tick takes it.
     wake: Arc<AtomicBool>,
     /// How the picker ended.
     result: Action,
-    /// What the tool does with how the picker ended: print the selection and pick the exit code.
-    finish: Box<dyn FnOnce(Action) -> io::Result<u8>>,
+    /// The tool the picker runs for.
+    tool: T,
 }
 
-impl PickApp {
-    /// An app for `picker`; `wake` is the flag its notify callback sets. When the picker ends,
-    /// `finish` gets how it ended and returns the exit code of the process.
-    pub fn new(
-        picker: Picker,
-        wake: Arc<AtomicBool>,
-        finish: impl FnOnce(Action) -> io::Result<u8> + 'static,
-    ) -> Self {
-        PickApp { picker, wake, result: Action::Cancel, finish: Box::new(finish) }
+impl<T: PickTool> App for PickApp<T> {
+    type Args = T::Args;
+    type Error = io::Error;
+
+    /// Lets the tool build the picker, and wires its notify callback to the loop.
+    fn init(args: T::Args) -> io::Result<Self> {
+        let wake = Arc::new(AtomicBool::new(true));
+        let notify = {
+            let wake = wake.clone();
+            Arc::new(move || wake.store(true, Ordering::Relaxed)) as Arc<dyn Fn() + Send + Sync>
+        };
+        let (picker, tool) = T::init(args, notify)?;
+        Ok(PickApp { picker, wake, result: Action::Cancel, tool })
     }
-}
 
-impl App for PickApp {
     /// Pickers poll fast, so the list follows its background sources.
     fn tick_interval(&self) -> Duration {
         Duration::from_millis(30)
     }
 
-    /// Hands how the picker ended to the tool's own `finish`.
+    /// Hands how the picker ended to the tool.
     fn finish(self) -> io::Result<u8> {
-        (self.finish)(self.result)
+        self.tool.finish(self.result)
     }
 
     /// Draws the picker.

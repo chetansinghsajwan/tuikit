@@ -7,6 +7,8 @@ use crate::source::{Change, Source};
 use app::{App, Host, Navigable, Request};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
+use std::io::IsTerminal;
+use std::path::PathBuf;
 use tui_input::Input;
 use ui::footer::Notice;
 use ui::prompt::Typed;
@@ -19,6 +21,14 @@ mod draw;
 enum Mode {
     Normal,
     Search(Input),
+}
+
+/// What the viewer starts from.
+pub struct Options {
+    /// The log file to open; without one, standard input is read.
+    pub file: Option<PathBuf>,
+    /// Start on the first line instead of the newest.
+    pub top: bool,
 }
 
 /// The viewer: the log plus what the user chose to see.
@@ -188,6 +198,21 @@ impl Viewer {
 
 /// Lets the shared app runner host the viewer.
 impl App for Viewer {
+    type Args = Options;
+    type Error = String;
+
+    /// Opens the log file, or reads a pipe when none is given.
+    fn init(args: Options) -> Result<Viewer, String> {
+        let source = match &args.file {
+            Some(path) => Source::file(path).map_err(|e| format!("{}: {e}", path.display()))?,
+            None if std::io::stdin().is_terminal() => {
+                return Err("give a log file, or pipe a log into lv".to_string());
+            }
+            None => Source::stdin(),
+        };
+        Ok(Viewer::new(source, args.top))
+    }
+
     fn commands(&self) -> ui::keys::Commands {
         crate::keys::commands()
     }

@@ -60,6 +60,14 @@ pub struct Monitor {
     selected: Option<u32>,
 }
 
+/// What the monitor starts from.
+pub struct Args {
+    /// How often the machine is read.
+    pub interval: Duration,
+    /// The panels that start hidden.
+    pub hidden: Vec<Panel>,
+}
+
 impl Monitor {
     /// Opens the monitor with its first reading, reading the machine every `interval`, with the
     /// `hidden` panels off.
@@ -215,6 +223,13 @@ impl Monitor {
 
 /// Lets the shared app runner host the monitor.
 impl App for Monitor {
+    type Args = Args;
+    type Error = String;
+
+    fn init(args: Args) -> Result<Monitor, String> {
+        Monitor::new(args.interval, &args.hidden)
+    }
+
     fn commands(&self) -> ui::keys::Commands {
         crate::keys::commands()
     }
