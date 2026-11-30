@@ -19,6 +19,7 @@ name = "mdexport"
 path = "src/lib.rs"
 
 [dependencies]
+clap.workspace = true
 fontdb = "0.23"
 pulldown-cmark.workspace = true
 serde.workspace = true

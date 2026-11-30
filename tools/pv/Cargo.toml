@@ -15,6 +15,7 @@ name = "pv"
 path = "src/main.rs"
 
 [dependencies]
+clap.workspace = true
 tuikit-pv.workspace = true
 tuikit-ui.workspace = true
 ratatui.workspace = true

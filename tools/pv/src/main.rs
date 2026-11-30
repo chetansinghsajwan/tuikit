@@ -2,13 +2,37 @@
 //! `pv --name <file> -` previews standard input as that file would look (the name only picks the
 //! syntax), and `pv --diff` draws a unified diff from standard input (a git pager).
 
+use clap::Parser;
 use pv::{Config, Options, preview, preview_text, preview_unified, to_ansi};
 use std::io::Read;
 use std::path::PathBuf;
 use std::process::ExitCode;
+use ui::exit::Exit;
 
-const USAGE: &str =
-    "usage: pv [--no-git] [--raw] <path>\n       pv [--name <file>] -\n       pv --diff";
+/// What to preview and how.
+#[derive(Parser)]
+#[command(version)]
+struct Cli {
+    /// The file to preview, or `-` for standard input.
+    #[arg(required_unless_present = "diff", conflicts_with = "diff")]
+    path: Option<PathBuf>,
+
+    /// Draw a unified diff read from standard input, as a git pager.
+    #[arg(long)]
+    diff: bool,
+
+    /// With `-`, the file name standard input stands for; the name only picks the syntax.
+    #[arg(long, value_name = "FILE")]
+    name: Option<PathBuf>,
+
+    /// Leave the git state out.
+    #[arg(long)]
+    no_git: bool,
+
+    /// Show tables as their source text.
+    #[arg(long)]
+    raw: bool,
+}
 
 /// Reads a number from an environment variable, or `None` when unset or not a number.
 fn env_num(name: &str) -> Option<u16> {
@@ -31,58 +55,43 @@ fn read_stdin() -> Vec<u8> {
     buf
 }
 
-/// Reads the flags and the path, renders the preview and prints it as ANSI text. Exit code 1 on
-/// a usage error or when the preview fails.
+/// Reads the flags and the path, renders the preview and prints it as ANSI text. Exit code 2 on a
+/// usage error or when the preview fails.
 fn main() -> ExitCode {
-    let mut git = Config::load().git;
-    let mut diff = false;
-    let mut name: Option<PathBuf> = None;
-    let mut paths = Vec::new();
-    let mut args = std::env::args_os().skip(1);
-    while let Some(a) = args.next() {
-        if a == "--no-git" {
-            git = false;
-        } else if a == "--raw" {
-            pv::set_raw_tables(true);
-        } else if a == "--diff" {
-            diff = true;
-        } else if a == "--name" {
-            let Some(n) = args.next() else {
-                eprintln!("{USAGE}");
-                return ExitCode::from(1);
-            };
-            name = Some(PathBuf::from(n));
-        } else {
-            paths.push(PathBuf::from(a));
-        }
+    let cli = Cli::parse();
+    let git = Config::load().git && !cli.no_git;
+
+    if cli.raw {
+        pv::set_raw_tables(true);
     }
+
     let theme = ui::Theme::load();
     let cx = &ui::Context::new(&theme);
 
-    if diff {
+    if cli.diff {
         let (width, height) = size(true);
         let opts = Options { width, height, git, focus: None };
         let text = String::from_utf8_lossy(&read_stdin()).into_owned();
         print!("{}", to_ansi(&preview_unified(&text, cx, &opts)));
-        return ExitCode::SUCCESS;
+        return Exit::Done.into();
     }
 
-    let [path] = paths.as_slice() else {
-        eprintln!("{USAGE}");
-        return ExitCode::from(1);
+    let Some(path) = cli.path else {
+        return Exit::Failed.into();
     };
+
     if path.as_os_str() == "-" {
         let (width, height) = size(false);
         let opts = Options { width, height, git: false, focus: None };
-        let name = name.unwrap_or_else(|| PathBuf::from("stdin"));
+        let name = cli.name.unwrap_or_else(|| PathBuf::from("stdin"));
         return match preview_text(&name, &read_stdin(), cx, &opts) {
             Ok(lines) => {
                 print!("{}", to_ansi(&lines));
-                ExitCode::SUCCESS
+                Exit::Done.into()
             }
             Err(e) => {
                 eprintln!("pv: stdin: {e}");
-                ExitCode::from(1)
+                Exit::Failed.into()
             }
         };
     }
@@ -90,14 +99,14 @@ fn main() -> ExitCode {
     // yazi's piper sets $w and $h to the preview pane size.
     let (width, height) = size(false);
     let opts = Options { width, height, git, focus: None };
-    match preview(path, cx, &opts) {
+    match preview(&path, cx, &opts) {
         Ok(lines) => {
             print!("{}", to_ansi(&lines));
-            ExitCode::SUCCESS
+            Exit::Done.into()
         }
         Err(e) => {
             eprintln!("pv: {}: {e}", path.display());
-            ExitCode::from(1)
+            Exit::Failed.into()
         }
     }
 }

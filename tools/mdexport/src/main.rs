@@ -4,62 +4,122 @@
 //! `--mono name`, `--size pt`, `--no-justify`, `--no-numbers`; `--typst` prints the Typst markup, `--fonts`
 //! lists the usable font families, `--defaults` shows the settings as `key=value` lines.
 
+use clap::Parser;
 use mdexport::{Export, Settings};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-/// The help text, also printed when no input file is given.
-const USAGE: &str = "usage: mdexport <file.md|-> [-o out.pdf] [--base dir] [--paper a4|letter] [--margin cm] [--font name] [--mono name] [--size pt] [--no-justify] [--no-numbers] [--typst] | --fonts | --defaults";
+/// Markdown to PDF through Typst. The options override the saved settings (`--defaults` shows
+/// them).
+#[derive(Parser)]
+#[command(version)]
+struct Cli {
+    /// The Markdown file to export, or `-` for standard input.
+    #[arg(required_unless_present_any = ["fonts", "defaults"])]
+    input: Option<PathBuf>,
+
+    /// Where the PDF goes (default: the input with a `.pdf` extension, or `out.pdf` for stdin).
+    #[arg(short, long, value_name = "FILE")]
+    output: Option<PathBuf>,
+
+    /// Print the Typst markup instead of writing a PDF.
+    #[arg(long)]
+    typst: bool,
+
+    /// The folder images are looked for in (default: the input's folder).
+    #[arg(long, value_name = "DIR")]
+    base: Option<PathBuf>,
+
+    /// The paper size: `a4` or `letter`.
+    #[arg(long)]
+    paper: Option<String>,
+
+    /// The page margin in centimeters.
+    #[arg(long, value_name = "CM")]
+    margin: Option<f32>,
+
+    /// The text font family.
+    #[arg(long, value_name = "NAME")]
+    font: Option<String>,
+
+    /// The monospace font family, for code.
+    #[arg(long, value_name = "NAME")]
+    mono: Option<String>,
+
+    /// The text size in points.
+    #[arg(long, value_name = "PT")]
+    size: Option<f32>,
+
+    /// Leave the text ragged on the right instead of justified.
+    #[arg(long)]
+    no_justify: bool,
+
+    /// Leave the page numbers out.
+    #[arg(long)]
+    no_numbers: bool,
+
+    /// List the usable font families and exit.
+    #[arg(long, conflicts_with = "defaults")]
+    fonts: bool,
+
+    /// Show the settings as `key=value` lines and exit.
+    #[arg(long)]
+    defaults: bool,
+}
+
+impl Cli {
+    /// The saved settings with the options given on the command line laid over them.
+    fn settings(&self) -> Settings {
+        let mut settings = Settings::load();
+
+        if let Some(paper) = &self.paper {
+            settings.paper = paper.clone();
+        }
+        if let Some(margin) = self.margin {
+            settings.margin_cm = margin;
+        }
+        if let Some(font) = &self.font {
+            settings.font = font.clone();
+        }
+        if let Some(mono) = &self.mono {
+            settings.mono = mono.clone();
+        }
+        if let Some(size) = self.size {
+            settings.size_pt = size;
+        }
+        if self.no_justify {
+            settings.justify = false;
+        }
+        if self.no_numbers {
+            settings.page_numbers = false;
+        }
+
+        settings
+    }
+}
 
 /// Reads the command line over the saved settings, then writes the PDF (or the Typst markup, the
 /// font list or the defaults when asked) and sets the exit code.
 fn main() -> ExitCode {
-    let mut input: Option<PathBuf> = None;
-    let mut output: Option<PathBuf> = None;
-    let mut typst = false;
-    let mut base_dir: Option<PathBuf> = None;
-    let mut s = Settings::load();
-    let mut args = std::env::args_os().skip(1);
-    while let Some(a) = args.next() {
-        let value = |args: &mut std::iter::Skip<std::env::ArgsOs>| {
-            args.next().and_then(|v| v.into_string().ok())
-        };
-        match a.to_str() {
-            Some("-o" | "--output") => output = args.next().map(PathBuf::from),
-            Some("--typst") => typst = true,
-            Some("--base") => base_dir = args.next().map(PathBuf::from),
-            Some("--paper") => s.paper = value(&mut args).unwrap_or(s.paper),
-            Some("--margin") => {
-                s.margin_cm = value(&mut args).and_then(|v| v.parse().ok()).unwrap_or(s.margin_cm)
-            }
-            Some("--font") => s.font = value(&mut args).unwrap_or(s.font),
-            Some("--mono") => s.mono = value(&mut args).unwrap_or(s.mono),
-            Some("--size") => {
-                s.size_pt = value(&mut args).and_then(|v| v.parse().ok()).unwrap_or(s.size_pt)
-            }
-            Some("--no-justify") => s.justify = false,
-            Some("--no-numbers") => s.page_numbers = false,
-            Some("--fonts") => {
-                for f in mdexport::font_families() {
-                    println!("{f}");
-                }
-                return ExitCode::SUCCESS;
-            }
-            Some("--defaults") => {
-                print!("{}", s.lines());
-                return ExitCode::SUCCESS;
-            }
-            Some("-h" | "--help") => {
-                println!("{USAGE}");
-                return ExitCode::SUCCESS;
-            }
-            _ => input = Some(PathBuf::from(a)),
+    let cli = Cli::parse();
+    let s = cli.settings();
+
+    if cli.fonts {
+        for f in mdexport::font_families() {
+            println!("{f}");
         }
+        return ExitCode::SUCCESS;
     }
-    let Some(input) = input else {
-        eprintln!("{USAGE}");
+    if cli.defaults {
+        print!("{}", s.lines());
+        return ExitCode::SUCCESS;
+    }
+
+    let Some(input) = cli.input else {
         return ExitCode::from(2);
     };
+    let (output, base_dir, typst) = (cli.output, cli.base, cli.typst);
+
     let stdin = input.as_os_str() == "-";
     let read = if stdin {
         std::io::read_to_string(std::io::stdin())

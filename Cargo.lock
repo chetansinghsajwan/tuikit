@@ -5832,6 +5832,7 @@ dependencies = [
 name = "tuikit-mdexport"
 version = "0.1.0"
 dependencies = [
+ "clap",
  "fontdb",
  "pulldown-cmark",
  "serde",
@@ -5917,6 +5918,7 @@ dependencies = [
 name = "tuikit-pv-cli"
 version = "0.1.0"
 dependencies = [
+ "clap",
  "ratatui",
  "tuikit-pv",
  "tuikit-ui",
