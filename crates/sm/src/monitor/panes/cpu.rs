@@ -2,6 +2,7 @@
 
 use super::super::glide::shown;
 use super::super::{GAP, Monitor};
+use super::cores::CoreGrid;
 use crate::format;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -18,7 +19,8 @@ const GRAPH_ROWS: u16 = 5;
 impl Monitor {
     /// The CPU pane: a line of facts, the load of the whole machine over time as a graph, then the
     /// cores as horizontal bars in two columns. On its own tab (`is_full`) the graph takes the room
-    /// the cores leave and the cores spread over as many columns as the width holds.
+    /// the cores leave and the cores spread over as many columns as the width holds, each with its
+    /// own history graph when there is room for one (else as bars).
     pub(in crate::monitor) fn draw_cpu(
         &self,
         area: Rect,
@@ -60,16 +62,26 @@ impl Monitor {
         if rest.height == 0 {
             return;
         }
+        let grid =
+            if is_full { CoreGrid::fit(inner.width, rest.height, s.cores.len()) } else { None };
         let columns = if is_full { (inner.width / CORE_COLUMN_WIDTH).clamp(2, 4) } else { 2 };
         let core_rows = (s.cores.len() as u16).div_ceil(columns);
         let most_graph_rows = if is_full { u16::MAX } else { GRAPH_ROWS };
-        let graph_rows = rest.height.saturating_sub(core_rows + 1).clamp(1, most_graph_rows);
+        let graph_rows = match &grid {
+            Some(grid) => rest.height.saturating_sub(grid.height() + 1),
+            None => rest.height.saturating_sub(core_rows + 1).clamp(1, most_graph_rows),
+        };
         let area = Rect { height: graph_rows.min(rest.height), ..rest };
         let area = graph::axis(cx, buf, area, &[(1.0, "100%"), (0.5, "50%"), (0.0, "0")]);
         let history = self.sampler.cpu_history.values();
         graph::history(buf, area, &history, |v| graph::heat(theme, v));
 
         let top = rest.y + graph_rows + 1;
+        if let Some(grid) = grid {
+            let below = Rect { y: top, height: grid.height(), ..rest };
+            self.draw_core_graphs(cx, buf, below, &grid);
+            return;
+        }
         let core_rows = core_rows.min(rest.bottom().saturating_sub(top));
         if core_rows == 0 {
             return;

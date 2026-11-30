@@ -4,6 +4,9 @@
 /// The CPU pane.
 mod cpu;
 
+/// The grid of history graphs, one per core, on the CPU tab.
+mod cores;
+
 /// The details popup of one process.
 mod details;
 

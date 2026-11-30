@@ -52,6 +52,11 @@ impl Ring {
         self.values.iter().map(|v| v / peak).collect()
     }
 
+    /// The newest reading, 0 when there is none yet.
+    pub fn last(&self) -> f32 {
+        self.values.back().copied().unwrap_or(0.0)
+    }
+
     /// The readings as they are.
     pub fn values(&self) -> Vec<f32> {
         self.values.iter().copied().collect()
@@ -156,6 +161,9 @@ pub struct Sampler {
     last_battery: Option<Instant>,
     pub snapshot: Snapshot,
     pub cpu_history: Ring,
+
+    /// The load of each core over time, in the order of `Snapshot::cores`.
+    pub core_history: Vec<Ring>,
     pub memory_history: Ring,
 
     /// The battery's percent over hours: one reading a minute.
@@ -191,6 +199,7 @@ impl Sampler {
             last_battery: None,
             snapshot: Snapshot::default(),
             cpu_history: Ring::default(),
+            core_history: Vec::new(),
             memory_history: Ring::default(),
             battery_history: Ring::default(),
             download_history: Ring::default(),
@@ -320,6 +329,10 @@ impl Sampler {
             self.battery_history.push(b.percent / 100.0);
         }
         self.cpu_history.push(s.cpu / 100.0);
+        self.core_history.resize_with(s.cores.len(), Ring::default);
+        for (ring, load) in self.core_history.iter_mut().zip(&s.cores) {
+            ring.push(load / 100.0);
+        }
         self.memory_history.push(ratio(s.memory_used, s.memory_total));
         self.download_history.push(s.download as f32);
         self.upload_history.push(s.upload as f32);

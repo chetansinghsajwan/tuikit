@@ -45,3 +45,11 @@ fn the_machine_can_be_read() {
     assert!(sampler.snapshot.memory_total > 0);
     assert!(!sampler.snapshot.procs.is_empty());
 }
+
+#[test]
+fn every_core_keeps_its_own_history() {
+    let Ok(mut sampler) = Sampler::new() else { return }; // a sandbox may hide the machine
+    sampler.refresh();
+    assert_eq!(sampler.core_history.len(), sampler.snapshot.cores.len());
+    assert!(sampler.core_history.iter().all(|ring| ring.values().len() == 2));
+}
