@@ -250,9 +250,15 @@ use commands::{DYNAMIC_TABS, LOG_GROUP, LOGS, NAV, RUNNER, TAB_GROUP, TABS};
 /// it), calls `App::init`, runs the app until it quits, and returns what `App::finish` says. A
 /// failure at any step is printed as `tool: message` and exits with 2.
 pub fn main<A: App>(tool: &'static str, args: A::Args) -> std::process::ExitCode {
-    ui::config::init_and_report(tool);
+    let problems = ui::config::init(tool);
+    for problem in &problems {
+        eprintln!("{tool}: {problem}");
+    }
     ui::logging::init(tool);
     log::info!("{tool} starts");
+    for problem in &problems {
+        log::warn!("config: {problem}");
+    }
     let outcome = A::init(args)
         .map_err(|e| e.to_string())
         .and_then(|mut app| run(tool, &mut app).map(|()| app).map_err(|e| e.to_string()))
@@ -398,6 +404,7 @@ impl Dispatcher {
         id: &'static str,
         host: &mut dyn Host,
     ) -> Request {
+        log::debug!("action {id}");
         match id {
             "palette" => Request::Palette,
             "help" => Request::Help,

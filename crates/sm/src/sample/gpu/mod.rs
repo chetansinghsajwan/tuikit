@@ -41,7 +41,10 @@ impl Watch {
     /// Starts reading the card, if the machine has one that can be read.
     pub fn spawn() -> Watch {
         let watch = Watch::default();
-        let Some(source) = find() else { return watch };
+        let Some(source) = find() else {
+            log::debug!("gpu: none found");
+            return watch;
+        };
         let found = watch.found.clone();
         std::thread::spawn(move || {
             loop {
@@ -65,12 +68,15 @@ impl Watch {
 /// The first card that can be read.
 fn find() -> Option<Source> {
     if let Some(dir) = amd_cards(Path::new("/sys/class/drm")).into_iter().next() {
+        log::info!("gpu: amd card at {}", dir.display());
         return Some(Source::Amd(dir));
     }
     // On WSL the tool lives outside the PATH.
     ["nvidia-smi", "/usr/lib/wsl/lib/nvidia-smi"].into_iter().find_map(|tool| {
         let ok = std::process::Command::new(tool).arg("-L").output().ok()?.status.success();
-        ok.then(|| PathBuf::from(tool)).map(Source::Nvidia)
+        ok.then(|| PathBuf::from(tool)).map(Source::Nvidia).inspect(|_| {
+            log::info!("gpu: nvidia through {tool}");
+        })
     })
 }
 

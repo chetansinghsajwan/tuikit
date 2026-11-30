@@ -15,6 +15,7 @@ name = "fe"
 path = "src/main.rs"
 
 [dependencies]
+log.workspace = true
 clap.workspace = true
 ratatui.workspace = true
 tui-input.workspace = true

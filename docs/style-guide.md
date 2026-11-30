@@ -42,6 +42,11 @@ for dependencies, gitleaks for secrets, semgrep for SAST.
   (`app/mod.rs` next to `app/tests.rs`), never beside it as `app.rs`.
 - **Names:** follow the `naming` skill (`~/.agents/skills/naming`): a count ends in `_count`, a size
   in `_size`, actions are verb phrases (`move_to_top`), callbacks start with `on_`.
+- **Logging:** use the `log` macros (the file log of the tool, `ui::logging`), never `eprintln!`
+  while the app draws. `error` for what ends the run, `warn` for what failed and was worked around
+  (a command that exited non-zero, a file that could not be saved), `info` for what the user
+  started (a command run for them, a write to a remote), `debug` for the rest (each action, each
+  read command). Never log in a loop that runs every tick, and never log file contents or secrets.
 
 ## Commits
 

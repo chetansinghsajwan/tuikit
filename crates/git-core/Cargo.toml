@@ -16,6 +16,7 @@ workspace = true
 name = "git_core"
 
 [dependencies]
+log.workspace = true
 gix = { version = "0.90.0", default-features = false, features = [
   "status",
   "blob-diff",

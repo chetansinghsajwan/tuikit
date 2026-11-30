@@ -357,6 +357,7 @@ fn open(path: &Path) -> Result<(), String> {
         open_with(&editor, path)
     } else {
         let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+        log::info!("opens {} with {opener}", path.display());
         Command::new(opener)
             .arg(path)
             .stdin(Stdio::null())
@@ -374,10 +375,17 @@ fn open_with(cmd: &str, path: &Path) -> Result<(), String> {
         return Ok(());
     }
     let script = format!("{cmd} {}", ui::popup::quote(&path.to_string_lossy()));
+    log::info!("opens {} with {cmd}", path.display());
     match Command::new("sh").arg("-c").arg(script).status() {
         Ok(s) if s.success() => Ok(()),
-        Ok(s) => Err(format!("{cmd} exited with {s}")),
-        Err(e) => Err(format!("{cmd}: {e}")),
+        Ok(s) => {
+            log::warn!("{cmd} exited with {s}");
+            Err(format!("{cmd} exited with {s}"))
+        }
+        Err(e) => {
+            log::warn!("{cmd} did not start: {e}");
+            Err(format!("{cmd}: {e}"))
+        }
     }
 }
 
@@ -394,7 +402,14 @@ fn search(kind: &Search, root: &Path) -> Option<PathBuf> {
         // Names in this folder only: its files and its folders, not what is below them.
         cmd.args(["--dirs", "--max-depth", "1", "--flat"]);
     }
-    let out = cmd.current_dir(dir).stdin(Stdio::null()).stderr(Stdio::inherit()).output().ok()?;
+    log::debug!("search in {}", dir.display());
+    let out = cmd
+        .current_dir(dir)
+        .stdin(Stdio::null())
+        .stderr(Stdio::inherit())
+        .output()
+        .inspect_err(|e| log::warn!("pick did not start: {e}"))
+        .ok()?;
     if !out.status.success() {
         return None;
     }
@@ -417,6 +432,7 @@ fn bulk_rename(root: &Path, paths: &[PathBuf]) -> Result<usize, String> {
     let _ = fs::remove_file(&tmp);
     let moves = ops::plan_bulk_rename(root, paths, &edited?)?;
     ops::apply_moves(&moves).map_err(|e| e.to_string())?;
+    log::info!("renamed {} items in bulk", moves.len());
     Ok(moves.len())
 }
 

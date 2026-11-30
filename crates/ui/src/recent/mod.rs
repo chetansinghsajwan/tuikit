@@ -69,7 +69,9 @@ pub fn record_to(path: &Path, tool: &str, id: &str) {
         let _ = fs::create_dir_all(dir);
     }
     let text: String = keep.iter().map(|(t, i)| format!("{t}\t{i}\n")).collect();
-    let _ = fs::write(path, text);
+    if let Err(e) = fs::write(path, text) {
+        log::warn!("recent history not saved to {}: {e}", path.display());
+    }
 }
 
 /// `items` with the recently used ones first (newest first), the rest in their order.

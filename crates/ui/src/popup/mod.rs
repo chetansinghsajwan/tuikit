@@ -108,11 +108,13 @@ pub fn run_command(program: &str, args: &[OsString], percent: u16) -> io::Result
     let cwd = std::env::current_dir()?;
     let rows = ratatui::crossterm::terminal::size().ok().map(|(_, r)| r);
     let zargs = pane_args(program, &script, &cwd, percent, rows);
+    log::debug!("popup runs {program}");
     let status =
         Command::new("zellij").args(&zargs).stdout(std::process::Stdio::null()).status()?;
     if status.success() {
         Ok(())
     } else {
+        log::warn!("popup of {program}: zellij exited with {status}");
         Err(io::Error::other(format!("zellij exited with {status}")))
     }
 }
@@ -160,9 +162,11 @@ fn run_in(dir: &Path, args: Vec<OsString>, percent: u16) -> io::Result<i32> {
         &env,
     );
 
+    log::debug!("popup runs pick");
     let status =
         Command::new("zellij").args(&zargs).stdout(std::process::Stdio::null()).status()?;
     if !status.success() {
+        log::warn!("popup of pick: zellij exited with {status}");
         return Err(io::Error::other(format!("zellij exited with {status}")));
     }
 

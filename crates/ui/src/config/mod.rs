@@ -102,6 +102,7 @@ impl Config {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(format!("{}: {e}", path.display())),
         };
+        log::debug!("config read from {}", path.display());
         toml::from_str::<File>(&text)
             .map(Some)
             .map_err(|e| format!("{}: {}", path.display(), e.message()))

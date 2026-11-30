@@ -23,6 +23,7 @@ default = ["dev-tty"]
 dev-tty = ["dep:crossterm"]
 
 [dependencies]
+log.workspace = true
 crossterm = { version = "0.29", features = ["use-dev-tty"], optional = true }
 grep = "0.4.1"
 ignore.workspace = true

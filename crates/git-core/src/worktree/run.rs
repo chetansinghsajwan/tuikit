@@ -11,6 +11,7 @@ impl Repo {
         if !paths.is_empty() {
             cmd.arg("--").args(paths);
         }
+        log::debug!("git {}", args.join(" "));
         let out =
             cmd.env("GIT_TERMINAL_PROMPT", "0").env("GIT_EDITOR", "true").output().map_err(err)?;
         if out.status.success() {
@@ -22,6 +23,7 @@ impl Repo {
         } else {
             msg
         };
+        log::warn!("git {} failed: {msg}", args.join(" "));
         Err(Error(msg.lines().last().unwrap_or("git failed").to_string()))
     }
 
@@ -39,6 +41,7 @@ impl Repo {
             (!s.is_empty()).then_some(s)
         });
         let ssh = format!("{} -o BatchMode=yes", base.unwrap_or_else(|| "ssh".into()));
+        log::info!("git {}", args.join(" "));
         let out = Command::new("git")
             .current_dir(&self.root)
             .args(["--no-pager"])
@@ -57,6 +60,7 @@ impl Repo {
             ));
         }
         let msg = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        log::warn!("git {} failed: {msg}", args.join(" "));
         Err(Error(msg.lines().last().unwrap_or("git failed").to_string()))
     }
 }

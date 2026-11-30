@@ -91,8 +91,14 @@ impl PreviewCmd {
                 }
                 text
             }
-            Ok(Err(e)) => format!("preview failed: {e}"),
-            Err(_) => "preview timed out".into(),
+            Ok(Err(e)) => {
+                log::warn!("preview command failed: {e}");
+                format!("preview failed: {e}")
+            }
+            Err(_) => {
+                log::warn!("preview command timed out");
+                "preview timed out".into()
+            }
         }
     }
 }

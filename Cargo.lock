@@ -5708,6 +5708,7 @@ name = "tuikit-cb"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "log",
  "ratatui",
  "tuikit-app",
  "tuikit-pick",
@@ -5739,6 +5740,7 @@ name = "tuikit-fe-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "log",
  "ratatui",
  "tui-input",
  "tuikit-app",
@@ -5770,6 +5772,7 @@ name = "tuikit-git-core"
 version = "0.1.0"
 dependencies = [
  "gix",
+ "log",
 ]
 
 [[package]]
@@ -5788,6 +5791,7 @@ name = "tuikit-gu"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "log",
  "ratatui",
  "tui-input",
  "tuikit-app",
@@ -5873,6 +5877,7 @@ dependencies = [
  "crossterm",
  "grep",
  "ignore",
+ "log",
  "nucleo",
  "ratatui",
  "tui-input",
@@ -5929,6 +5934,7 @@ dependencies = [
 name = "tuikit-sm"
 version = "0.1.0"
 dependencies = [
+ "log",
  "ratatui",
  "serde_json",
  "sysinfo",

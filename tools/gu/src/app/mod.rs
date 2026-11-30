@@ -278,6 +278,7 @@ impl App {
             Outcome::Palette => Request::Palette,
             Outcome::Help => Request::Help,
             Outcome::Edit(path) => {
+                log::info!("edits {}", path.display());
                 let ok = app::with_suspended(host, || {
                     let editor = std::env::var("VISUAL")
                         .or_else(|_| std::env::var("EDITOR"))

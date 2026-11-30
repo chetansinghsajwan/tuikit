@@ -66,7 +66,10 @@ impl Backend for Tools {
         if let Some(mut stdin) = child.stdin.take() {
             stdin.write_all(text.as_bytes())?;
         }
-        child.wait()?;
+        let status = child.wait()?;
+        if !status.success() {
+            log::warn!("{} exited with {status}", self.write.0);
+        }
         Ok(())
     }
 }
