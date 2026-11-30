@@ -43,10 +43,13 @@ impl Mode {
 
 /// The frame time while something moves (about 30 frames a second).
 pub const FRAME: Duration = Duration::from_millis(33);
+
 /// How long the cursor row takes to fade in.
 const FADE: Duration = Duration::from_millis(140);
+
 /// How long one spinner frame shows.
 const STEP: Duration = Duration::from_millis(80);
+
 /// The braille frames of the spinner, in the order they show.
 const FRAMES: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
@@ -102,8 +105,10 @@ struct Scroll {
 struct PaneState {
     /// The rows of the last frame.
     rows: Vec<RowRec>,
+
     /// Rows that appeared (a fold opened): when each begins to show.
     born: HashMap<u64, Instant>,
+
     /// Rows whose content changed: when each flash began.
     flash: HashMap<u64, Instant>,
     scroll: Option<Scroll>,
@@ -114,15 +119,19 @@ struct PaneState {
 struct State {
     /// A frame is wanted soon: something is still moving.
     wanted: bool,
+
     /// Rows (by line) that carried the highlight in the last frame, and when each began.
     seen: HashMap<u16, Instant>,
     first: bool,
+
     /// Rows noted while drawing this frame, by list.
     rows: HashMap<(u16, u16), Vec<RowRec>>,
     panes: HashMap<(u16, u16), PaneState>,
+
     /// What lay under each overlay (popup, menu) before it was drawn this frame.
     overlays: Vec<(Rect, Vec<Cell>)>,
     overlay_began: HashMap<Rect, Instant>,
+
     /// Tab strips noted this frame: (strip, active tab, the content below it).
     tabs: Vec<((u16, u16), usize, Rect)>,
     tab_active: HashMap<(u16, u16), usize>,
@@ -135,6 +144,7 @@ struct State {
 /// thread, so the state sits in a `RefCell` and needs no lock.
 pub struct Motion {
     state: RefCell<State>,
+
     /// Whether drawing notes what it drew. A still motion (`Motion::still`) notes nothing, for a host
     /// that never calls `finish`, so nothing piles up between frames.
     noting: bool,
@@ -149,6 +159,7 @@ impl Default for Motion {
 thread_local! {
     /// The process-wide `Motion`, the one `Context::new` hands out.
     static DEFAULT: &'static Motion = Box::leak(Box::default());
+
     /// The still `Motion` that `Context::still` hands out.
     static STILL: &'static Motion = Box::leak(Box::new(Motion::still()));
 }
@@ -178,14 +189,19 @@ pub fn hash_of(v: &impl Hash) -> u64 {
 
 /// How long a row a fold opened takes to fade in.
 const REVEAL: Duration = Duration::from_millis(140);
+
 /// The delay between one revealed row and the next, so a fold opens top to bottom.
 const STAGGER: Duration = Duration::from_millis(22);
+
 /// How long the highlight on a changed row takes to fade out.
 const FLASH: Duration = Duration::from_millis(700);
+
 /// How long a list takes to glide to a new scroll position.
 const GLIDE: Duration = Duration::from_millis(160);
+
 /// How long an overlay (popup, menu) takes to fade in.
 const OVERLAY: Duration = Duration::from_millis(100);
+
 /// How long the content of a newly selected tab takes to fade in.
 const TAB: Duration = Duration::from_millis(160);
 
@@ -235,26 +251,32 @@ fn scrolled(prev: &[RowRec], cur: &[RowRec]) -> Option<i32> {
 fn finish(buf: &mut Buffer, theme: &Theme) {
     default_motion().finish(buf, theme);
 }
+
 #[cfg(test)]
 fn note_row(pane: (u16, u16), y: u16, id: u64, content: u64, bar: Rect) {
     default_motion().note_row(pane, y, id, content, bar);
 }
+
 #[cfg(test)]
 fn overlay(buf: &Buffer, rect: Rect) {
     default_motion().overlay(buf, rect);
 }
+
 #[cfg(test)]
 fn tab(strip: (u16, u16), active: usize, content: Rect) {
     default_motion().tab(strip, active, content);
 }
+
 #[cfg(test)]
 fn poll_timeout(idle: Duration) -> Duration {
     default_motion().poll_timeout(idle)
 }
+
 #[cfg(test)]
 fn take_redraw() -> bool {
     default_motion().take_redraw()
 }
+
 #[cfg(test)]
 fn spinner() -> &'static str {
     default_motion().spinner()

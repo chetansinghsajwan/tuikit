@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 /// How many rows are drawn.
 pub const ROW_CAP: usize = 200;
+
 /// How much of a text file is read.
 const MAX_BYTES: u64 = 1 << 20;
 
@@ -136,12 +137,15 @@ type Parsed = (String, Vec<String>, Vec<Vec<String>>, usize, bool, Option<String
 /// is given.
 fn delimited(path: &Path, delim: Option<u8>) -> Result<Parsed, Error> {
     use std::io::Read;
+
     let mut buf = Vec::new();
     std::fs::File::open(path)?.take(MAX_BYTES).read_to_end(&mut buf)?;
     let truncated = buf.len() as u64 >= MAX_BYTES;
+
     if buf.iter().take(8000).any(|&b| b == 0) {
         return Err(Error::Unsupported("binary".into()));
     }
+
     let text = String::from_utf8_lossy(&buf);
     let d = delim.unwrap_or_else(|| sniff(&text));
     let mut reader = csv::ReaderBuilder::new()
@@ -149,9 +153,11 @@ fn delimited(path: &Path, delim: Option<u8>) -> Result<Parsed, Error> {
         .has_headers(false)
         .flexible(true)
         .from_reader(text.as_bytes());
+
     let mut head: Vec<String> = Vec::new();
     let mut rows: Vec<Vec<String>> = Vec::new();
     let mut total = 0usize;
+
     for (i, rec) in reader.records().enumerate() {
         let Ok(rec) = rec else { continue };
         if i == 0 {
@@ -163,22 +169,26 @@ fn delimited(path: &Path, delim: Option<u8>) -> Result<Parsed, Error> {
             rows.push(rec.iter().map(str::to_string).collect());
         }
     }
+
     let name = match d {
         b'\t' => "tsv",
         b';' => "csv (;)",
         b'|' => "psv",
         _ => "csv",
     };
+
     // The last line of a file cut at the size limit is probably half a row.
     if truncated {
         total = total.saturating_sub(1);
     }
+
     Ok((name.to_string(), head, rows, total, truncated, None))
 }
 
 /// Read the first sheet of a spreadsheet, and note the other sheets.
 fn sheet(path: &Path) -> Result<Parsed, Error> {
     use calamine::{Reader, open_workbook_auto};
+
     let mut book =
         open_workbook_auto(path).map_err(|e| Error::Unsupported(format!("spreadsheet: {e}")))?;
     let names = book.sheet_names();
@@ -189,12 +199,14 @@ fn sheet(path: &Path) -> Result<Parsed, Error> {
     let range = book
         .worksheet_range(&first)
         .map_err(|e| Error::Unsupported(format!("spreadsheet: {e}")))?;
+
     let cell = |c: &calamine::Data| match c {
         calamine::Data::Empty => String::new(),
         other => other.to_string(),
     };
     let mut iter = range.rows();
     let head: Vec<String> = iter.next().map(|r| r.iter().map(cell).collect()).unwrap_or_default();
+
     let mut rows: Vec<Vec<String>> = Vec::new();
     let mut total = 0usize;
     for r in iter {
@@ -203,6 +215,7 @@ fn sheet(path: &Path) -> Result<Parsed, Error> {
             rows.push(r.iter().map(cell).collect());
         }
     }
+
     let extra = (names.len() > 1).then(|| format!("other sheets: {}", names[1..].join(", ")));
     Ok((format!("sheet {first}"), head, rows, total, false, extra))
 }

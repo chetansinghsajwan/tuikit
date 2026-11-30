@@ -13,10 +13,13 @@ use std::time::Duration;
 pub struct State {
     /// Active kanata layer; empty while kanata is unreachable.
     pub layer: String,
+
     /// Held modifiers: `ctrl`, `shift`, `alt`, `meta`.
     pub mods: Vec<String>,
+
     /// Held keys by kanata name, in press order.
     pub keys: Vec<String>,
+
     /// Whether the daemon is connected to kanata.
     pub kanata: bool,
 }
@@ -24,6 +27,7 @@ pub struct State {
 /// What the link tells the app: a new state, or that the daemon is gone.
 pub enum Event {
     State(State),
+
     /// The daemon went away; the link keeps retrying.
     Down,
 }

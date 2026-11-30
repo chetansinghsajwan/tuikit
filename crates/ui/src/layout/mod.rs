@@ -23,6 +23,7 @@ fn split(cx: &Context, area: Rect, dir: Direction, constraints: &[Constraint]) -
 /// The rows a pane of a `focus_stack` keeps while another has the focus: its title and its first
 /// entries.
 const STACK_REST: u16 = 6;
+
 /// The fewest rows the focused pane of a `focus_stack` takes.
 const STACK_FOCUSED: u16 = 7;
 
@@ -90,8 +91,10 @@ pub struct Workbench {
     pub left: Rect,
     pub right: Rect,
     pub bottom: Rect,
+
     /// What is left for the editor (its box, tabs and text).
     pub editor: Rect,
+
     /// The very bottom row, full width: the status lines. Empty (height 0) only
     /// when there is no room for it.
     pub ribbon: Rect,
@@ -109,22 +112,28 @@ pub struct Workbench {
 pub fn workbench(main: Rect, left: u16, right: u16, bottom: u16) -> Workbench {
     /// The least width the editor keeps when docks take space.
     const MIN_EDITOR_WIDTH: u16 = 20;
+
     /// The least height the editor keeps when the bottom dock and the ribbon take space.
     const MIN_EDITOR_HEIGHT: u16 = 4;
+
     let ribbon_h = u16::from(main.height > MIN_EDITOR_HEIGHT);
     let body = Rect { height: main.height - ribbon_h, ..main };
+
     // A side dock takes at most two fifths of the width (a focused files pane widens up to that for a long name).
     let third = body.width * 2 / 5;
     let mut left = left.min(third);
     let mut right = right.min(third);
+
     while body.width.saturating_sub(left + right) < MIN_EDITOR_WIDTH.min(body.width)
         && (left > 0 || right > 0)
     {
         if left >= right { left -= 1 } else { right -= 1 }
     }
+
     let bottom = bottom.min(body.height / 2).min(body.height.saturating_sub(MIN_EDITOR_HEIGHT));
     let mid_x = body.x + left;
     let mid_w = body.width - left - right;
+
     Workbench {
         left: Rect {
             x: body.x,

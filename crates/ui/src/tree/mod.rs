@@ -290,27 +290,37 @@ pub struct FileRow<'a> {
     pub depth: usize,
     pub name: &'a str,
     pub is_dir: bool,
+
     /// A folder is open (its icon).
     pub is_open: bool,
+
     /// A file is executable (its icon).
     pub is_executable: bool,
+
     /// An icon to use instead of the one the name and kind give (a submodule).
     pub icon: Option<Icon>,
+
     /// The git color of the row (or any status color): tints the row and colors the name.
     pub tint: Option<Color>,
 
     // State.
     pub is_selected: bool,
+
     /// The pane has the focus. A selected row of an unfocused pane is the faint "current" row.
     pub is_focused: bool,
+
     /// The indent guide to highlight, by column: the scope the cursor is in. Rows of one scope all pass the same column.
     pub active_guide: Option<usize>,
+
     /// Picked by the user: yellow and underlined.
     pub is_marked: bool,
+
     /// Cut to the clipboard: dimmed.
     pub is_cut: bool,
+
     /// A dot file: the name is muted.
     pub is_hidden: bool,
+
     /// Git ignores it (shown only when the tool asks for ignored files): muted, dimmed and italic, so it reads
     /// fainter than a dot file; a dot file that is also ignored gets both.
     pub is_ignored: bool,
@@ -318,12 +328,15 @@ pub struct FileRow<'a> {
     // Options, all off by default.
     /// The number of entries beneath a folder, after its name.
     pub count: Option<usize>,
+
     /// A muted remark after the name (and the count): `(empty)`.
     pub note: Option<&'a str>,
+
     /// Muted-style text right-aligned at the end of the row, before the signs: sizes and times, or the `+n -n`
     /// line counts of a change. The caller decides whether there is room. Give only a foreground; the row
     /// supplies the background.
     pub trailing: Vec<Span<'static>>,
+
     /// Signs at the right edge, the most serious first (git letters). The last cell of every row is kept for
     /// them, so the trailing text lines up whether a row has a sign or not.
     pub signs: Vec<(char, Color)>,
@@ -408,6 +421,7 @@ pub fn file_columns() -> Vec<Column> {
 fn name_cell(cx: &Context, row: &FileRow) -> Cell {
     let theme = cx.theme;
     let c = &theme.colors;
+
     let mut name_style =
         Style::new().fg(row.tint.unwrap_or(if row.is_dir { c.accent.into() } else { c.fg.into() }));
     if row.is_dir {
@@ -425,6 +439,7 @@ fn name_cell(cx: &Context, row: &FileRow) -> Cell {
     if row.is_cut {
         name_style = name_style.add_modifier(Modifier::DIM);
     }
+
     let base_name = row.name.rsplit('/').next().unwrap_or(row.name);
     let icon = row.icon.unwrap_or_else(|| {
         if row.is_dir {
@@ -433,16 +448,19 @@ fn name_cell(cx: &Context, row: &FileRow) -> Cell {
             theme.icons.file(base_name, row.is_executable)
         }
     });
+
     let mut spans = vec![
         Span::styled(format!("{} ", icon.glyph), icon.style()),
         Span::styled(row.name.to_string(), name_style),
     ];
+
     if let Some(n) = row.count {
         spans.push(count(cx, n));
     }
     if let Some(note) = row.note {
         spans.push(Span::styled(format!("  {note}"), Style::new().fg(c.muted.into())));
     }
+
     Cell::new(spans).shrinking(1)
 }
 
@@ -453,16 +471,19 @@ pub fn file_row_line(cx: &Context, row: &FileRow, width: Option<u16>) -> Line<'s
     let mut name = name_cell(cx, row);
     name.prepend(guides_marked(cx, row.depth, row.active_guide));
     let Some(w) = width else { return Line::from(name.spans) };
+
     let area = Rect::new(0, 0, w, 1);
     let mut buf = Buffer::empty(area);
     let mut built = row.row(cx);
     built.cells[0] = name;
     let columns = file_columns();
+
     Table::new()
         .view(1, &columns, |_| built.clone())
         .focused(row.is_focused)
         .cursor(row.is_selected)
         .render(&Context::still(cx.theme), area, &mut buf);
+
     let mut runs: Vec<(Style, String)> = Vec::new();
     for x in 0..w {
         let cell = &buf[(x, 0)];
@@ -471,6 +492,7 @@ pub fn file_row_line(cx: &Context, row: &FileRow, width: Option<u16>) -> Line<'s
             _ => runs.push((cell.style(), cell.symbol().to_string())),
         }
     }
+
     Line::from(runs.into_iter().map(|(style, text)| Span::styled(text, style)).collect::<Vec<_>>())
 }
 

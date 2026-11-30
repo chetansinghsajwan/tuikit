@@ -15,9 +15,11 @@ pub enum Align {
 pub enum Width {
     /// Always this many cells.
     Fixed(u16),
+
     /// As wide as the widest cell (and title) seen so far, up to `max`. It only grows, so the columns do
     /// not jitter while the list scrolls; `Table::reset_widths` starts over.
     Fit { max: u16 },
+
     /// Shares what the other columns leave, by weight.
     Flex(u16),
 }
@@ -28,6 +30,7 @@ pub enum Overflow {
     /// Columns drop out, the highest `priority` first, until the rest fit (a viewer).
     #[default]
     Drop,
+
     /// Nothing drops; the table scrolls sideways to keep the cursor's column in view (an editor).
     Scroll,
 }
@@ -37,8 +40,10 @@ pub enum Overflow {
 pub(crate) enum Kind {
     /// The next of the row's `cells`.
     Cells,
+
     /// The row's `signs` (git letters), the most serious first.
     Signs,
+
     /// Whether the row is marked.
     Mark,
 }
@@ -51,13 +56,17 @@ pub struct Column {
     pub title: Cow<'static, str>,
     pub width: Width,
     pub align: Align,
+
     /// The fewest cells it is drawn in. For a flexible column it counts the part that shrinks (a name)
     /// only: the widest part beside it that does not shrink (guides, an icon, a count) is added.
     pub min: u16,
+
     /// When the columns do not fit (`Overflow::Drop`), the highest priority drops first; 0 never drops.
     pub priority: u8,
+
     /// The table can sort by it, starting in this direction (`true`: largest first).
     pub sort: Option<bool>,
+
     /// Its text is muted unless a cell says otherwise (sizes, times, counts).
     pub muted: bool,
     pub(crate) kind: Kind,
@@ -143,6 +152,7 @@ pub(crate) struct Placed {
 
 /// The blank cells between two columns: the toolkit's one blank cell.
 pub(crate) const GAP: usize = 1;
+
 /// The cells between two columns with the separator on: ` │ `.
 pub(crate) const SEPARATED_GAP: usize = 3;
 

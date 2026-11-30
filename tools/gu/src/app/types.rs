@@ -4,6 +4,7 @@ use super::*;
 
 /// How many commits the Commits tab loads.
 pub(super) const TAB_LOG_LIMIT: usize = 3000;
+
 /// Most cells (two per lane) the graph column may take.
 pub(super) const GRAPH_MAX: usize = 24;
 
@@ -12,12 +13,16 @@ pub(super) const GRAPH_MAX: usize = 24;
 pub enum Outcome {
     /// Nothing more to do.
     Continue,
+
     /// Leave the screen.
     Quit,
+
     /// Open this file in the editor (the host suspends the screen), then call `edited`.
     Edit(PathBuf),
+
     /// The user asked for the command palette: the runner lists the focused pane's actions.
     Palette,
+
     /// The user asked for the keys help.
     Help,
 }
@@ -43,8 +48,10 @@ pub(super) enum PromptKind {
     Search,
     NewBranch,
     NewStash,
+
     /// Rename this local branch.
     RenameBranch(String),
+
     /// Rename this tag, this remote branch (`origin/topic`), this remote, or every branch or tag under a folder.
     RenameTag(String),
     RenameRemoteBranch(String),
@@ -53,16 +60,22 @@ pub(super) enum PromptKind {
         kind: RefKind,
         prefix: String,
     },
+
     /// A branch at this commit.
     BranchAt(String),
+
     /// A tag at this commit.
     TagAt(String),
+
     /// A new message for the last commit.
     Reword(String),
+
     /// Check out a branch, tag, remote branch or commit by name.
     SwitchTo,
+
     /// Add a submodule: the URL, and optionally the path after a space.
     AddSubmodule,
+
     /// Amend the last commit with what is staged, with this message (the old one is the value).
     Amend(String),
 }
@@ -82,10 +95,13 @@ pub(super) enum Confirm {
         mode: ResetMode,
     },
     ForcePush,
+
     /// Delete a tag.
     DeleteTag(String),
+
     /// Delete a branch on its remote (`origin/topic`).
     DeleteRemote(String),
+
     /// Remove a submodule (by path): its work tree goes too.
     RemoveSubmodule(String),
 }
@@ -106,6 +122,7 @@ pub(super) enum Mode {
     Normal,
     Prompt(PromptKind, Input),
     Confirm(Confirm),
+
     /// The filter popup.
     Popup(ui::multi::Multi),
 }
@@ -124,6 +141,7 @@ pub(super) enum RefRow {
         depth: usize,
         count: usize,
     },
+
     /// `index` into `branches`; `name` is the last path part.
     Item {
         index: usize,
@@ -137,6 +155,7 @@ pub(super) enum RefRow {
 pub(super) struct Columns {
     pub(super) show_hash: bool,
     pub(super) show_author: bool,
+
     /// Authors as full names instead of two initials.
     pub(super) show_author_name: bool,
     pub(super) show_refs: bool,
@@ -238,6 +257,7 @@ impl CommitFiles {
             node.files.push(c.clone());
         }
         let mut rows = Vec::new();
+
         /// Add the folders and files of `node` as rows, joining single-folder chains and skipping
         /// folded ones.
         fn push(
@@ -295,12 +315,16 @@ impl CommitFiles {
 #[derive(Default, Clone)]
 pub(super) struct Filter {
     pub(super) text: String,
+
     /// Commits by any of these authors.
     pub(super) authors: Vec<String>,
+
     /// Only the history of these branches or tags (all of them together).
     pub(super) branches: Vec<String>,
+
     /// Commits whose subject starts with any of these categories (`fix`, `feat`).
     pub(super) categories: Vec<String>,
+
     /// As typed (`7d`) and as seconds since the epoch.
     pub(super) since: Option<(String, i64)>,
 }
@@ -351,6 +375,7 @@ impl Filter {
 /// Seconds since the epoch for `7d`, `2w`, `3m` (30 days), `1y` or `2026-10-01`; `now` is the current time.
 pub(super) fn parse_since(text: &str, now: i64) -> Option<i64> {
     let text = text.trim();
+
     let (digits, unit) =
         text.split_at(text.find(|c: char| !c.is_ascii_digit()).unwrap_or(text.len()));
     if let (Ok(n), Some(secs)) = (
@@ -365,6 +390,7 @@ pub(super) fn parse_since(text: &str, now: i64) -> Option<i64> {
     ) {
         return Some(now - n * secs);
     }
+
     // A date: days since 1970-01-01 by the civil-calendar formula.
     let mut it = text.split('-').map(|p| p.parse::<i64>());
     let (Some(Ok(y)), Some(Ok(m)), Some(Ok(d)), None) =
@@ -375,11 +401,13 @@ pub(super) fn parse_since(text: &str, now: i64) -> Option<i64> {
     if !(1..=12).contains(&m) || !(1..=31).contains(&d) {
         return None;
     }
+
     let y = if m <= 2 { y - 1 } else { y };
     let era = y.div_euclid(400);
     let yoe = y - era * 400;
     let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+
     Some((era * 146_097 + doe - 719_468) * 86_400)
 }
 
@@ -397,6 +425,7 @@ pub(super) use ui::table::Table;
 pub(super) struct Preview {
     pub(super) key: (Focus, String, u16),
     pub(super) lines: Vec<Line<'static>>,
+
     /// Where the files and hunks of the patch start (for the jump keys).
     pub(super) anchors: pv::Anchors,
 }

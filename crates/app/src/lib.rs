@@ -34,10 +34,13 @@ pub type Term = Terminal<CrosstermBackend<File>>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Request {
     None,
+
     /// Leave the loop.
     Quit,
+
     /// Open the keys help.
     Help,
+
     /// Open the command palette.
     Palette,
 }
@@ -239,8 +242,10 @@ pub trait App: Sized {
 
 /// The default keys of the runner's own actions.
 mod binds;
+
 /// The runner's own actions.
 mod commands;
+
 /// The shared actions on the log.
 mod logs;
 use commands::{DYNAMIC_TABS, LOG_GROUP, LOGS, NAV, RUNNER, TAB_GROUP, TABS};
@@ -308,6 +313,7 @@ impl Dispatcher {
         let nav = app.navigable().is_some();
         let tabs = app.tabbed().is_some();
         let preview = app.preview_scroll().is_some();
+
         let mut all = Commands::default();
         if nav {
             all.add(NAV, binds::NAV);
@@ -321,16 +327,19 @@ impl Dispatcher {
         if preview {
             all.add(scroll::ACTIONS, binds::PREVIEW);
         }
+
         let mut groups = app.groups().to_vec();
         if tabs && groups.iter().all(|g| g.prefix != TAB_GROUP.prefix) {
             groups.push(TAB_GROUP);
         }
+
         all.add(RUNNER, binds::RUNNER);
         all.add(LOGS, binds::LOGS);
         if groups.iter().all(|g| g.prefix != LOG_GROUP.prefix) {
             groups.push(LOG_GROUP);
         }
         all.extend(&app.commands());
+
         let mut contexts = app.contexts();
         if contexts.is_empty() {
             contexts.push(Commands::default());
@@ -351,6 +360,7 @@ impl Dispatcher {
                 Keymap::new(leader, &all, &groups)
             })
             .collect();
+
         Dispatcher { keymaps, nav, tabs, preview, notice: None }
     }
 

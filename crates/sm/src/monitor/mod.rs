@@ -21,8 +21,10 @@ use ui::table::Table;
 
 /// The values the bars show, each gliding to the latest reading.
 mod glide;
+
 /// The panes, one file each.
 mod panes;
+
 /// The tabs: the overview and one full-screen tab per pane.
 mod tabs;
 
@@ -35,34 +37,42 @@ enum Mode {
         name: String,
         signal: Signal,
     },
+
     /// The popup with everything about one process.
     Details(u32),
 }
 
 /// The blank cells between the two columns of core meters.
 const GAP: u16 = 2;
+
 /// The cells a sensor's name takes before its bar; a longer name ends in `…`.
 const LABEL_W: usize = 12;
 
 /// The monitor: readings plus what the user chose to see.
 pub struct Monitor {
     sampler: Sampler,
+
     /// How often the machine is read.
     interval: Duration,
     last_refresh: Instant,
     panels: Panels,
+
     /// The screen being shown.
     tab: Tab,
     glide: Glide,
+
     /// When the frame being drawn started, so every bar of a frame is at the same point of its glide.
     frame_time: Instant,
     options: Options,
     mode: Mode,
     message: Option<Notice>,
+
     /// The cursor, the scroll and the sort of the process rows.
     list: Table,
+
     /// The scroll of the interface rows of the network tab.
     interfaces: Table,
+
     /// The process under the cursor, so a refresh that reorders the list keeps the cursor on it.
     selected: Option<u32>,
 }
@@ -71,6 +81,7 @@ pub struct Monitor {
 pub struct Args {
     /// How often the machine is read.
     pub interval: Duration,
+
     /// The panels that start hidden.
     pub hidden: Vec<Panel>,
 }
@@ -263,14 +274,17 @@ impl App for Monitor {
             return;
         }
         self.frame_time = Instant::now();
+
         let strip = Rect { height: 1, ..area };
         let footer = Rect { y: area.bottom() - 1, height: 1, ..area };
         let body = Rect { y: area.y + 1, height: area.height - 2, ..area };
+
         self.draw_tabs(strip, buf, cx);
         self.draw_tab(body, buf, cx);
         if self.glide.is_moving(self.frame_time) {
             cx.motion.request_frame();
         }
+
         self.draw_footer(footer, buf, cx);
         if let Mode::Details(pid) = self.mode {
             self.draw_details(pid, area, buf, cx);

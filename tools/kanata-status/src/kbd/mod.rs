@@ -56,14 +56,19 @@ fn parse(text: &str) -> Vec<Node> {
 pub enum KeyAction {
     /// Falls through to the layer below (or the key itself when nothing is below).
     Transparent,
+
     /// Does nothing.
     Blocked,
+
     /// Emits keys: `outputs` are kanata key names, modifiers first.
     Keys { label: String, outputs: Vec<String> },
+
     /// Switches to a layer for good.
     Switch(String),
+
     /// Switches to a layer while held.
     Hold(String),
+
     /// Anything else (macros, tap-hold, ...), named by its head.
     Other(String),
 }
@@ -93,6 +98,7 @@ impl Config {
         collect_aliases(&nodes, &mut aliases);
         let mut templates: HashMap<String, Vec<Node>> = HashMap::new();
         collect_templates(&nodes, &mut templates);
+
         for node in &nodes {
             let Node::List(items) = node else { continue };
             match items.first().and_then(Node::atom) {
@@ -103,12 +109,14 @@ impl Config {
                 _ => {}
             }
         }
+
         if cfg.rows.is_empty() {
             return Err("no defsrc found".into());
         }
         if cfg.layers.is_empty() {
             return Err("no deflayermap found".into());
         }
+
         Ok(cfg)
     }
 

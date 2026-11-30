@@ -12,6 +12,7 @@ pub struct Settings {
     /// `a4` or `letter`.
     pub paper: String,
     pub margin_cm: f32,
+
     /// The font of the text and of code (family names; the embedded ones are the fallback).
     pub font: String,
     pub mono: String,

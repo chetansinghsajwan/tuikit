@@ -3,6 +3,7 @@
 pub struct Anchors {
     pub files: Vec<usize>,
     pub hunks: Vec<usize>,
+
     /// The path of each file in `files`.
     pub paths: Vec<String>,
 }

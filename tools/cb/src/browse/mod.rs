@@ -40,6 +40,7 @@ fn preview(text: &str, width: u16, theme: &ui::Theme) -> Vec<Line<'static>> {
 pub struct Args {
     /// The text typed in the query when the list opens.
     pub query: String,
+
     /// Where the chosen entry goes back to.
     pub backend: Arc<dyn Backend>,
 }

@@ -2,6 +2,7 @@
 
 /// The default keys of the actions.
 mod binds;
+
 /// The actions.
 mod commands;
 

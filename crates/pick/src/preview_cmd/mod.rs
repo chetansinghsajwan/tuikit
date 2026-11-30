@@ -9,6 +9,7 @@ use std::time::Duration;
 
 /// A slow command must not freeze the picker.
 const TIMEOUT: Duration = Duration::from_millis(1500);
+
 /// Output kept, in bytes.
 const MAX_OUTPUT: usize = 256 * 1024;
 

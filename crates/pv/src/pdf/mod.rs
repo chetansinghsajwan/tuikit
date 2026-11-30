@@ -49,6 +49,7 @@ pub fn render(path: &Path, cx: &ui::Context, opts: &Options) -> Result<Vec<Line<
     let pages = doc.get_pages();
     let c = &theme.colors;
     let (muted, fg) = (Style::new().fg(c.muted.into()), Style::new().fg(c.fg.into()));
+
     let mut out = Vec::new();
     if let Some(t) = info(&doc, b"Title") {
         out.push(Line::from(Span::styled(
@@ -56,6 +57,7 @@ pub fn render(path: &Path, cx: &ui::Context, opts: &Options) -> Result<Vec<Line<
             Style::new().fg(c.accent.into()).add_modifier(Modifier::BOLD),
         )));
     }
+
     let author = info(&doc, b"Author").map(|a| format!("{a} · ")).unwrap_or_default();
     out.push(Line::from(Span::styled(
         format!(
@@ -66,9 +68,11 @@ pub fn render(path: &Path, cx: &ui::Context, opts: &Options) -> Result<Vec<Line<
         ),
         muted,
     )));
+
     let width = usize::from(opts.width.unwrap_or(80)).saturating_sub(2).max(20);
     let limit = opts.height.map(usize::from).unwrap_or(usize::MAX);
     let mut text_pages = 0;
+
     for (&n, _) in pages.iter().take(PAGES as usize) {
         if out.len() >= limit {
             break;
@@ -90,6 +94,7 @@ pub fn render(path: &Path, cx: &ui::Context, opts: &Options) -> Result<Vec<Line<
             crate::markdown::wrap_words(&theme.icons, &words, width).into_iter().map(Line::from),
         );
     }
+
     if text_pages == 0 {
         out.push(Line::default());
         out.push(Line::from(Span::styled(
@@ -103,6 +108,7 @@ pub fn render(path: &Path, cx: &ui::Context, opts: &Options) -> Result<Vec<Line<
             muted.add_modifier(Modifier::ITALIC),
         )));
     }
+
     out.truncate(limit.max(1));
     Ok(out)
 }

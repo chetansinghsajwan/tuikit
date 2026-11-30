@@ -3,8 +3,10 @@
 
 /// The app state and drawing: what the screen shows for the daemon state and key presses.
 mod app;
+
 /// Reads the keyboard layout and layers out of a kanata config.
 pub mod kbd;
+
 /// Follows `kb daemon` over TCP and turns its lines into events.
 pub mod link;
 

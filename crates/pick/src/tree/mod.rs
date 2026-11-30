@@ -18,8 +18,10 @@ pub struct Entry {
 pub enum Row {
     /// A folder header at `depth`; `label` may span several folders (`a/b`).
     Dir { depth: u16, label: String },
+
     /// A header for something that is not a candidate itself (a symbol's container, a file); `kind` is `None` for a file.
     Head { depth: u16, label: String, kind: Option<ui::symbol::Kind> },
+
     /// A candidate (its matched-list index) at `depth`.
     Item { idx: u32, depth: u16 },
 }
@@ -28,8 +30,10 @@ pub enum Row {
 #[derive(Debug, Default)]
 pub struct Tree {
     pub rows: Vec<Row>,
+
     /// Matched-list indices in the order they are drawn.
     pub order: Vec<u32>,
+
     /// `row_of[idx]`: the row an item is drawn on.
     pub row_of: HashMap<u32, usize>,
 }
@@ -39,6 +43,7 @@ pub struct Tree {
 struct Node {
     dirs: BTreeMap<(String, String), Node>,
     items: Vec<(String, u32)>,
+
     /// The best (lowest) match index anywhere below this folder.
     best: u32,
 }
@@ -155,6 +160,7 @@ pub fn build_hier(entries: Vec<HierEntry>, ranked: bool) -> Tree {
     }
     let mut tree = Tree::default();
     let key = |nodes: &[HNode], i: usize| if ranked { nodes[i].best } else { nodes[i].order };
+
     /// Add the nodes `at` and everything below them to `tree`, siblings in `key` order.
     fn emit(
         nodes: &[HNode],
@@ -181,6 +187,7 @@ pub fn build_hier(entries: Vec<HierEntry>, ranked: bool) -> Tree {
     emit(&nodes, &roots, 0, &mut tree, &key);
     tree
 }
+
 /// The indent depth of a row.
 pub fn row_depth(row: &Row) -> u16 {
     match row {

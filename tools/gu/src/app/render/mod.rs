@@ -4,8 +4,10 @@ use super::*;
 
 /// Drawing the list panes.
 mod list;
+
 /// Drawing the preview pane.
 mod preview;
+
 /// Drawing the status line.
 mod status;
 
@@ -54,15 +56,19 @@ impl App {
     pub(super) fn render_commit_files(&mut self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
         let theme = cx.theme;
         let Some(cf) = self.commit_files.as_mut() else { return };
+
         let title = format!("{}  {}", cf.short, cf.subject);
         let pane = Pane::new().title(&title).icon(theme.icons.commit).focused(true);
         let inner = pane.draw(cx, area, buf);
+
         if inner.height == 0 || inner.width < 6 {
             return;
         }
+
         let counts = ui::tree::CountWidths::of(
             cf.changes.iter().map(|f| (!f.binary).then_some((f.added, f.removed))),
         );
+
         let rows = &cf.rows;
         let row = |i: usize| {
             let file_row = match &rows[i] {
@@ -93,8 +99,10 @@ impl App {
                     }
                 }
             };
+
             file_row.row(cx)
         };
+
         let columns = ui::tree::file_columns();
         cf.list
             .view(rows.len(), &columns, row)
@@ -125,6 +133,7 @@ impl App {
         let [left, right] = ui::layout::main_preview(cx, body);
         let focused = REFS_PANES.iter().position(|&f| f == self.focus).unwrap_or(0);
         let panes = ui::layout::focus_stack(cx, left, REFS_PANES.len(), focused);
+
         for (pane, f) in panes.iter().zip(REFS_PANES) {
             self.render_list(f, *pane, buf, cx);
         }

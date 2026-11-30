@@ -19,17 +19,23 @@ use ui::{Component, Pane, layout};
 #[derive(Debug, PartialEq, Eq)]
 pub enum Outcome {
     None,
+
     /// The user chose a file to open (absolute path).
     Open(PathBuf),
+
     /// Leave the panel (Esc, `q`).
     Close,
+
     /// The user asked for the command palette: the host lists `actions()` with
     /// `ui::keys::choose` and runs the pick with `run`.
     Palette,
+
     /// The user asked for the keys help: the host shows `ui::keys::Help`.
     Help,
+
     /// An action the panel does not own (the host registered it with `Panel::with_commands`).
     Command(&'static str),
+
     /// The repository changed (stage, unstage, discard, commit): hosts may want
     /// to refresh their own views.
     Changed,
@@ -41,6 +47,7 @@ struct Change {
     rel_path: PathBuf,
     staged: Option<Kind>,
     unstaged: Option<Kind>,
+
     /// A submodule: a folder that is a repository of its own (its change is a moved commit or inner
     /// edits).
     submodule: bool,
@@ -91,8 +98,10 @@ impl Node {
 /// What the keys do now: move around, type a commit message, or answer a discard question.
 enum Mode {
     Normal,
+
     /// Commit message prompt.
     Commit(Input),
+
     /// Discard confirmation for this file.
     Discard(PathBuf, bool),
 }
@@ -101,6 +110,7 @@ enum Mode {
 struct Preview {
     key: (PathBuf, bool, u16, u16, u64),
     lines: Vec<Line<'static>>,
+
     /// Where the hunks start (for the jump keys).
     hunks: Vec<usize>,
 }
@@ -111,21 +121,26 @@ pub struct Panel {
     repo: Repo,
     root: PathBuf,
     rows: Vec<Row>,
+
     /// The cursor and the scroll over `rows`.
     list: ui::table::Table,
     branch: String,
     mode: Mode,
     message: Option<ui::footer::Notice>,
     preview: Option<Preview>,
+
     /// Bumped when the repository changes, so cached diffs are dropped.
     version: u64,
     scroll: ui::scroll::PreviewScroll,
+
     /// The changed files as a tree of directories (the default) or one flat list; the folded
     /// folders.
     tree: bool,
     folded: std::collections::HashSet<PathBuf>,
+
     /// Every changed file, also the ones folded away.
     all: Vec<Change>,
+
     /// Title of the list pane instead of `git: <branch>`.
     title: Option<String>,
     keymap: ui::keys::Keymap,
@@ -194,6 +209,7 @@ impl Panel {
     pub fn refresh(&mut self) {
         let keep = self.row_key(self.list.cursor());
         self.branch = self.repo.branch().unwrap_or_else(|| "(detached)".into());
+
         // Deep: files changed inside a submodule are rows too; the repo routes their actions.
         let status = self.repo.status_deep().unwrap_or_default();
         self.all = status
@@ -213,6 +229,7 @@ impl Panel {
             })
             .collect();
         self.all.sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
+
         self.rows.clear();
         if self.tree {
             let mut root = Node::default();
@@ -226,6 +243,7 @@ impl Panel {
                 {
                     continue;
                 }
+
                 let mut node = &mut root;
                 if let Some(dir) = change.rel_path.parent() {
                     for part in dir.components() {
@@ -243,6 +261,7 @@ impl Panel {
                 self.rows.push(Row::File { change, depth: 0 });
             }
         }
+
         // Stay on the same row.
         let at = keep
             .and_then(|(p, folder)| {
@@ -250,6 +269,7 @@ impl Panel {
                     .find(|&n| self.row_key(n).is_some_and(|(q, f)| q == p && f == folder))
             })
             .unwrap_or(self.list.cursor());
+
         self.list.set_len(self.rows.len());
         self.list.set_cursor(at);
         self.version += 1;

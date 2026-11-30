@@ -14,11 +14,13 @@ use ui::{Pane, mix};
 
 /// Cap on the history log, so a long session does not grow memory without bound.
 const HISTORY_LIMIT: usize = 500;
+
 /// The widest row of the keyboard, in quarter keys (a 1u key is 4).
 const ROW_QUARTERS: usize = 60;
 
 /// The default keys of the screen's actions.
 mod binds;
+
 /// The screen's actions.
 mod commands;
 
@@ -39,11 +41,14 @@ pub struct App {
     addr: String,
     state: State,
     connected: bool,
+
     /// The last layer that is not held on top of another.
     base: String,
+
     /// A layer picked by hand to look at; `None` follows the live one.
     browsing: Option<usize>,
     history: Vec<Item>,
+
     /// The daemon's events, read on each tick.
     events: Option<Receiver<Event>>,
 }
@@ -52,6 +57,7 @@ pub struct App {
 pub struct Options {
     /// The kanata config the keyboard is drawn from.
     pub cfg: PathBuf,
+
     /// The address of the `kb daemon` whose state is followed.
     pub addr: String,
 }
@@ -147,6 +153,7 @@ impl App {
     pub fn render(&self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         let l = &cx.theme.layout;
         let keyboard_h = self.keys_height() + 2 + 2 + 2 * l.padding_y;
+
         let rows = ui::layout::rows(
             cx,
             area,
@@ -158,9 +165,11 @@ impl App {
             ],
         );
         let rows: Vec<Rect> = rows.iter().map(|r| r.intersection(area)).collect();
+
         self.render_layer(rows[0], buf, cx);
         self.render_keyboard(rows[1], buf, cx);
         self.render_history(rows[2], buf, cx);
+
         if rows[3].is_empty() {
             return;
         }

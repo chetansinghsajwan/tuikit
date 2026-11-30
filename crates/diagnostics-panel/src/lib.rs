@@ -28,11 +28,13 @@ pub enum Severity {
 pub struct Item {
     /// Absolute path of the file.
     pub path: PathBuf,
+
     /// 1-based line and column.
     pub line: u32,
     pub col: u32,
     pub severity: Severity,
     pub message: String,
+
     /// Who reported it (`rust-analyzer`, `clippy`, ...).
     pub source: Option<String>,
 }
@@ -41,14 +43,17 @@ pub struct Item {
 #[derive(Debug, PartialEq, Eq)]
 pub enum Action {
     None,
+
     /// Go to this place.
     Open {
         path: PathBuf,
         line: u32,
         col: u32,
     },
+
     /// Give the keyboard back (Esc, `q`).
     Close,
+
     /// The palette or the help were asked for (hosts that draw them handle these).
     Palette,
     Help,
@@ -58,6 +63,7 @@ pub enum Action {
 /// Which severities the list shows. `view.severity` cycles through them.
 enum Filter {
     All,
+
     /// Errors and warnings.
     Problems,
     Errors,
@@ -96,6 +102,7 @@ impl Filter {
 enum Row {
     /// A file: the number of problems shown under it.
     File(PathBuf, usize),
+
     /// Index into `items`.
     Item(usize),
 }
@@ -105,6 +112,7 @@ pub struct Panel {
     root: PathBuf,
     items: Vec<Item>,
     rows: Vec<Row>,
+
     /// The cursor and the scroll over `rows`; the cursor lands only on problems, not on file rows.
     list: ui::table::Table,
     filter: Filter,
@@ -246,6 +254,7 @@ impl Panel {
     pub fn render(&mut self, area: Rect, buf: &mut Buffer, cx: &ui::Context, focused: bool) {
         let theme = cx.theme;
         let c = &theme.colors;
+
         let (e, w, _) = self.counts();
         let plural = |n: usize, s: &str| format!("{n} {s}{}", if n == 1 { "" } else { "s" });
         let title = if self.items.is_empty() {
@@ -258,14 +267,17 @@ impl Panel {
                 self.filter.label()
             )
         };
+
         let pane = Pane::new().title(&title).icon(theme.icons.diagnostics).focused(focused);
         let inner = pane.draw(cx, area, buf);
         if inner.height == 0 || inner.width < 6 {
             return;
         }
+
         let empty =
             if self.items.is_empty() { "no problems" } else { "nothing at this filter (f)" };
         let (rows, items, root) = (&self.rows, &self.items, &self.root);
+
         let row = |i: usize| match &rows[i] {
             Row::File(path, n) => ui::table::Row::new(vec![
                 ui::table::Cell::new(vec![
@@ -303,6 +315,7 @@ impl Panel {
                 }
             }
         };
+
         let columns = [ui::table::Column::list(), ui::table::Column::trailing()];
         self.list
             .view(rows.len(), &columns, row)

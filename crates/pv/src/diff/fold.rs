@@ -4,6 +4,7 @@ use git_core::FilePatch;
 thread_local! {
     /// Files the reader folded or unfolded by hand (a file that folds by itself, a lockfile say, is in here when opened).
     static TOGGLED: std::cell::RefCell<std::collections::HashSet<String>> = std::cell::RefCell::new(Default::default());
+
     /// Whether whitespace-only changes are drawn as unchanged lines (see `set_ignore_whitespace`).
     static IGNORE_WHITESPACE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }

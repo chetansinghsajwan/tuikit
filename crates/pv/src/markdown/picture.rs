@@ -6,6 +6,7 @@ use ratatui::text::Span;
 
 /// The tallest an inline image gets, in rows.
 const IMAGE_ROWS: u16 = 16;
+
 /// The widest an inline image gets, in columns.
 const IMAGE_COLS: u16 = 64;
 

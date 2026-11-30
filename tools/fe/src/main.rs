@@ -3,8 +3,10 @@
 
 /// The explorer itself: terminal setup, tabs, preview and the actions around the shared panel.
 mod app;
+
 /// The default keys of the explorer's own actions.
 mod binds;
+
 /// The standalone explorer's own actions.
 mod commands;
 
@@ -19,20 +21,26 @@ use std::process::ExitCode;
 struct Cli {
     #[command(subcommand)]
     command: Option<Command>,
+
     /// Folder to start in (default: current directory).
     dir: Option<PathBuf>,
+
     /// Write the chosen file's path to this file and exit when one is opened.
     #[arg(long, value_name = "FILE")]
     chooser_file: Option<PathBuf>,
+
     /// On exit, write the folder the explorer was in to this file (for a shell `cd`).
     #[arg(long, value_name = "FILE")]
     cwd_file: Option<PathBuf>,
+
     /// Start without the hidden (dot) files; they are shown by default. `.` toggles them.
     #[arg(long)]
     no_hidden: bool,
+
     /// No preview pane.
     #[arg(long)]
     no_preview: bool,
+
     /// Disable git status colors and signs.
     #[arg(long)]
     no_git: bool,
@@ -45,6 +53,7 @@ enum Command {
     List {
         /// Folder to list (default: current directory).
         dir: Option<PathBuf>,
+
         /// Disable git status colors and signs.
         #[arg(long)]
         no_git: bool,

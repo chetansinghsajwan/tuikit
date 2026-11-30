@@ -18,8 +18,10 @@ use ratatui::widgets::{Clear, Paragraph, Widget};
 pub enum Kind {
     /// Any number of the items.
     Many,
+
     /// At most one of the items.
     One,
+
     /// A line of text.
     Text,
 }
@@ -30,6 +32,7 @@ pub struct Section {
     pub title: String,
     pub kind: Kind,
     pub items: Vec<String>,
+
     /// What is chosen (for `Text`: the text, if any).
     pub chosen: Vec<String>,
 }
@@ -56,6 +59,7 @@ pub struct Multi {
     pub sections: Vec<Section>,
     current: usize,
     cursor: usize,
+
     /// Narrows the items of the current section.
     query: String,
 }
@@ -168,6 +172,7 @@ impl Multi {
         if area.width < 30 || area.height < 10 {
             return;
         }
+
         crate::dim::dim(buf, area, cx);
         let c = &theme.colors;
         let (width, height) = (area.width.min(68), area.height.saturating_sub(2).min(24));
@@ -177,6 +182,7 @@ impl Multi {
             width,
             height,
         };
+
         Clear.render(rect, buf);
         let inner = crate::Pane::new().title(&self.title).focused(true).draw(cx, rect, buf);
         let (fg, muted, accent) = (
@@ -185,6 +191,7 @@ impl Multi {
             Style::new().fg(c.accent.into()),
         );
         let row = |n: u16| Rect { y: inner.y + n, height: 1, ..inner };
+
         // The sections as tabs, with how many things each has chosen.
         let mut tabs = Vec::new();
         for (i, s) in self.sections.iter().enumerate() {
@@ -204,6 +211,7 @@ impl Multi {
             tabs.push(Span::styled("  ", muted));
         }
         Paragraph::new(Line::from(tabs)).render(row(0), buf);
+
         // The current section: the text, or the items with check marks.
         let s = &self.sections[self.current];
         let list_h = usize::from(inner.height).saturating_sub(5);
@@ -222,11 +230,13 @@ impl Multi {
                 Span::styled(self.query.clone(), fg)
             };
             Paragraph::new(Line::from(vec![Span::styled("> ", accent), query])).render(row(2), buf);
+
             let items = self.visible();
             let first = self
                 .cursor
                 .saturating_sub(list_h.saturating_sub(1))
                 .min(items.len().saturating_sub(list_h));
+
             for (n, item) in items.iter().skip(first).take(list_h).enumerate() {
                 let on = s.chosen.iter().any(|c| c == item);
                 let at = first + n == self.cursor;
@@ -246,11 +256,13 @@ impl Multi {
                 }
                 Paragraph::new(line).render(r, buf);
             }
+
             if items.is_empty() {
                 Paragraph::new(Line::from(Span::styled("nothing matches", muted)))
                     .render(row(3), buf);
             }
         }
+
         // What is chosen so far, everywhere, and the keys.
         let all: Vec<String> = self
             .sections
@@ -260,6 +272,7 @@ impl Multi {
             .collect();
         let summary =
             if all.is_empty() { "nothing chosen".to_string() } else { all.join("  ·  ") };
+
         Paragraph::new(Line::from(vec![
             Span::styled("chosen  ", muted),
             Span::styled(summary, Style::new().fg(c.warning.into())),

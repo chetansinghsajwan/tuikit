@@ -37,59 +37,76 @@ struct Cli {
     /// With `--files`, include folders too (marked with a trailing `/`).
     #[arg(long)]
     dirs: bool,
+
     /// With `--files`, go at most this many folder levels down (1: only DIR itself).
     #[arg(long, value_name = "N", requires = "files")]
     max_depth: Option<usize>,
+
     /// With `--files`, list only folders (marked with a trailing `/`).
     #[arg(long, requires = "files", conflicts_with = "dirs")]
     only_dirs: bool,
+
     /// Title of the list pane.
     #[arg(long)]
     title: Option<String>,
+
     /// Preview each highlighted line with this shell command; `{}` is the line,
     /// `{N}` its N-th field, `{N..}` from the N-th field on.
     #[arg(long, value_name = "CMD")]
     preview_cmd: Option<String>,
+
     /// Field separator for `{N}` in `--preview-cmd` (default: whitespace).
     #[arg(long, value_name = "SEP")]
     delimiter: Option<String>,
+
     /// Show only the N-th field of each stdin line (split on `--delimiter`, default
     /// whitespace); accepting still prints the whole line.
     #[arg(long, value_name = "N")]
     with_nth: Option<usize>,
+
     /// No rule between the query line and the results.
     #[arg(long)]
     no_separator: bool,
+
     /// Treat the first N stdin lines as a fixed header above the list.
     #[arg(long, value_name = "N", default_value_t = 0)]
     header_lines: usize,
+
     /// Keys that accept and print their name on the first output line (before the
     /// selection), e.g. `--expect ctrl-e,ctrl-x`; an empty first line means Enter.
     #[arg(long, value_name = "KEYS", value_delimiter = ',')]
     expect: Vec<String>,
+
     /// List files and grep results in one flat list instead of a directory hierarchy
     /// (the default for `--files`, `--paths` and `--grep`).
     #[arg(long)]
     flat: bool,
+
     /// Stay in this terminal instead of opening a floating pane. Inside zellij,
     /// `pick` opens a popup (a floating pane, sized by the `popup_percent` design
     /// token) by default; `PICK_NO_POPUP=1` also turns it off.
     #[arg(long)]
     no_popup: bool,
+
     /// Initial query.
     #[arg(long, short, default_value = "")]
     query: String,
+
     #[arg(long)]
     no_preview: bool,
+
     /// Disable git status colors and signs.
     #[arg(long)]
     no_git: bool,
+
     /// Highlight the candidates as code in this language (`bash`, `sql`, ...).
     #[arg(long, value_name = "LANG")]
     syntax: Option<String>,
+
     /// Number the rows.
     #[arg(long)]
     numbers: bool,
+
     /// Each stdin line is `EPOCH<TAB>text` (`-` for an unknown time): the text is the candidate and its age is shown beside it.
     #[arg(long)]
     timestamps: bool,
@@ -137,12 +154,14 @@ impl PickTool for Pick {
     /// Builds the picker from the options and feeds it candidates.
     fn init(cli: Cli, notify: Arc<dyn Fn() + Send + Sync>) -> io::Result<(Picker, Pick)> {
         let mode = if cli.grep.is_some() { Mode::Grep } else { Mode::Fuzzy };
+
         let (root, paths) = match (&cli.files, &cli.grep, &cli.paths) {
             (Some(d), _, _) | (None, Some(d), _) | (None, None, Some(d)) => {
                 (d.canonicalize()?, true)
             }
             (None, None, None) => (std::env::current_dir()?, false),
         };
+
         let mut picker = Picker::new(
             PickerOptions {
                 mode,
@@ -154,6 +173,7 @@ impl PickTool for Pick {
             },
             notify,
         );
+
         // Path lists read better as a hierarchy; folder listings and plain text stay flat.
         picker.set_tree(
             !cli.flat
@@ -167,6 +187,7 @@ impl PickTool for Pick {
         picker.set_separator(!cli.no_separator);
         picker.set_row_style(pick::RowStyle { syntax: cli.syntax.clone(), numbers: cli.numbers });
         picker.set_timestamps(cli.timestamps);
+
         if let Some(title) = &cli.title {
             picker.set_title(title.clone());
         }
@@ -174,6 +195,7 @@ impl PickTool for Pick {
         if let Some(cmd) = &cli.preview_cmd {
             picker.set_preview_command(cmd.clone(), cli.delimiter.clone());
         }
+
         match (&cli.files, cli.git, mode) {
             (Some(_), _, _) if cli.only_dirs => source::spawn_dirs(picker.injector(), root),
             (Some(_), _, _) => {
@@ -193,6 +215,7 @@ impl PickTool for Pick {
                     header.push(line.trim_end_matches(['\n', '\r']).to_string());
                 }
                 picker.set_header(header);
+
                 let fmt = source::LineFormat {
                     with_nth: cli.with_nth,
                     delimiter: cli.delimiter.clone(),
@@ -201,6 +224,7 @@ impl PickTool for Pick {
                 source::spawn_lines_with(picker.injector(), reader, fmt);
             }
         }
+
         Ok((picker, Pick { expecting: !cli.expect.is_empty() }))
     }
 

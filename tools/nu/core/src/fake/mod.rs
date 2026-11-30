@@ -13,6 +13,7 @@ pub struct Fake {
 struct State {
     enabled: bool,
     networks: Vec<Network>,
+
     /// Calls made, in order (`connect home`, `scan`, ...), for tests to look at.
     log: Vec<String>,
 }

@@ -5,6 +5,7 @@
 pub mod bluetooth;
 pub mod bluez;
 pub mod fake;
+
 #[cfg(all(target_os = "macos", feature = "macos"))]
 pub mod macos;
 pub mod nm;
@@ -45,8 +46,10 @@ pub type Result<T> = std::result::Result<T, Error>;
 pub enum Security {
     Open,
     Wep,
+
     /// A shared password (WPA/WPA2/WPA3 personal).
     Psk,
+
     /// 802.1X (a username and a certificate or a password): not set up by `nu`.
     Enterprise,
 }
@@ -72,11 +75,14 @@ impl Security {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Network {
     pub ssid: String,
+
     /// 0 to 100.
     pub strength: u8,
     pub security: Security,
+
     /// Connected right now.
     pub active: bool,
+
     /// A saved connection exists for it.
     pub known: bool,
     pub frequency_mhz: u32,
@@ -89,6 +95,7 @@ pub struct Status {
     /// The Wi-Fi interface (`wlan0`); `None` when the machine has none.
     pub device: Option<String>,
     pub enabled: bool,
+
     /// The SSID connected to, if any.
     pub active: Option<String>,
 }
@@ -98,17 +105,23 @@ pub struct Status {
 pub trait Backend: Send + Sync {
     /// The radio's state: interface, on or off, and the connected network.
     fn status(&self) -> Result<Status>;
+
     /// The networks in range, strongest first, the connected one on top.
     fn networks(&self) -> Result<Vec<Network>>;
+
     /// Ask the radio for a fresh scan; the result shows up in `networks` a few seconds later.
     fn scan(&self) -> Result<()>;
+
     /// Turn the Wi-Fi radio on or off.
     fn set_enabled(&self, on: bool) -> Result<()>;
+
     /// Connect to `ssid`: with a saved connection if there is one, else with `password`
     /// (needed for protected networks) which is then saved.
     fn connect(&self, ssid: &str, password: Option<&str>) -> Result<()>;
+
     /// Drop the current connection.
     fn disconnect(&self) -> Result<()>;
+
     /// Delete the saved connection(s) of `ssid`.
     fn forget(&self, ssid: &str) -> Result<()>;
 }

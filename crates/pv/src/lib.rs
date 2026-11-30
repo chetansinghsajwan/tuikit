@@ -53,10 +53,13 @@ pub const SCROLLABLE_LINES: u16 = 2000;
 pub struct Options {
     /// Preview width in cells (right-aligns directory metadata, pads row tints). `None` = unknown.
     pub width: Option<u16>,
+
     /// Visible rows. Rendering stops after this many lines. `None` = no limit.
     pub height: Option<u16>,
+
     /// Git status colors and signs.
     pub git: bool,
+
     /// 1-based line to bring into view and highlight (text files). The window
     /// is centered on it when it does not fit in `height`.
     pub focus: Option<u32>,
@@ -72,8 +75,10 @@ impl Default for Options {
 #[derive(Debug)]
 pub enum Error {
     Io(io::Error),
+
     /// Not a regular file or directory.
     NotFound,
+
     /// Binary or otherwise unrenderable content.
     Unsupported(String),
 }

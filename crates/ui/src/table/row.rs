@@ -17,6 +17,7 @@ use unicode_width::UnicodeWidthStr;
 pub struct Cell {
     pub spans: Vec<Span<'static>>,
     pub shrink: Option<usize>,
+
     /// The side of the cell the text sits on, instead of its column's (a number in a text column).
     pub align: Option<Align>,
 }
@@ -116,10 +117,13 @@ pub struct Row {
     pub id: u64,
     pub content: u64,
     pub cells: Vec<Cell>,
+
     /// A status color (git): the row's bar takes a faint tint of it.
     pub tint: Option<Color>,
+
     /// Signs for `Column::signs`, the most serious first (git letters).
     pub signs: Vec<(char, Color)>,
+
     /// Picked by the user, drawn in `Column::mark`.
     pub is_marked: bool,
 }
@@ -224,6 +228,7 @@ impl Rows {
 pub(crate) struct State {
     pub is_selected: bool,
     pub is_focused: bool,
+
     /// The cursor's column in cell mode: that cell is the bright one and the rest of the row the faint one.
     pub cell: Option<usize>,
 }

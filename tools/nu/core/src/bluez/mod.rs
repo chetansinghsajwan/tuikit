@@ -16,6 +16,7 @@ const IF_MANAGER: &str = "org.freedesktop.DBus.ObjectManager";
 
 /// The properties of one D-Bus interface, by name.
 type Props = HashMap<String, OwnedValue>;
+
 /// What `GetManagedObjects` returns: every object with its interfaces and their properties.
 type Managed = HashMap<OwnedObjectPath, HashMap<String, Props>>;
 

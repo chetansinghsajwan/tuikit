@@ -16,8 +16,10 @@ use ui::{Component, Pane};
 
 /// The widest a column is drawn.
 const MAX_COL: u16 = 32;
+
 /// The narrowest a column is drawn, so empty columns stay visible.
 const MIN_COL: u16 = 3;
+
 /// How many changes undo remembers, to bound memory on big tables.
 const UNDO_DEPTH: usize = 100;
 
@@ -43,6 +45,7 @@ pub struct Grid {
     table: Table,
     path: Option<PathBuf>,
     header: bool,
+
     /// The cell cursor, the scroll both ways and the column widths.
     view: ui::table::Table,
     undo: Vec<(Table, (usize, usize))>,
@@ -347,21 +350,25 @@ impl Grid {
         let theme = cx.theme;
         let (cur_row, cur_col) = self.cursor();
         let c = &theme.colors;
+
         let name = self
             .path
             .as_ref()
             .and_then(|p| p.file_name())
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| "table".into());
+
         let title = if self.modified() { format!("{name} [+]") } else { name.clone() };
         let pane = Pane::new().title(&title).icon(theme.icons.file(&name, false)).focused(focused);
         let mut inner = pane.draw(cx, area, buf);
         if inner.height < 3 || inner.width < 8 {
             return;
         }
+
         // The last row: a prompt, a question, a message, or where the cursor is.
         let footer_row = Rect { y: inner.bottom() - 1, height: 1, ..inner };
         inner.height -= 1;
+
         let footer = match &self.mode {
             Mode::Edit(i) => Footer::Prompt {
                 label: "edit: ",
@@ -398,6 +405,7 @@ impl Grid {
         let columns: Vec<Column> = (0..self.table.col_count())
             .map(|_| Column::new("col", "", Width::Fit { max: MAX_COL }).min(MIN_COL))
             .collect();
+
         let table = &self.table;
         let row = |r: usize| {
             let is_head = header && r == 0;
@@ -416,6 +424,7 @@ impl Grid {
                 .collect();
             Row::new(cells)
         };
+
         self.view
             .view(table.row_count(), &columns, row)
             .pane(area)

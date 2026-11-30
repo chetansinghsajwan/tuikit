@@ -164,12 +164,14 @@ impl Panel {
     /// Draws the diff of the highlighted file, reusing the cached one while nothing changed.
     pub(super) fn render_preview(&mut self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
         let theme = cx.theme;
+
         let current =
             self.current().map(|c| (c.unstaged.is_none(), c.rel_path.clone(), c.submodule));
         let title = current.as_ref().map(|(_, p, _)| p.display().to_string()).unwrap_or_default();
         let name = title.trim_end_matches('/').rsplit('/').next().unwrap_or(&title).to_string();
         let pane = Pane::new().title(&title).icon(theme.icons.file(&name, false));
         let inner = pane.draw(cx, area, buf);
+
         let Some((staged, rel_path, submodule)) = current else {
             self.preview = None;
             return;
@@ -177,6 +179,7 @@ impl Panel {
         if inner.width == 0 || inner.height == 0 {
             return;
         }
+
         let key = (rel_path.clone(), staged, inner.width, inner.height, self.version);
         if self.preview.as_ref().map(|p| &p.key) != Some(&key) {
             let opts =
@@ -199,6 +202,7 @@ impl Panel {
             self.preview = Some(Preview { key, lines, hunks });
             self.scroll.reset();
         }
+
         if let Some(p) = &self.preview {
             self.scroll.view(inner, p.lines.len());
             Paragraph::new(self.scroll.window(&p.lines).to_vec()).render(inner, buf);

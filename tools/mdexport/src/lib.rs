@@ -4,6 +4,7 @@
 
 /// How the PDF looks: paper, margins, fonts and size, and where the defaults come from.
 mod settings;
+
 /// The Typst world that lays out the markup and writes the PDF, with the font loading.
 mod world;
 
@@ -103,15 +104,20 @@ const REST: &str = r##"#show raw.where(block: true): block.with(fill: luma(244),
 struct Typst<'a> {
     out: String,
     base: Option<&'a Path>,
+
     /// Open lists: `Some(n)` numbered (next number), `None` bulleted.
     lists: Vec<Option<u64>>,
+
     /// Footnote definitions by name, for the references to pick up at the end.
     notes: HashMap<String, String>,
+
     /// Outputs set aside while a footnote definition is read: (its name, what was written before it).
     stack: Vec<(String, String)>,
+
     /// The alt text of the image being read.
     image_alt: Option<String>,
     image_src: String,
+
     /// Depth of a block whose content is dropped (front matter).
     skip: usize,
 }

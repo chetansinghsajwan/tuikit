@@ -6,9 +6,11 @@ use super::chord::Chord;
 pub struct Action {
     /// Stable id, `area.verb`: what the tool matches on and what config refers to.
     pub id: &'static str,
+
     /// Short name, shown in menus and the palette.
     pub name: &'static str,
     pub desc: &'static str,
+
     /// Navigation and other keys everyone knows: left out of the command palette (the `?`
     /// help still lists them).
     pub basic: bool,

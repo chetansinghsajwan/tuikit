@@ -18,6 +18,7 @@ use std::process::ExitCode;
 struct Cli {
     #[command(subcommand)]
     command: Option<Cmd>,
+
     /// Initial query.
     #[arg(long, short, default_value = "")]
     query: String,
@@ -28,6 +29,7 @@ struct Cli {
 enum Cmd {
     /// Record every text copy until stopped (run it as a service).
     Watch,
+
     /// Record the text on stdin as the newest entry.
     Store,
 }

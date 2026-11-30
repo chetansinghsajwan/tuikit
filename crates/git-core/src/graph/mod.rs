@@ -26,8 +26,10 @@ impl GraphRow {
 pub fn topo_order(commits: Vec<CommitInfo>) -> Vec<CommitInfo> {
     use std::cmp::Reverse;
     use std::collections::{BinaryHeap, HashMap};
+
     let index: HashMap<String, usize> =
         commits.iter().enumerate().map(|(i, c)| (c.oid.clone(), i)).collect();
+
     // How many commits of the list still have to come before each one.
     let mut waiting = vec![0usize; commits.len()];
     for c in &commits {
@@ -37,11 +39,13 @@ pub fn topo_order(commits: Vec<CommitInfo>) -> Vec<CommitInfo> {
             }
         }
     }
+
     let mut ready: BinaryHeap<(i64, Reverse<usize>)> = (0..commits.len())
         .filter(|&i| waiting[i] == 0)
         .map(|i| (commits[i].time, Reverse(i)))
         .collect();
     let mut order = Vec::with_capacity(commits.len());
+
     while let Some((_, Reverse(i))) = ready.pop() {
         order.push(i);
         for p in &commits[i].parents {
@@ -53,6 +57,7 @@ pub fn topo_order(commits: Vec<CommitInfo>) -> Vec<CommitInfo> {
             }
         }
     }
+
     let mut slots: Vec<Option<CommitInfo>> = commits.into_iter().map(Some).collect();
     order.into_iter().filter_map(|i| slots[i].take()).collect()
 }
@@ -170,6 +175,7 @@ pub fn graph(commits: &[CommitInfo]) -> Vec<GraphRow> {
         // A horizontal line from the commit to each join, crossing the lanes between.
         for &(j, _) in &joins {
             let (lo, hi) = (col.min(j), col.max(j));
+
             #[allow(clippy::needless_range_loop)] // the parity of `k` picks the glyph
             for k in (2 * lo + 1)..(2 * hi) {
                 let lane = j;

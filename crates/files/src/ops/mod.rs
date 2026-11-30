@@ -102,8 +102,10 @@ pub fn copy_progress(src: &Path, dest: &Path, tick: &mut dyn FnMut(u64) -> bool)
     let meta = src.symlink_metadata()?;
     if meta.file_type().is_symlink() {
         let target = std::fs::read_link(src)?;
+
         #[cfg(unix)]
         return std::os::unix::fs::symlink(target, dest);
+
         #[cfg(not(unix))]
         return std::fs::copy(src, dest).map(|_| ());
     }

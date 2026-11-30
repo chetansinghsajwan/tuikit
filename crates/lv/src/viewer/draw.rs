@@ -95,10 +95,12 @@ impl Viewer {
         if inner.height < 3 {
             return;
         }
+
         let c = &cx.theme.colors;
         let muted = Style::new().fg(c.muted.into());
         let total = self.source.len();
         let count = self.count();
+
         let mut facts = if count == total {
             format!("{total} lines")
         } else {
@@ -110,10 +112,12 @@ impl Viewer {
         if let Some(search) = &self.search {
             facts.push_str(&format!("  search {}", search.text()));
         }
+
         let mut spans = vec![Span::styled(facts, muted)];
         if self.is_following {
             spans.push(Span::styled("  following", Style::new().fg(c.success.into())));
         }
+
         Paragraph::new(Line::from(spans)).render(Rect { height: 1, ..inner }, buf);
         let rows = Rect { y: inner.y + 1, height: inner.height - 1, ..inner };
 

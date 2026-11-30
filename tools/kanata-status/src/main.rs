@@ -12,6 +12,7 @@ struct Cli {
     /// The kanata config to draw (default: $KANATA_CFG, else ~/.config/kanata/kanata.kbd).
     #[arg(long)]
     cfg: Option<PathBuf>,
+
     /// Where `kb daemon` serves its state.
     #[arg(long, default_value = "127.0.0.1:6667")]
     addr: String,

@@ -20,6 +20,7 @@ struct Cli {
     /// Show the values of secret-looking variables (`*TOKEN*`, `*SECRET*`, `*PASSWORD*`, `*KEY*`).
     #[arg(long)]
     reveal: bool,
+
     /// Initial query.
     #[arg(long, short, default_value = "")]
     query: String,
@@ -27,6 +28,7 @@ struct Cli {
 
 /// Name parts that mark a variable as holding a secret.
 const SECRET_PARTS: [&str; 6] = ["TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "KEY"];
+
 /// Variables that hold a list of directories although their name does not end in `PATH`.
 const DIR_LISTS: [&str; 2] = ["XDG_DATA_DIRS", "XDG_CONFIG_DIRS"];
 
@@ -70,6 +72,7 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
 fn preview(line: &str, width: u16, theme: &Theme, reveal: bool) -> Vec<Line<'static>> {
     let muted = Style::new().fg(theme.colors.muted.into());
     let (name, value) = line.split_once('=').unwrap_or((line, ""));
+
     let mut out = Vec::new();
     if is_secret(name) && !reveal {
         out.push(Line::from(Span::styled(
@@ -81,6 +84,7 @@ fn preview(line: &str, width: u16, theme: &Theme, reveal: bool) -> Vec<Line<'sta
         )));
         return out;
     }
+
     if !is_dir_list(name, value) {
         out.push(Line::from(Span::styled(format!("{} chars", value.chars().count()), muted)));
         out.push(Line::default());
@@ -91,6 +95,7 @@ fn preview(line: &str, width: u16, theme: &Theme, reveal: bool) -> Vec<Line<'sta
         }
         return out;
     }
+
     let entries: Vec<&str> = value.split(':').collect();
     out.push(Line::from(Span::styled(format!("{} entries", entries.len()), muted)));
     out.push(Line::default());
@@ -107,6 +112,7 @@ fn preview(line: &str, width: u16, theme: &Theme, reveal: bool) -> Vec<Line<'sta
         } else {
             ("", theme.colors.fg)
         };
+
         let mut spans = vec![
             Span::styled(format!("{:>2}  ", i + 1), muted),
             Span::raw(if entry.is_empty() { "-".to_string() } else { entry.to_string() }),
@@ -117,8 +123,10 @@ fn preview(line: &str, width: u16, theme: &Theme, reveal: bool) -> Vec<Line<'sta
                 Style::new().fg(color.into()).add_modifier(Modifier::ITALIC),
             ));
         }
+
         out.push(Line::from(spans));
     }
+
     out
 }
 

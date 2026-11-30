@@ -7,6 +7,7 @@ use ui::keys::{Action, Commands, DefaultBinding};
 
 /// The default keys of every pane's actions.
 mod binds;
+
 /// The actions of every pane and the names of the leader menus.
 mod commands;
 

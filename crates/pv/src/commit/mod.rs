@@ -12,6 +12,7 @@ use unicode_width::UnicodeWidthStr;
 pub fn utc(secs: i64) -> String {
     let days = secs.div_euclid(86_400);
     let rem = secs.rem_euclid(86_400);
+
     // Civil-from-days (Howard Hinnant).
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
@@ -22,6 +23,7 @@ pub fn utc(secs: i64) -> String {
     let day = doy - (153 * mp + 2) / 5 + 1;
     let month = if mp < 10 { mp + 3 } else { mp - 9 };
     let year = yoe + era * 400 + i64::from(month <= 2);
+
     format!("{year:04}-{month:02}-{day:02} {:02}:{:02}", rem / 3600, rem % 3600 / 60)
 }
 
@@ -175,6 +177,7 @@ pub fn render_range_marked(
     // right-aligned columns and a bar showing how big the change is next to the others.
     /// The most changed-file rows shown before a "more" line.
     const MAX_ROWS: usize = 14;
+
     /// The width in cells of the bar that shows how big a file change is.
     const BAR: usize = 8;
     let (added, removed): (u32, u32) =

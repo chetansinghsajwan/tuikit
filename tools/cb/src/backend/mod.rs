@@ -26,8 +26,10 @@ type Tool = (&'static str, &'static [&'static str]);
 pub struct Tools {
     /// Prints the clipboard text on stdout.
     read: Tool,
+
     /// Takes the clipboard text on stdin.
     write: Tool,
+
     /// Variables added to the tools' environment.
     env: Vec<(&'static str, String)>,
 }
@@ -94,10 +96,13 @@ impl Backend for Osc52 {
 pub enum Kind {
     /// macOS: `pbpaste` and `pbcopy`.
     MacOs,
+
     /// Wayland, including WSLg, with the display name the tools should connect to.
     Wayland(String),
+
     /// X11: `xclip`.
     X11,
+
     /// Nothing usable: only OSC 52 writes.
     Terminal,
 }
@@ -106,10 +111,13 @@ pub enum Kind {
 pub struct Env {
     /// Running on macOS.
     pub macos: bool,
+
     /// `WAYLAND_DISPLAY`, when set and not empty.
     pub wayland_display: Option<String>,
+
     /// `DISPLAY` is set (an X11 session).
     pub x11: bool,
+
     /// A socket named `wayland-0` sits in the runtime directory.
     pub default_wayland_socket: bool,
 }

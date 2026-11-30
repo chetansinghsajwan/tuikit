@@ -10,18 +10,24 @@ pub struct Proc {
     pub pid: u32,
     pub parent: Option<u32>,
     pub name: String,
+
     /// Share of one core, in percent (may pass 100 on several cores).
     pub cpu: f32,
+
     /// Resident memory, in bytes.
     pub memory: u64,
     pub status: String,
+
     /// The user it runs as.
     pub user: String,
+
     /// How many threads it runs, when the platform says.
     pub threads: Option<usize>,
+
     /// Bytes per second it reads from and writes to disk.
     pub read: u64,
     pub written: u64,
+
     /// Seconds since it started.
     pub run_time: u64,
 }

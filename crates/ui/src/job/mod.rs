@@ -15,6 +15,7 @@ pub struct Job<T> {
 pub struct Done<T> {
     /// What to say when the job succeeded.
     pub done_text: String,
+
     /// What the work returned; `None` when the thread crashed.
     pub result: Option<T>,
 }

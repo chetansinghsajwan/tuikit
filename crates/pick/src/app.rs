@@ -30,10 +30,13 @@ pub trait PickTool: Sized {
 /// picker's own (it has its own keys), so the runner's keymap stays out of it.
 pub struct PickApp<T: PickTool> {
     picker: Picker,
+
     /// Set by the background sources when they have news; the tick takes it.
     wake: Arc<AtomicBool>,
+
     /// How the picker ended.
     result: Action,
+
     /// The tool the picker runs for.
     tool: T,
 }

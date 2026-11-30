@@ -19,13 +19,16 @@ const IF_CONNECTION: &str = "org.freedesktop.NetworkManager.Settings.Connection"
 
 /// `NMDeviceType` of a Wi-Fi interface.
 const DEVICE_TYPE_WIFI: u32 = 2;
+
 /// `NM80211ApFlags`: the access point needs a password (WEP when no WPA flags are set).
 const AP_FLAGS_PRIVACY: u32 = 0x1;
+
 /// `NM80211ApSecurityFlags`: 802.1X key management.
 const AP_SEC_KEY_MGMT_802_1X: u32 = 0x200;
 
 /// The settings of a new connection, as NetworkManager's `a{sa{sv}}` wants them.
 type Settings<'a> = HashMap<&'a str, HashMap<&'a str, Value<'a>>>;
+
 /// The settings of a saved connection, as `GetSettings` returns them.
 type SavedSettings = HashMap<String, HashMap<String, OwnedValue>>;
 
@@ -191,15 +194,18 @@ impl Backend for Nm {
             .find(|(p, _)| *p == ap)
             .map(|(_, n)| n)
             .ok_or_else(|| Error(format!("{ssid} is not in range")))?;
+
         let root = self.proxy(ROOT, IF_ROOT)?;
         // A saved connection is activated as it is.
         if let Some((_, saved)) = self.saved()?.into_iter().find(|(s, _)| s == ssid) {
             root.call::<_, _, OwnedObjectPath>("ActivateConnection", &(saved, device, ap))?;
             return Ok(());
         }
+
         if network.security == Security::Enterprise {
             return Err(Error("802.1X networks are not supported yet".into()));
         }
+
         // A new one is created and activated in one step; NetworkManager keeps it for next time.
         let mut connection: Settings<'_> = HashMap::new();
         connection.insert(
@@ -213,6 +219,7 @@ impl Backend for Nm {
                 ("mode", Value::from("infrastructure")),
             ]),
         );
+
         if !network.security.is_open() {
             let password = password
                 .filter(|p| !p.is_empty())
@@ -225,6 +232,7 @@ impl Backend for Nm {
             );
             connection.insert("802-11-wireless-security", security);
         }
+
         root.call::<_, _, (OwnedObjectPath, OwnedObjectPath)>(
             "AddAndActivateConnection",
             &(connection, device, ap),

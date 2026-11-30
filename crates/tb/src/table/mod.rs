@@ -10,6 +10,7 @@ use std::path::Path;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Table {
     pub delim: char,
+
     /// Cells as written in the file (quotes included).
     rows: Vec<Vec<String>>,
     eol: &'static str,

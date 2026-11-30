@@ -36,8 +36,10 @@ pub fn cursor(buf: &mut Buffer, area: Rect, label: &str, cursor: usize) {
 pub enum Typed {
     /// The text changed (or the key did nothing); the prompt stays open.
     Editing,
+
     /// Enter: the prompt is done, with its text.
     Submit(String),
+
     /// Esc: the prompt is closed without a result.
     Cancel,
 }

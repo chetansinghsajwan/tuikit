@@ -11,10 +11,13 @@ use std::process::Command;
 pub enum SubmoduleState {
     /// Not cloned yet (`git submodule update --init` fetches it).
     Uninitialized,
+
     /// At the recorded commit.
     Clean,
+
     /// At another commit than the recorded one (a pointer change to stage).
     Moved,
+
     /// Merge conflict on the recorded commit.
     Conflict,
 }
@@ -24,14 +27,18 @@ pub enum SubmoduleState {
 pub struct SubmoduleInfo {
     /// The name in `.gitmodules` (usually the path).
     pub name: String,
+
     /// Path from the work tree root.
     pub path: String,
     pub url: String,
+
     /// The commit now checked out (or the recorded one when not cloned).
     pub oid: String,
+
     /// `git describe` of that commit, when there is one.
     pub describe: String,
     pub state: SubmoduleState,
+
     /// The submodule's own work tree has uncommitted changes.
     pub dirty: bool,
 }
@@ -42,6 +49,7 @@ impl Repo {
         if !self.root.join(".gitmodules").is_file() {
             return Ok(Vec::new());
         }
+
         // `name path` and `name url` pairs from `.gitmodules`.
         let cfg = self
             .git(
@@ -56,6 +64,7 @@ impl Repo {
                 &[],
             )
             .unwrap_or_default(); // git exits 1 when nothing matches
+
         let mut names: std::collections::HashMap<String, (String, String)> = Default::default();
         for entry in cfg.split('\0').filter(|e| !e.is_empty()) {
             let Some((key, value)) = entry.split_once('\n') else { continue };
@@ -68,6 +77,7 @@ impl Repo {
                 _ => {}
             }
         }
+
         let by_path: std::collections::HashMap<&str, (&String, &String)> =
             names.iter().map(|(n, (p, u))| (p.as_str(), (n, u))).collect();
         let status = self.git(&["submodule", "status"], &[])?;
@@ -83,6 +93,7 @@ impl Repo {
                 'U' => SubmoduleState::Conflict,
                 _ => SubmoduleState::Clean,
             };
+
             let (name, url) =
                 by_path.get(path).map(|(n, u)| ((*n).clone(), (*u).clone())).unwrap_or_default();
             let dirty = state != SubmoduleState::Uninitialized
@@ -92,6 +103,7 @@ impl Repo {
                     .output()
                     .map(|o| !o.stdout.is_empty())
                     .unwrap_or(false);
+
             out.push(SubmoduleInfo {
                 name: if name.is_empty() { path.to_string() } else { name },
                 path: path.to_string(),
@@ -102,6 +114,7 @@ impl Repo {
                 dirty,
             });
         }
+
         out.sort_by(|a, b| a.path.cmp(&b.path));
         Ok(out)
     }

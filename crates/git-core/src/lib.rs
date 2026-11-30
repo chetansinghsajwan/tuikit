@@ -4,16 +4,22 @@
 
 /// The commit graph drawing and the history ordering helpers.
 mod graph;
+
 /// Commits, refs, stashes and patches.
 mod history;
+
 /// Changed lines of a file against `HEAD`.
 mod lines;
+
 /// Per-file and per-folder status.
 mod status;
+
 /// Submodule discovery and state.
 mod submodule;
+
 /// Word-level changes inside a changed line.
 mod words;
+
 /// Work tree actions: stage, commit, reset, branches and the like.
 mod worktree;
 
@@ -24,6 +30,7 @@ pub use history::{
 pub use lines::{LineChange, LineKind};
 pub use status::{FileStatus, Kind, Status};
 pub use submodule::{SubmoduleInfo, SubmoduleState};
+
 /// The hunks (3 lines of context) of the difference between two versions of a file.
 pub fn hunks_of(before: &[u8], after: &[u8]) -> Vec<Hunk> {
     history::hunks(before, after)

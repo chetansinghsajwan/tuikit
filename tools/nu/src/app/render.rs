@@ -10,9 +10,11 @@ impl App {
         let [left, right] = ui::layout::main_preview(cx, body);
         let focused = ORDER.iter().position(|&f| f == self.focus).unwrap_or(0);
         let panes = ui::layout::focus_stack(cx, left, ORDER.len(), focused);
+
         self.render_wifi(panes[0], buf, cx);
         self.render_bluetooth(panes[1], buf, cx);
         ui::dim::unfocused(buf, cx, &panes, focused);
+
         match self.focus {
             Focus::Wifi => self.details_wifi(right, buf, cx),
             Focus::Bluetooth => self.details_bluetooth(right, buf, cx),
@@ -116,6 +118,7 @@ impl App {
     pub(super) fn render_bluetooth(&mut self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
         let theme = cx.theme;
         let c = &theme.colors;
+
         let note = if let Some(e) = &self.bt_error {
             Some((format!("unavailable: {e}"), false))
         } else if self.bt_status.adapter.is_none() {
@@ -127,6 +130,7 @@ impl App {
         } else {
             None
         };
+
         let rows: Vec<(Line<'static>, String, bool)> = self
             .devices
             .iter()
@@ -138,6 +142,7 @@ impl App {
                 } else {
                     Style::new().fg(c.muted.into())
                 };
+
                 let signal = d.rssi.map(rssi_percent);
                 let left = Line::from(vec![
                     match signal {
@@ -149,6 +154,7 @@ impl App {
                     },
                     Span::styled(d.name.clone(), name_style),
                 ]);
+
                 let mut tags = String::from(d.kind.label());
                 if d.paired {
                     tags.push_str(" paired");
@@ -156,9 +162,11 @@ impl App {
                 if d.connected {
                     tags.push_str(" ●");
                 }
+
                 (left, tags, d.connected)
             })
             .collect();
+
         let title = if self.bt_status.discovering { "Bluetooth (scanning)" } else { "Bluetooth" };
         // The title keeps its icon by name; the scanning note is appended to the title text only.
         self.render_list(Focus::Bluetooth, title, area, buf, cx, note, rows);
@@ -168,13 +176,16 @@ impl App {
     pub(super) fn details_wifi(&self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
         let theme = cx.theme;
         let c = &theme.colors;
+
         let pane = Pane::new()
             .title(self.network().map(|n| n.ssid.as_str()).unwrap_or("Details"))
             .icon(theme.icons.wifi);
         let inner = pane.draw(cx, area, buf);
         let Some(n) = self.network() else { return };
+
         let label = |t: &str| Span::styled(format!("{t:<10}"), Style::new().fg(c.muted.into()));
         let val = |t: String| Span::styled(t, Style::new().fg(c.fg.into()));
+
         let band = if n.frequency_mhz >= 5900 {
             "6 GHz"
         } else if n.frequency_mhz >= 4900 {
@@ -182,6 +193,7 @@ impl App {
         } else {
             "2.4 GHz"
         };
+
         let lines = vec![
             Line::from(vec![
                 label("Signal"),
@@ -197,6 +209,7 @@ impl App {
             Line::from(vec![label("Saved"), val(yes(n.known))]),
             Line::from(vec![label("Connected"), val(yes(n.active))]),
         ];
+
         Paragraph::new(lines).render(inner, buf);
     }
 

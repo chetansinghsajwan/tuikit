@@ -7,6 +7,7 @@ pub enum Charge {
     Charging,
     Discharging,
     Full,
+
     /// Plugged in but neither charging nor full (held at a limit).
     Holding,
 }
@@ -29,6 +30,7 @@ pub struct Battery {
     /// How full, 0 to 100.
     pub percent: f32,
     pub charge: Charge,
+
     /// Seconds until empty (discharging) or full (charging), when the platform says.
     pub time_left: Option<u64>,
 }
@@ -39,11 +41,13 @@ pub fn read() -> Option<Battery> {
     {
         linux::read(std::path::Path::new("/sys/class/power_supply"))
     }
+
     #[cfg(target_os = "macos")]
     {
         let out = std::process::Command::new("pmset").args(["-g", "batt"]).output().ok()?;
         parse_pmset(&String::from_utf8_lossy(&out.stdout))
     }
+
     #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     {
         None

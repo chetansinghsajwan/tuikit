@@ -12,20 +12,25 @@ pub struct Details {
     pub parent: Option<(u32, String)>,
     pub user: String,
     pub status: String,
+
     /// The command line, as one line.
     pub command: String,
     pub exe: Option<String>,
     pub cwd: Option<String>,
+
     /// Seconds since it started.
     pub run_time: u64,
     pub cpu: f32,
+
     /// Resident and virtual memory, in bytes.
     pub memory: u64,
     pub virtual_memory: u64,
     pub threads: Option<usize>,
+
     /// Bytes it has read from and written to disk since it started.
     pub read_total: u64,
     pub written_total: u64,
+
     /// The processes it started, as pid and name, by pid.
     pub children: Vec<(u32, String)>,
 }

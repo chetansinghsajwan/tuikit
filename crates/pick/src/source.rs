@@ -13,8 +13,10 @@ pub struct LineFormat {
     /// Show only this field (1-based) and match against it; the whole line is
     /// still what accepting prints and what a preview command receives.
     pub with_nth: Option<usize>,
+
     /// Field separator for `with_nth` (default: whitespace).
     pub delimiter: Option<String>,
+
     /// Each line is `EPOCH<TAB>text` (`-` when the time is unknown): the text is the candidate, the time is shown beside it.
     pub timestamps: bool,
 }
@@ -106,6 +108,7 @@ fn walk(
 pub enum GitSource {
     /// Branches, remote branches and tags.
     Refs,
+
     /// Commits reachable from HEAD.
     Commits,
     Stashes,

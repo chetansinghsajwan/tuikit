@@ -21,11 +21,14 @@ pub struct RefInfo {
     /// Short name: `main`, `origin/main`, `v1.0`.
     pub name: String,
     pub kind: RefKind,
+
     /// Commit the ref points at (tags are peeled).
     pub oid: String,
+
     /// The checked-out branch.
     pub is_head: bool,
     pub subject: String,
+
     /// Commit time, seconds since the epoch.
     pub time: i64,
 }
@@ -36,6 +39,7 @@ pub struct CommitInfo {
     pub oid: String,
     pub short: String,
     pub subject: String,
+
     /// Full message, without the trailing newline.
     pub message: String,
     pub author: String,
@@ -136,10 +140,12 @@ pub(crate) fn commits(repo: &gix::Repository, limit: usize) -> Result<Vec<Commit
 pub(crate) fn commits_all(repo: &gix::Repository, limit: usize) -> Result<Vec<CommitInfo>, Error> {
     use gix::revision::walk::Sorting;
     use gix::traverse::commit::simple::CommitTimeOrder;
+
     let mut tips: Vec<gix::ObjectId> = Vec::new();
     if let Ok(head) = repo.head_commit() {
         tips.push(head.id);
     }
+
     for r in repo.references().map_err(err)?.all().map_err(err)?.flatten() {
         let mut r = r;
         if r.name().category().is_some_and(|c| {
@@ -155,21 +161,25 @@ pub(crate) fn commits_all(repo: &gix::Repository, limit: usize) -> Result<Vec<Co
             tips.push(id.detach());
         }
     }
+
     tips.sort();
     tips.dedup();
     if tips.is_empty() {
         return Ok(Vec::new());
     }
+
     let walk = repo
         .rev_walk(tips)
         .sorting(Sorting::ByCommitTime(CommitTimeOrder::NewestFirst))
         .all()
         .map_err(err)?;
+
     let mut out = Vec::new();
     for info in walk.take(limit) {
         let info = info.map_err(err)?;
         out.push(commit_info(&info.object().map_err(err)?)?);
     }
+
     // Several tips: time order alone can put a parent before its child.
     Ok(crate::graph::topo_order(out))
 }
@@ -231,8 +241,10 @@ fn blob(repo: &gix::Repository, id: gix::ObjectId) -> Vec<u8> {
 /// A changed file's contents on both sides of a commit.
 struct Side {
     path: String,
+
     /// Where a renamed file came from.
     old_path: Option<String>,
+
     /// The file mode before and after, when they differ (`100644` to `100755`).
     modes: Option<(String, String)>,
     kind: Kind,
@@ -370,13 +382,16 @@ pub struct Hunk {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FilePatch {
     pub path: String,
+
     /// Where a renamed file came from.
     pub old_path: Option<String>,
+
     /// The file mode before and after, when they differ.
     pub modes: Option<(String, String)>,
     pub kind: Kind,
     pub binary: bool,
     pub hunks: Vec<Hunk>,
+
     /// The whole file before and after (empty for binary files and for files over `FULL_TEXT_MAX`), for
     /// highlighting the hunks in context.
     pub before: String,

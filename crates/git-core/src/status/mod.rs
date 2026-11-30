@@ -54,6 +54,7 @@ impl FileStatus {
 #[derive(Debug, Default)]
 pub struct Status {
     files: HashMap<PathBuf, FileStatus>,
+
     /// Paths of the submodules (a folder that is a repository of its own).
     submodules: std::collections::HashSet<PathBuf>,
 }

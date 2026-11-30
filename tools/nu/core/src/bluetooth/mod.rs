@@ -48,12 +48,14 @@ impl Kind {
 pub struct Device {
     /// `AA:BB:CC:DD:EE:FF`: what identifies it.
     pub address: String,
+
     /// The name shown (the alias the user may have set, else the device's own name).
     pub name: String,
     pub kind: Kind,
     pub paired: bool,
     pub trusted: bool,
     pub connected: bool,
+
     /// Signal in dBm while it is in range; `None` when it is not seen right now.
     pub rssi: Option<i16>,
 }
@@ -72,19 +74,26 @@ pub struct BtStatus {
 pub trait Bluetooth: Send + Sync {
     /// The adapter's state: which one, powered, and scanning.
     fn status(&self) -> Result<BtStatus>;
+
     /// Known and visible devices: connected first, then paired, then by signal.
     fn devices(&self) -> Result<Vec<Device>>;
+
     /// Start or stop looking for devices.
     fn scan(&self, on: bool) -> Result<()>;
+
     /// Turn the adapter on or off.
     fn set_powered(&self, on: bool) -> Result<()>;
+
     /// Connect to a device. A device not paired yet is paired and trusted first (it works for
     /// devices that pair without a PIN: headphones, mice, most keyboards).
     fn connect(&self, address: &str) -> Result<()>;
+
     /// Drop the connection to a device, keeping it paired.
     fn disconnect(&self, address: &str) -> Result<()>;
+
     /// Let the device connect by itself (or stop letting it).
     fn set_trusted(&self, address: &str, on: bool) -> Result<()>;
+
     /// Forget the device: unpair it and delete what is known about it.
     fn remove(&self, address: &str) -> Result<()>;
 }

@@ -15,6 +15,7 @@ use std::thread;
 
 /// Stop after this many matches so a loose pattern cannot flood the picker.
 const MAX_MATCHES: usize = 20_000;
+
 /// Longest line kept per match, in bytes.
 const MAX_LINE: usize = 400;
 
@@ -23,12 +24,16 @@ const MAX_LINE: usize = 400;
 pub struct Options {
     /// Match the case exactly (off: smart case, which ignores case until the query has a capital).
     pub case_sensitive: bool,
+
     /// Match whole words only.
     pub whole_word: bool,
+
     /// The query is a regular expression (off: it is plain text).
     pub regex: bool,
+
     /// Only files matching these globs, separated by commas (`*.rs, src/`).
     pub include: String,
+
     /// Not the files matching these globs (`target/, *.lock`).
     pub exclude: String,
 }

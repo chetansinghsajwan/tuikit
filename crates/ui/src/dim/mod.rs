@@ -9,6 +9,7 @@ use ratatui::style::{Color, Modifier};
 
 /// How much of the original colour is left behind a popup (percent).
 pub const KEEP: u8 = 28;
+
 /// How much is left in a pane that does not have the focus (a lighter dimming).
 pub const KEEP_INACTIVE: u8 = 62;
 

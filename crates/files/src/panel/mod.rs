@@ -24,24 +24,34 @@ use ui::{Component, Pane};
 
 /// The default keys of every domain's actions.
 mod binds;
+
 /// Bookmarks: folders saved under a key.
 mod bookmark;
+
 /// Every domain's actions.
 mod commands;
+
 /// Actions on the row under the cursor or the marked rows.
 mod item;
+
 /// Movement: the cursor keys and folding.
 mod nav;
+
 /// Copy and move jobs that run in the background with progress.
 mod paste;
+
 /// Drawing of the tree, footer and prompts.
 mod render;
+
 /// Which folder is the root of the tree.
 mod root;
+
 /// Finding files and contents through the host's picker.
 mod search;
+
 /// The panel's small shared types (rows, modes, options, actions).
 mod types;
+
 /// What the list shows: hidden and ignored files, the columns, refresh.
 mod view;
 use paste::*;
@@ -75,25 +85,32 @@ pub struct Panel {
     opts: PanelOptions,
     expanded: BTreeSet<PathBuf>,
     rows: Vec<Row>,
+
     /// The cursor and the scroll over `rows`.
     list: ui::table::Table,
     git: Option<(Repo, Status)>,
     mode: Mode,
     marked: ui::table::Marks<PathBuf>,
     clip: Option<Clip>,
+
     /// Last result or error, shown in the footer until the next key.
     message: Option<ui::footer::Notice>,
     bookmarks: Bookmarks,
     keymap: ui::keys::Keymap,
+
     /// Folder sizes counted in the background for the size column.
     dir_sizes: std::collections::HashMap<PathBuf, meta::DirSize>,
+
     /// What was last drawn for them, to know when a redraw is due.
     sizes_shown: Vec<(PathBuf, (u64, bool))>,
+
     /// A paste running in the background, and the action its end produced, waiting for the next event.
     job: Option<Job>,
     pending: Option<Outcome>,
+
     /// Something finished by itself since the last `tick`.
     redraw: bool,
+
     /// Show the entries that .gitignore and the other ignore files hide (toggle with `I`).
     show_ignored: bool,
 }

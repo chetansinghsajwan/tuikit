@@ -15,8 +15,10 @@ use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 /// How many bytes of a line are read for display. A longer line ends there.
 const MAX_LINE: u64 = 64 * 1024;
+
 /// How many bytes one read of the file takes while indexing.
 const CHUNK: usize = 256 * 1024;
+
 /// How many lines of a pipe one refresh takes, so a flood cannot freeze the screen.
 const BATCH: usize = 100_000;
 
@@ -25,8 +27,10 @@ const BATCH: usize = 100_000;
 pub enum Change {
     /// Nothing new.
     None,
+
     /// Lines were added at the end.
     Grew,
+
     /// The file got shorter (rotated, truncated): the lines are new, so are all numbers.
     Reset,
 }
@@ -35,6 +39,7 @@ pub enum Change {
 pub struct Source {
     name: String,
     backing: Backing,
+
     /// The level of each complete line, found while indexing. A line still being written is not here.
     levels: Vec<Level>,
 }
@@ -48,11 +53,14 @@ enum Backing {
 /// What is known of a file: where each line ends.
 struct FileIndex {
     file: File,
+
     /// The offset just past each line's newline: line `i` ends at `ends[i]` and starts where the one
     /// before ends.
     ends: Vec<u64>,
+
     /// How many bytes were indexed.
     scanned: u64,
+
     /// The start of the line being written (no newline yet), kept for its level.
     head: Vec<u8>,
 }
@@ -186,6 +194,7 @@ impl FileIndex {
     fn refresh(&mut self, levels: &mut Vec<Level>) -> io::Result<Change> {
         let size = self.file.metadata()?.len();
         let mut change = Change::None;
+
         if size < self.scanned {
             self.ends.clear();
             self.head.clear();
@@ -196,10 +205,12 @@ impl FileIndex {
         if size == self.scanned {
             return Ok(change);
         }
+
         let before = self.scanned;
         let mut file = &self.file;
         file.seek(SeekFrom::Start(self.scanned))?;
         let mut buf = vec![0; CHUNK];
+
         loop {
             let n = file.read(&mut buf)?;
             if n == 0 {
@@ -218,9 +229,11 @@ impl FileIndex {
             extend_head(&mut self.head, &chunk[start..]);
             self.scanned += n as u64;
         }
+
         if change == Change::None && self.scanned > before {
             change = Change::Grew;
         }
+
         Ok(change)
     }
 

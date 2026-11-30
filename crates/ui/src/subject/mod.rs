@@ -11,6 +11,7 @@ pub fn category_len(subject: &str) -> Option<usize> {
     let head = &subject[..colon];
     let word_end = head.find(['(', '!']).unwrap_or(head.len());
     let word = &head[..word_end];
+
     // One word or two (`git panel: one tree`).
     let words: Vec<&str> = word.split(' ').collect();
     if words.len() > 2
@@ -20,6 +21,7 @@ pub fn category_len(subject: &str) -> Option<usize> {
     {
         return None;
     }
+
     // After the word only an optional `(scope)` and an optional `!` may come.
     let rest = &head[word_end..];
     let rest = match rest.strip_prefix('(') {
@@ -28,6 +30,7 @@ pub fn category_len(subject: &str) -> Option<usize> {
         })?,
         None => rest,
     };
+
     (rest.is_empty() || rest == "!").then_some(colon + 1)
 }
 

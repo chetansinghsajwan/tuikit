@@ -15,6 +15,7 @@ pub struct Theme {
     pub colors: Colors,
     pub chrome: Chrome,
     pub layout: Layout,
+
     /// Where the icons come from; not part of the theme file.
     #[serde(skip)]
     pub icons: crate::icons::IconProvider,
@@ -57,11 +58,14 @@ pub struct GitColors {
 pub struct Chrome {
     /// "rounded" | "plain" | "double" | "thick"
     pub border: String,
+
     /// Draw the pane title in its border.
     pub titles: bool,
+
     /// No solid pane background: the terminal's own (possibly translucent)
     /// background shows, so panes blend in like the rest of the terminal.
     pub transparent: bool,
+
     /// Draw the editor (tabs and text) in a bordered box like the docks.
     pub editor_box: bool,
 }
@@ -74,12 +78,16 @@ pub struct Layout {
     pub gap: u16,
     pub padding_x: u16,
     pub padding_y: u16,
+
     /// Width of a sidebar pane, in cells.
     pub sidebar_width: u16,
+
     /// Share of the content area given to a preview pane, in percent.
     pub preview_percent: u16,
+
     /// Size of a popup (picker over the editor) as a share of the screen, in percent.
     pub popup_percent: u16,
+
     /// Height of a bottom dock, in rows.
     pub bottom_height: u16,
 }

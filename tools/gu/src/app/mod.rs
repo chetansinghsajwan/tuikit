@@ -20,36 +20,52 @@ use ui::{Component, Pane, Theme};
 
 /// Running actions by id.
 mod actions;
+
 /// Branches, tags and remote branches.
 mod branches;
+
 /// Commits.
 mod commits;
+
 /// Loading history, status, refs and the commit list.
 mod data;
+
 /// The commit filter popup.
 mod filter;
+
 /// Which pane has the focus.
 mod focus;
+
 /// Remote commands on their own thread and the status line's operation.
 mod jobs;
+
 /// The input modes: prompt, question, popup.
 mod modes;
+
 /// Small drawing helpers: ref pills, author colors, widths.
 mod pills;
+
 /// The Refs tab's tree and the files of a commit.
 mod refs;
+
 /// Fetch, pull and push.
 mod remote;
+
 /// Drawing the tabs and their panes.
 mod render;
+
 /// Tabs, focus and commit search.
 mod search;
+
 /// Stashes.
 mod stashes;
+
 /// The actions of the Submodules pane.
 mod submodule;
+
 /// The kinds of things the screen holds: focus, modes, prompts, rows, filters.
 mod types;
+
 /// How the list and the preview are drawn.
 mod view;
 use pills::*;
@@ -65,8 +81,10 @@ pub struct App {
     commits: Vec<CommitInfo>,
     stashes: Vec<StashInfo>,
     submodules: Vec<SubmoduleInfo>,
+
     /// The repos opened above this one (entering a submodule pushes, `leader U` pops).
     parents: Vec<PathBuf>,
+
     /// Cursor and scroll of the branches, commits, stashes and submodules panes.
     lists: [Table; 4],
     focus: Focus,
@@ -74,42 +92,57 @@ pub struct App {
     message: Option<ui::footer::Notice>,
     preview: Option<Preview>,
     preview_scroll: ui::scroll::PreviewScroll,
+
     /// The commit whose files were folded by hand (another commit starts with none).
     folded_commit: Option<String>,
+
     /// A fetch, pull or push in progress.
     job: Option<Job>,
+
     /// The commit graph column in the Commits pane, and whether it covers every branch.
     graph: bool,
     all_branches: bool,
     graph_rows: Vec<git_core::GraphRow>,
     graph_w: usize,
+
     /// Width of the refs column in the Commits table.
     refs_w: usize,
+
     /// The width every ref of the widest commit needs together (the refs column is sized from it);
     /// measured on the first draw after a reload, as it needs the icons of the context.
     refs_need: Option<usize>,
+
     /// The columns shown, and the width of the author names.
     cols: Columns,
     author_w: usize,
+
     /// The refs as the tree the Refs pane shows, and which sections and folders are folded.
     ref_rows: Vec<RefRow>,
     folded: std::collections::HashSet<String>,
+
     /// The refs (branches, tags) pointing at each commit, by hash, for the labels.
     labels: std::collections::HashMap<String, Vec<RefInfo>>,
     tab: Tab,
+
     /// The Commits tab shows the diff of the commit under the cursor beside the list.
     detail: bool,
+
     /// The commit marked to compare with: the preview shows its diff against the highlighted commit.
     compare: Option<String>,
+
     /// The preview shows the diff from the highlighted commit to the work tree.
     work: bool,
+
     /// The current commit search.
     search: Option<String>,
     filter: Filter,
+
     /// The files of the commit being explored, when there is one.
     commit_files: Option<CommitFiles>,
+
     /// The options offered while a filter prompt is open.
     suggest: ui::prompt::Suggest,
+
     /// Changes made outside this screen (a commit in another terminal, a saved file) reload it.
     watch: Option<ui::watch::Watch>,
 }

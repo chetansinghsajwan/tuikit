@@ -224,16 +224,19 @@ impl Picker {
     pub(super) fn render_list(&mut self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
         let theme = cx.theme;
         let c = &theme.colors;
+
         let (snap_total, snap_matched) = {
             let s = self.nucleo.snapshot();
             (s.item_count(), s.matched_item_count())
         };
+
         // In grep mode every item matches, so only the item count is meaningful.
         let count = if self.opts.mode == Mode::Grep || self.live.is_some() {
             format!("{snap_total}")
         } else {
             format!("{snap_matched}/{snap_total}")
         };
+
         let title = self.title.as_deref().unwrap_or(if self.opts.mode == Mode::Grep {
             "grep"
         } else {
@@ -258,6 +261,7 @@ impl Picker {
             width: if show_count { inner.width - cw - 1 } else { inner.width },
             ..inner
         };
+
         let prompt = ui::prompt::line(cx, "> ", self.input.value());
         Paragraph::new(prompt).render(prompt_area, buf);
         if show_count {
@@ -273,6 +277,7 @@ impl Picker {
             let rule = format!("├{}┤", "─".repeat(usize::from(area.width).saturating_sub(2)));
             buf.set_string(area.x, y, rule, Style::new().fg(c.border_focused.into()));
         }
+
         // In grep mode the toggles and the file filters take the row under the rule.
         let filter_row = if self.opts.mode == Mode::Grep && inner.height >= 6 {
             self.grep_filter_rows().len() as u16
@@ -286,6 +291,7 @@ impl Picker {
                 cx,
             );
         }
+
         let header_rows =
             (self.header.len() as u16).min(inner.height.saturating_sub(2 + sep + filter_row));
         for (i, h) in self.header.iter().take(usize::from(header_rows)).enumerate() {
@@ -297,12 +303,14 @@ impl Picker {
                 Style::new().fg(c.muted.into()),
             );
         }
+
         let list_area = Rect {
             y: inner.y + 1 + sep + filter_row + header_rows,
             height: inner.height - 1 - sep - filter_row - header_rows,
             ..inner
         };
         self.refresh_rows(None);
+
         // In the hierarchy the table draws the guides, highlights the scope the cursor is in and pins the
         // rows above the top row that enclose it, so scrolling never loses the path.
         let depths: Option<Vec<usize>> = self
@@ -313,16 +321,19 @@ impl Picker {
             Some(tree) => tree.rows.len(),
             None => snap_matched as usize,
         };
+
         // The list is taken out so the rows can read the picker while it scrolls.
         let mut list = std::mem::take(&mut self.list);
         let row = |i: usize| self.list_row(cx, i);
         let columns =
             [ui::table::Column::mark(), ui::table::Column::list(), ui::table::Column::signs()];
         let view = list.view(len, &columns, row).pane(area).focused(true);
+
         match &depths {
             Some(depths) => view.tree(|i| depths[i]).render(cx, list_area, buf),
             None => view.render(cx, list_area, buf),
         }
+
         self.list = list;
     }
 
@@ -404,6 +415,7 @@ impl Picker {
                 _ => c.display.clone(),
             })
             .unwrap_or_default();
+
         // The file picker's preview has no title: the list already names the file. A commit keeps its title.
         let mut pane = Pane::new();
         if let Some(c) = cand.as_ref() {
@@ -413,6 +425,7 @@ impl Picker {
                 pane = pane.title(&title);
             }
         }
+
         let inner = pane.draw(cx, area, buf);
         let Some(cand) = cand else {
             self.preview = None;
@@ -421,10 +434,12 @@ impl Picker {
         if inner.width == 0 || inner.height == 0 {
             return;
         }
+
         let line = cand.loc.as_ref().map(|l| l.line).unwrap_or(0);
         let id =
             cand.git.as_ref().map(|g| g.oid.clone()).unwrap_or_else(|| cand.path().to_string());
         let key = (id, line, inner.width, inner.height);
+
         if self.preview.as_ref().map(|p| &p.key) != Some(&key) {
             let opts = pv::Options {
                 width: Some(inner.width),
@@ -465,6 +480,7 @@ impl Picker {
                 }
                 (None, None) => pv::preview(&self.opts.root.join(cand.path()), cx, &opts),
             };
+
             let lines = match rendered {
                 Ok(l) => l,
                 Err(e) => vec![Line::from(Span::styled(
@@ -472,9 +488,11 @@ impl Picker {
                     Style::new().fg(theme.colors.muted.into()),
                 ))],
             };
+
             self.preview = Some(Preview { key, lines });
             self.scroll.reset();
         }
+
         if let Some(p) = &self.preview {
             // Previews windowed to the pane (a grep match, a buffer) are no longer than it, so they stay put.
             self.scroll.view(inner, p.lines.len());

@@ -44,10 +44,13 @@ const WHEEL_ROWS: usize = 3;
 #[derive(Debug, Clone, Default)]
 pub struct PreviewScroll {
     offset: usize,
+
     /// The rows the pane shows.
     height: usize,
+
     /// The lines the preview has.
     len: usize,
+
     /// Where the pane is on the screen, for the wheel.
     area: Rect,
 }

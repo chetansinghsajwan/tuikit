@@ -158,6 +158,7 @@ fn audio(path: &Path, cx: &ui::Context) -> Result<Vec<Line<'static>>, Error> {
     use lofty::prelude::*;
     let bytes = std::fs::metadata(path)?.len();
     let file = lofty::read_from_path(path).map_err(|e| unreadable("audio", e))?;
+
     let mut rows: Vec<(&str, String)> = Vec::new();
     if let Some(t) = file.primary_tag().or_else(|| file.first_tag()) {
         let mut add = |label: &'static str, v: Option<String>| {
@@ -177,6 +178,7 @@ fn audio(path: &Path, cx: &ui::Context) -> Result<Vec<Line<'static>>, Error> {
         add("track", t.track().map(|n| n.to_string()));
         add("genre", t.genre().map(|s| s.into_owned()));
     }
+
     let p = file.properties();
     rows.push(("length", duration_text(p.duration())));
     if let Some(b) = p.audio_bitrate() {
@@ -190,6 +192,7 @@ fn audio(path: &Path, cx: &ui::Context) -> Result<Vec<Line<'static>>, Error> {
     }
     rows.push(("format", format!("{:?}", file.file_type())));
     rows.push(("size", size_text(bytes)));
+
     Ok(facts(cx, &rows))
 }
 

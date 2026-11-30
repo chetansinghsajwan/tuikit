@@ -74,24 +74,29 @@ pub(super) fn table_lines(t: &Table, cx: &ui::Context, room: usize) -> Vec<Vec<S
         Style::new().fg(c.muted.into()),
         Style::new().fg(c.accent.into()).add_modifier(Modifier::BOLD),
     );
+
     let n = t.aligns.len().max(t.head.len()).max(t.rows.iter().map(Vec::len).max().unwrap_or(0));
     if n == 0 {
         return Vec::new();
     }
+
     let text_of = |cell: &Words| {
         cell.iter().map(|(w, _)| w.as_str()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
     };
+
     let mut natural = vec![0usize; n];
     for row in std::iter::once(&t.head).chain(t.rows.iter()) {
         for (i, cell) in row.iter().enumerate() {
             natural[i] = natural[i].max(text_of(cell).width());
         }
     }
+
     let widths = column_widths(&natural, room.saturating_sub(3 * n + 1));
     let border = |l: &str, m: &str, r: &str| -> Vec<Span<'static>> {
         let body: Vec<String> = widths.iter().map(|w| "─".repeat(w + 2)).collect();
         vec![Span::styled(format!("{l}{}{r}", body.join(m)), muted)]
     };
+
     let mut out = vec![border("╭", "┬", "╮")];
     let emit = |row: &Vec<Words>, head: bool, out: &mut Vec<Vec<Span<'static>>>| {
         let cells: Vec<Vec<Vec<Span<'static>>>> = (0..n)
@@ -115,6 +120,7 @@ pub(super) fn table_lines(t: &Table, cx: &ui::Context, room: usize) -> Vec<Vec<S
                 if lines.is_empty() { vec![Vec::new()] } else { lines }
             })
             .collect();
+
         for k in 0..cells.iter().map(Vec::len).max().unwrap_or(1) {
             let mut spans = vec![Span::styled("│", muted)];
             for (i, cell) in cells.iter().enumerate() {
@@ -133,6 +139,7 @@ pub(super) fn table_lines(t: &Table, cx: &ui::Context, room: usize) -> Vec<Vec<S
             out.push(spans);
         }
     };
+
     if !t.head.is_empty() {
         emit(&t.head, true, &mut out);
         out.push(border("├", "┼", "┤"));
@@ -141,6 +148,7 @@ pub(super) fn table_lines(t: &Table, cx: &ui::Context, room: usize) -> Vec<Vec<S
         emit(row, false, &mut out);
     }
     out.push(border("╰", "┴", "╯"));
+
     out
 }
 

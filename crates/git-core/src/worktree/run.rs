@@ -11,18 +11,21 @@ impl Repo {
         if !paths.is_empty() {
             cmd.arg("--").args(paths);
         }
+
         log::debug!("git {}", args.join(" "));
         let out =
             cmd.env("GIT_TERMINAL_PROMPT", "0").env("GIT_EDITOR", "true").output().map_err(err)?;
         if out.status.success() {
             return Ok(String::from_utf8_lossy(&out.stdout).into_owned());
         }
+
         let msg = String::from_utf8_lossy(&out.stderr).trim().to_string();
         let msg = if msg.is_empty() {
             String::from_utf8_lossy(&out.stdout).trim().to_string()
         } else {
             msg
         };
+
         log::warn!("git {} failed: {msg}", args.join(" "));
         Err(Error(msg.lines().last().unwrap_or("git failed").to_string()))
     }

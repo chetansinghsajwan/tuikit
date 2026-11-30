@@ -41,6 +41,7 @@ pub struct FileExplorer {
     show_meta: bool,
     meta: Option<(PathBuf, Option<Meta>)>,
     dirsize: Option<DirSize>,
+
     /// The folder-size count last drawn, to see when it moved.
     shown: Option<(u64, bool)>,
 }
@@ -297,6 +298,7 @@ impl FileExplorer {
         let current = self.tabs.active().current().map(Path::to_path_buf);
         let theme = cx.theme;
         let area = self.render_meta(area, buf, current.as_deref(), cx);
+
         let title = current
             .as_ref()
             .and_then(|p| p.file_name())
@@ -307,11 +309,13 @@ impl FileExplorer {
             Some(_) => Pane::new().title(&title).icon(theme.icons.file(&title, false)),
             None => Pane::new().title(&title),
         };
+
         let inner = pane.draw(cx, area, buf);
         let Some(path) = current else { return };
         if inner.width == 0 || inner.height == 0 {
             return;
         }
+
         let key = (path.clone(), inner.width, inner.height, pv::raw_tables());
         if self.preview.as_ref().is_none_or(|p| p.key != key) {
             // A file is drawn whole (up to `pv::SCROLLABLE_LINES`) so the pane can scroll; a folder is fitted to the pane.
@@ -327,6 +331,7 @@ impl FileExplorer {
             }
             self.preview = Some(Preview { key, lines });
         }
+
         let lines = match &self.preview.as_ref().expect("set above").lines {
             Ok(lines) => lines.clone(),
             Err(e) => vec![Line::from(Span::styled(
@@ -334,6 +339,7 @@ impl FileExplorer {
                 Style::new().fg(theme.colors.muted.into()),
             ))],
         };
+
         self.scroll.view(inner, lines.len());
         Paragraph::new(self.scroll.window(&lines).to_vec()).render(inner, buf);
     }
@@ -397,6 +403,7 @@ fn search(kind: &Search, root: &Path) -> Option<PathBuf> {
         Search::Here(dir) => ("--files", dir.as_path()),
     };
     let mut cmd = Command::new("pick");
+
     cmd.arg(flag).arg(".");
     if matches!(kind, Search::Here(_)) {
         // Names in this folder only: its files and its folders, not what is below them.

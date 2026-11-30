@@ -6,6 +6,7 @@
 
 /// The panel's actions and default keys.
 pub mod keys;
+
 /// The panel itself: state, key handling and drawing.
 mod panel;
 

@@ -27,6 +27,7 @@ impl Out {
         let code = std::mem::take(&mut self.code);
         let lang = std::mem::take(&mut self.code_lang);
         let code = code.trim_end_matches('\n');
+
         // A tinted block with rounded corners and no frame. Its top and bottom rows are half blocks and
         // its corners quarter blocks, drawn in the tint colour on the terminal background, so the
         // corners are round and nothing is tinted outside them. The language is its first line.
@@ -35,6 +36,7 @@ impl Out {
         let tint = Style::new().bg(ui::mix(c.fg.into(), c.bg.into(), 7));
         let shade = Style::new().fg(tint.bg.unwrap_or(Color::Reset));
         self.push_line(vec![Span::styled(format!("▗{}▖", "▄".repeat(total - 2)), shade)]);
+
         // A margin of one column on both sides, the text padded self to the full width.
         let row = |spans: Vec<Span<'static>>, used: usize| -> Vec<Span<'static>> {
             let mut line = vec![Span::styled(" ", tint)];
@@ -42,12 +44,14 @@ impl Out {
             line.push(Span::styled(" ".repeat(total - 1 - used), tint));
             line
         };
+
         if !lang.is_empty() {
             let label: String = lang.chars().take(content).collect();
             let used = label.width();
             let spans = vec![Span::styled(label, tint.fg(muted).add_modifier(Modifier::ITALIC))];
             self.push_line(row(spans, used));
         }
+
         for pieces in crate::text::highlight_code(code, &lang, cx) {
             // Long lines are cut at the width.
             let mut spans = Vec::new();
@@ -73,6 +77,7 @@ impl Out {
         if code.is_empty() {
             self.push_line(row(Vec::new(), 0));
         }
+
         self.push_line(vec![Span::styled(format!("▝{}▘", "▀".repeat(total - 2)), shade)]);
 
         self.lines.push(Line::default());

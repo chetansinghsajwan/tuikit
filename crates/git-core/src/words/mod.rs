@@ -10,8 +10,10 @@ use std::ops::Range;
 pub struct Intraline {
     /// Byte ranges of the old line that are gone or changed.
     pub old: Vec<Range<usize>>,
+
     /// Byte ranges of the new line that are new or changed.
     pub new: Vec<Range<usize>>,
+
     /// How much of the two lines is shared, 0.0 (nothing) to 1.0 (equal): marking the words of lines that have
     /// little in common only adds noise, so callers can skip those.
     pub similarity: f32,
@@ -52,10 +54,12 @@ pub fn intraline(old: &str, new: &str) -> Intraline {
     let (a, b) = (tokens(old), tokens(new));
     let (at, bt): (Vec<&str>, Vec<&str>) =
         (a.iter().map(|t| t.1).collect(), b.iter().map(|t| t.1).collect());
+
     let mut input: InternedInput<&str> = InternedInput::default();
     input.update_before(at.iter().copied());
     input.update_after(bt.iter().copied());
     let diff = Diff::compute(Algorithm::Histogram, &input);
+
     let span = |toks: &[(usize, &str)], r: Range<u32>| -> Option<Range<usize>> {
         let (from, to) = (r.start as usize, r.end as usize);
         if from >= to {
@@ -63,14 +67,17 @@ pub fn intraline(old: &str, new: &str) -> Intraline {
         }
         Some(toks[from].0..toks[to - 1].0 + toks[to - 1].1.len())
     };
+
     let (mut o, mut n) = (Vec::new(), Vec::new());
     let (mut gone, mut fresh) = (0usize, 0usize);
+
     for h in diff.hunks() {
         gone += (h.before.end - h.before.start) as usize;
         fresh += (h.after.end - h.after.start) as usize;
         o.extend(span(&a, h.before.clone()));
         n.extend(span(&b, h.after.clone()));
     }
+
     let total = a.len().max(b.len()).max(1);
     let changed = gone.max(fresh);
     Intraline { old: o, new: n, similarity: 1.0 - changed as f32 / total as f32 }

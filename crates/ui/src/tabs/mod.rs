@@ -135,6 +135,7 @@ impl<T: Clone> Tabs<T> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Label {
     pub title: String,
+
     /// Unsaved changes: a marker after the title.
     pub modified: bool,
     pub icon: Option<Icon>,

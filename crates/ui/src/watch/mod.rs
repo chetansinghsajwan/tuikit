@@ -25,6 +25,7 @@ const QUIET: Duration = Duration::from_millis(250);
 enum Msg {
     /// Something that matters changed.
     Changed,
+
     /// A folder appeared: watch it (and what is inside) too.
     NewDir(PathBuf),
 }

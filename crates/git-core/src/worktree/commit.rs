@@ -50,6 +50,7 @@ impl Repo {
         if message.trim().is_empty() {
             return Err(Error("empty commit message".into()));
         }
+
         let head = self.git(&["rev-parse", "HEAD"], &[])?.trim().to_string();
         let target = self
             .git(&["rev-parse", "--verify", &format!("{oid}^{{commit}}")], &[])?
@@ -58,8 +59,10 @@ impl Repo {
         if target == head {
             return self.reword(message);
         }
+
         self.git(&["merge-base", "--is-ancestor", &target, &head], &[])
             .map_err(|_| Error("that commit is not on the checked-out history".into()))?;
+
         let mut chain = vec![target.clone()];
         chain.extend(
             self.git(
@@ -75,6 +78,7 @@ impl Repo {
             .lines()
             .map(str::to_string),
         );
+
         let mut done: std::collections::HashMap<String, String> = Default::default();
         for c in &chain {
             let info = self.git(
@@ -85,16 +89,19 @@ impl Repo {
             let mut next = || f.next().unwrap_or("").to_string();
             let (tree, parents) = (next(), next());
             let (an, ae, ad, cn, ce, cd) = (next(), next(), next(), next(), next(), next());
+
             let body = if *c == target {
                 message.to_string()
             } else {
                 self.git(&["show", "-s", "--format=%B", c], &[])?.trim_end().to_string()
             };
+
             let mut cmd = Command::new("git");
             cmd.current_dir(&self.root).args(["commit-tree", &tree]);
             for p in parents.split_whitespace() {
                 cmd.arg("-p").arg(done.get(p).map(String::as_str).unwrap_or(p));
             }
+
             let out = cmd
                 .args(["-m", &body])
                 .env("GIT_AUTHOR_NAME", an)
@@ -105,6 +112,7 @@ impl Repo {
                 .env("GIT_COMMITTER_DATE", cd)
                 .output()
                 .map_err(err)?;
+
             if !out.status.success() {
                 return Err(Error(
                     String::from_utf8_lossy(&out.stderr)
@@ -117,6 +125,7 @@ impl Repo {
             }
             done.insert(c.clone(), String::from_utf8_lossy(&out.stdout).trim().to_string());
         }
+
         let new = &done[chain.last().expect("the chain starts with the target")];
         self.git(&["update-ref", "-m", "reword", "HEAD", new, &head], &[]).map(|_| ())
     }

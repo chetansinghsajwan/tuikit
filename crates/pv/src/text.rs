@@ -19,6 +19,7 @@ use unicode_width::UnicodeWidthStr;
 
 /// Cap on bytes read, so a huge file never stalls a preview.
 const MAX_BYTES: u64 = 1 << 20;
+
 /// What a tab is drawn as, so columns line up whatever the terminal tab stops are.
 const TAB: &str = "    ";
 

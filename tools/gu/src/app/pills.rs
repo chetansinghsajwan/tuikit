@@ -63,6 +63,7 @@ pub(super) fn ref_pill(cx: &ui::Context, r: &RefInfo, remotes: &[String]) -> Vec
     let theme = cx.theme;
     use ratatui::style::Color;
     let c = &theme.colors;
+
     let color = match (r.is_head, r.kind) {
         (true, _) => Color::from(c.success),
         (_, RefKind::Branch) => Color::from(c.info),
@@ -74,11 +75,13 @@ pub(super) fn ref_pill(cx: &ui::Context, r: &RefInfo, remotes: &[String]) -> Vec
     } else {
         (ui::mix(color, Color::from(c.bg), 30), color, pill_text(&theme.icons, r, remotes))
     };
+
     let mut body = Style::new().fg(fg).bg(bg);
     if r.is_head {
         body = body.add_modifier(Modifier::BOLD);
     }
     let cap = Style::new().fg(bg);
+
     vec![
         Span::styled(theme.icons.pill_left.glyph, cap),
         Span::styled(text, body),

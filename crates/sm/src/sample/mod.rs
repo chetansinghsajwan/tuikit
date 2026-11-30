@@ -11,10 +11,13 @@ use sysinfo::{
 
 /// The battery, which `sysinfo` does not read.
 pub mod battery;
+
 /// One process in full.
 pub mod details;
+
 /// The graphics card, read in the background.
 pub mod gpu;
+
 /// The health of the disks, read once in the background.
 pub mod health;
 
@@ -67,9 +70,11 @@ pub struct DiskInfo {
     pub mount: String,
     pub total: u64,
     pub used: u64,
+
     /// Bytes per second read from and written to it.
     pub read: u64,
     pub written: u64,
+
     /// What its drive says about itself, when that can be read.
     pub health: Option<Health>,
 }
@@ -78,8 +83,10 @@ pub struct DiskInfo {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Temp {
     pub label: String,
+
     /// Degrees Celsius.
     pub celsius: f32,
+
     /// The temperature the sensor calls critical, when it says.
     pub critical: Option<f32>,
 }
@@ -88,9 +95,11 @@ pub struct Temp {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Interface {
     pub name: String,
+
     /// Bytes per second received and sent over it.
     pub down: u64,
     pub up: u64,
+
     /// Bytes received and sent since the machine started.
     pub total_down: u64,
     pub total_up: u64,
@@ -100,16 +109,20 @@ pub struct Interface {
 #[derive(Debug, Clone, Default)]
 pub struct Snapshot {
     pub cpu_brand: String,
+
     /// Total CPU use, 0 to 100.
     pub cpu: f32,
+
     /// Use of each core, 0 to 100.
     pub cores: Vec<f32>,
+
     /// The average clock of the cores, in megahertz; 0 when the machine does not say.
     pub cpu_mhz: u64,
     pub load: (f64, f64, f64),
     pub uptime: u64,
     pub memory_used: u64,
     pub memory_total: u64,
+
     /// What a program can still get without swapping: free memory and what the system can give back.
     pub memory_available: u64,
     pub swap_used: u64,
@@ -118,9 +131,11 @@ pub struct Snapshot {
     pub temps: Vec<Temp>,
     pub battery: Option<Battery>,
     pub gpu: Option<Gpu>,
+
     /// Bytes per second received and sent over all interfaces.
     pub download: u64,
     pub upload: u64,
+
     /// Every interface, by name.
     pub interfaces: Vec<Interface>,
     pub procs: Vec<Proc>,
@@ -131,6 +146,7 @@ pub struct Sampler {
     system: System,
     disks: Disks,
     networks: Networks,
+
     /// The temperature sensors; `None` when the platform has none to read.
     components: Option<Components>,
     health: health::Watch,
@@ -141,6 +157,7 @@ pub struct Sampler {
     pub snapshot: Snapshot,
     pub cpu_history: Ring,
     pub memory_history: Ring,
+
     /// The battery's percent over hours: one reading a minute.
     pub battery_history: Ring,
     pub download_history: Ring,
@@ -154,12 +171,14 @@ impl Sampler {
         let system = System::new_all().map_err(|e| e.to_string())?;
         let disks = Disks::new_with_refreshed_list().map_err(|e| e.to_string())?;
         let networks = Networks::new_with_refreshed_list().map_err(|e| e.to_string())?;
+
         // A machine without readable sensors still runs the monitor; the sensors pane says so.
         let components = Components::new_with_refreshed_list().ok();
         let mut drives: Vec<String> =
             disks.iter().map(|d| health::whole_disk(&d.name().to_string_lossy())).collect();
         drives.sort();
         drives.dedup();
+
         let mut sampler = Sampler {
             system,
             disks,
@@ -177,6 +196,7 @@ impl Sampler {
             download_history: Ring::default(),
             upload_history: Ring::default(),
         };
+
         sampler.refresh();
         Ok(sampler)
     }
@@ -185,6 +205,7 @@ impl Sampler {
     pub fn refresh(&mut self) {
         let elapsed = self.last.elapsed().as_secs_f64().max(0.001);
         self.last = Instant::now();
+
         self.system.refresh_cpu_all();
         self.system.refresh_memory();
         self.system.refresh_processes_specifics(
@@ -208,6 +229,7 @@ impl Sampler {
             .networks
             .values()
             .fold((0, 0), |(r, s), n| (r + n.received(), s + n.transmitted()));
+
         let s = &mut self.snapshot;
         s.cpu_brand = self.system.cpus().first().map(|c| c.brand().to_string()).unwrap_or_default();
         s.cpu = self.system.global_cpu_usage();
@@ -221,6 +243,7 @@ impl Sampler {
         s.memory_available = self.system.available_memory();
         s.swap_used = self.system.used_swap();
         s.swap_total = self.system.total_swap();
+
         s.download = (received as f64 / elapsed) as u64;
         s.upload = (sent as f64 / elapsed) as u64;
         let per_second = |bytes: u64| (bytes as f64 / elapsed) as u64;
@@ -236,6 +259,7 @@ impl Sampler {
             })
             .collect();
         s.interfaces.sort_by(|a, b| a.name.cmp(&b.name));
+
         s.disks = self
             .disks
             .iter()
@@ -249,6 +273,7 @@ impl Sampler {
                 health: self.health.get(&health::whole_disk(&d.name().to_string_lossy())),
             })
             .collect();
+
         s.temps = self
             .components
             .iter()
@@ -261,8 +286,10 @@ impl Sampler {
                 })
             })
             .collect();
+
         s.battery = battery::read();
         s.gpu = self.gpu.get();
+
         s.procs = self
             .system
             .processes()

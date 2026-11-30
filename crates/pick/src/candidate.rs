@@ -12,11 +12,14 @@ pub struct Candidate {
     pub loc: Option<Loc>,
     pub git: Option<GitItem>,
     pub buffer: Option<Buffer>,
+
     /// The whole input line when `display` shows only part of it (`--with-nth`);
     /// that line is what accepting prints and what a preview command receives.
     pub raw: Option<String>,
+
     /// When it happened (seconds since the epoch), for input that carries times (`--timestamps`).
     pub time: Option<i64>,
+
     /// Where it sits in a hierarchy, for lists of things inside other things (symbols).
     pub hier: Option<Hier>,
 }
@@ -26,9 +29,11 @@ pub struct Candidate {
 pub struct Loc {
     /// Path relative to the search root.
     pub path: String,
+
     /// 1-based line and column of the match.
     pub line: u32,
     pub col: u32,
+
     /// The matching line (trimmed) and the match's byte range within it.
     pub text: String,
     pub hit: Range<usize>,
@@ -48,13 +53,17 @@ pub enum GitKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GitItem {
     pub kind: GitKind,
+
     /// Short name (`main`, `v1`), short hash, or `stash@{0}`.
     pub name: String,
+
     /// What to preview and print: the full commit hash.
     pub oid: String,
     pub subject: String,
+
     /// Commit time, seconds since the epoch.
     pub time: i64,
+
     /// The checked-out branch.
     pub is_head: bool,
 }
@@ -65,12 +74,16 @@ pub struct GitItem {
 pub struct Buffer {
     /// What accepting returns: an id the host maps back to the buffer.
     pub value: String,
+
     /// Path relative to the picker root, for the git state; `None` for scratch buffers.
     pub path: Option<String>,
+
     /// Flags shown before the name, e.g. `+` modified, `*` current.
     pub flags: String,
+
     /// 1-based line to bring into view in the preview (the cursor line).
     pub focus: Option<u32>,
+
     /// The buffer's text as shown in the editor (unsaved changes included).
     pub text: std::sync::Arc<str>,
 }
@@ -175,10 +188,13 @@ impl Candidate {
 pub struct Hier {
     /// Identifies this candidate among the others, so ancestors shared by several candidates merge.
     pub id: u32,
+
     /// `None` draws the candidate with no symbol icon.
     pub kind: Option<ui::symbol::Kind>,
+
     /// Orders siblings when nothing is typed (the line in the file).
     pub order: u32,
+
     /// The things above it, outermost first. One that is not a candidate itself is drawn as a header row.
     pub ancestors: Vec<Ancestor>,
 }
@@ -187,6 +203,7 @@ pub struct Hier {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ancestor {
     pub id: u32,
+
     /// `None` is a file: its label is a path and it takes a file icon.
     pub kind: Option<ui::symbol::Kind>,
     pub label: String,

@@ -52,6 +52,7 @@ pub fn record_to(path: &Path, tool: &str, id: &str) {
     let mut entries = read(path);
     entries.retain(|(t, i)| !(t == tool && i == id));
     entries.push((tool.to_string(), id.to_string()));
+
     // Keep the newest few of this tool; other tools' lines stay as they are.
     let mut seen = 0;
     let mut keep: Vec<(String, String)> = Vec::new();
@@ -65,6 +66,7 @@ pub fn record_to(path: &Path, tool: &str, id: &str) {
         keep.push(e);
     }
     keep.reverse();
+
     if let Some(dir) = path.parent() {
         let _ = fs::create_dir_all(dir);
     }

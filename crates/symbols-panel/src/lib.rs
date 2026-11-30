@@ -23,12 +23,15 @@ pub use ui::symbol::Kind;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Symbol {
     pub name: String,
+
     /// The type or signature, shown after the name.
     pub detail: String,
     pub kind: Kind,
+
     /// Where the name is: 0-based line and column.
     pub line: u32,
     pub col: u32,
+
     /// The last line of its body.
     pub end_line: u32,
     pub children: Vec<Symbol>,
@@ -38,13 +41,16 @@ pub struct Symbol {
 #[derive(Debug, PartialEq, Eq)]
 pub enum Action {
     None,
+
     /// Jump to this 0-based line and column.
     Goto {
         line: u32,
         col: u32,
     },
+
     /// Give the keyboard back to the editor.
     Close,
+
     /// The palette or the help were asked for (hosts that draw them handle these).
     Palette,
     Help,
@@ -73,12 +79,15 @@ enum Mode {
 pub struct Panel {
     symbols: Vec<Symbol>,
     rows: Vec<Row>,
+
     /// The cursor and the scroll over `rows`.
     list: ui::table::Table,
+
     /// Symbols with members that are folded, by their position in the tree.
     folded: HashSet<Vec<usize>>,
     filter: String,
     mode: Mode,
+
     /// The cursor line of the editor: while the panel is not focused, the cursor follows it.
     following: Option<u32>,
     keymap: ui::keys::Keymap,
@@ -141,6 +150,7 @@ impl Panel {
         let keep = self.rows.get(self.list.cursor()).map(|r| r.path.clone());
         let q = self.filter.to_lowercase();
         let mut rows = Vec::new();
+
         /// Adds the rows of `list` and its open members; with a filter, drops symbols that neither
         /// match nor hold a match.
         fn walk(
@@ -318,11 +328,13 @@ impl Panel {
     pub fn render(&mut self, area: Rect, buf: &mut Buffer, cx: &ui::Context, focused: bool) {
         let theme = cx.theme;
         let c = &theme.colors;
+
         let pane = Pane::new().title("Symbols").icon(theme.icons.branch).focused(focused);
         let mut inner = pane.draw(cx, area, buf);
         if inner.height == 0 || inner.width < 6 {
             return;
         }
+
         // The filter prompt or a message takes the last row.
         let footer = match &self.mode {
             Mode::Filter(input) => Some(Footer::Prompt {
@@ -335,6 +347,7 @@ impl Panel {
             }
             Mode::Normal => self.message.as_ref().map(Footer::Notice),
         };
+
         if let Some(footer) = footer {
             let row = Rect { y: inner.bottom() - 1, height: 1, ..inner };
             footer.render(cx, row, buf);
@@ -343,11 +356,13 @@ impl Panel {
                 return;
             }
         }
+
         let why = if self.filter.is_empty() {
             "no symbols (no language server?)"
         } else {
             "nothing matches"
         };
+
         // Without the focus the cursor stays on the symbol the editor's cursor is in.
         if !focused
             && !self.is_typing()
@@ -355,6 +370,7 @@ impl Panel {
         {
             self.list.set_cursor(i);
         }
+
         let rows = &self.rows;
         let row = |i: usize| {
             let row = &rows[i];
@@ -379,12 +395,14 @@ impl Panel {
                     Style::new().fg(c.muted.into()),
                 ));
             }
+
             ui::table::Row {
                 id: ui::anim::hash_of(&(row.depth, &row.name, theme.icons.symbol(row.kind).glyph)),
                 cells: vec![ui::table::Cell::new(spans).shrinking(2)],
                 ..Default::default()
             }
         };
+
         let columns = [ui::table::Column::list()];
         self.list
             .view(rows.len(), &columns, row)

@@ -15,6 +15,7 @@ pub const MENU_TITLE: &str = "Quick Keys";
 pub struct MenuEntry {
     pub key: String,
     pub name: String,
+
     /// Opens a deeper menu.
     pub group: bool,
 }
@@ -87,21 +88,26 @@ pub fn render_menu(area: Rect, buf: &mut Buffer, cx: &Context, menu: &Menu) {
     if menu.entries.is_empty() || area.width < 12 || area.height < 4 {
         return;
     }
+
     cx.motion.overlay(buf, area);
     crate::dim::dim(buf, area, cx);
     let c = &theme.colors;
+
     let key_w = menu.entries.iter().map(|e| e.key.chars().count()).max().unwrap_or(1);
     // A fixed size, so the popup does not jump between levels (smaller only on a small screen).
     let width = MENU_WIDTH.min(area.width);
     let height = menu_height(area.height);
+
     let rect = Rect {
         x: area.x + (area.width - width) / 2,
         y: area.y + (area.height - height) / 2,
         width,
         height,
     };
+
     Clear.render(rect, buf);
     let inner = crate::Pane::new().title(&menu.title).focused(true).draw(cx, rect, buf);
+
     for (i, e) in menu.entries.iter().take(usize::from(inner.height)).enumerate() {
         let mut spans = vec![
             Span::styled(

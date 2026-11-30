@@ -9,12 +9,16 @@
 
 /// The columns and how their widths are worked out.
 mod layout;
+
 /// What a row is made of, and how one is drawn.
 mod row;
+
 /// How the rows scroll.
 mod scroll;
+
 /// The state a tool keeps.
 mod state;
+
 /// One frame of a table.
 mod view;
 

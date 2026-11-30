@@ -33,8 +33,10 @@ fn entries(dir: &Path) -> Vec<Entry> {
         .filter(|e| e.depth() == 1)
         .filter_map(|e| {
             let md = e.metadata().ok()?;
+
             #[cfg(unix)]
             let mode = std::os::unix::fs::PermissionsExt::mode(&md.permissions());
+
             #[cfg(not(unix))]
             let mode = 0;
             Some(Entry {
@@ -102,6 +104,7 @@ fn perm_spans(mode: u32, cx: &ui::Context) -> Vec<Span<'static>> {
 struct Extra<'a> {
     /// A muted remark after the name.
     note: Option<&'a str>,
+
     /// A size column before the age (the flat list has one, the tree does not).
     size: bool,
 }
@@ -154,24 +157,32 @@ fn row(
 
 /// Levels shown when there is room: the folder's entries are level 1.
 const MAX_DEPTH: usize = 4;
+
 /// Entries shown per folder (below the top level) when the preview is too short for everything.
 const CAP: usize = 2;
+
 /// A folder is read up to this many entries; more are reported as `N+ more`.
 const READ_CAP: usize = 200;
+
 /// Entries loaded for one preview, so a huge tree stays instant.
 const NODE_CAP: usize = 3000;
+
 /// A chain `a/b/c` of folders holding one folder each is merged into one row, up to this long.
 const CHAIN_CAP: usize = 16;
 
 /// One row of the tree: an entry with what is below it, or a run of empty folders.
 struct Node {
     e: Option<Entry>,
+
     /// Entries below it (loaded while the depth and node budgets last).
     kids: Vec<Node>,
+
     /// Its listing was cut at `READ_CAP`.
     unread: bool,
+
     /// A folder with nothing in it.
     empty: bool,
+
     /// More than one empty folder in a row, shown as one line (the count); the node has no entry.
     run: usize,
 }
@@ -308,16 +319,19 @@ pub fn render(path: &Path, cx: &ui::Context, opts: &Options) -> Result<Vec<Line<
     let mut budget = NODE_CAP;
     let (tree, unread) = load(path, MAX_DEPTH - 1, &mut budget);
     let walk = Walk { cx, opts, git: &git };
+
     let build = |cap: Option<usize>, depth: usize| {
         let mut out = Vec::new();
         flatten(&walk, &tree, unread, 1, cap, depth, &mut out);
         out
     };
+
     // Everything, if it fits.
     let full = build(None, MAX_DEPTH);
     if full.len() <= limit {
         return Ok(full);
     }
+
     // Else a few entries per folder, as deep as the room allows.
     for depth in (1..=MAX_DEPTH).rev() {
         let rows = build(Some(CAP), depth);
@@ -325,6 +339,7 @@ pub fn render(path: &Path, cx: &ui::Context, opts: &Options) -> Result<Vec<Line<
             return Ok(rows);
         }
     }
+
     let mut rows = build(Some(CAP), 1);
     rows.truncate(limit);
     Ok(rows)
@@ -366,8 +381,10 @@ pub fn list(path: &Path, cx: &ui::Context, opts: &Options) -> Result<Vec<Line<'s
         .filter(|e| e.file_name() != ".git")
         .filter_map(|e| {
             let md = e.metadata().ok()?;
+
             #[cfg(unix)]
             let mode = std::os::unix::fs::PermissionsExt::mode(&md.permissions());
+
             #[cfg(not(unix))]
             let mode = 0;
             Some(Entry {

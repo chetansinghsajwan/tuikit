@@ -9,6 +9,7 @@ impl App {
         if let Some(repo) = Repo::discover(&self.root) {
             self.repo = repo;
         }
+
         let mut refs = self.repo.refs().unwrap_or_default();
         // Local branches first (the checked-out one on top), then remotes, then tags.
         let rank = |r: &RefInfo| match r.kind {
@@ -19,9 +20,11 @@ impl App {
         refs.sort_by(|a, b| {
             rank(a).cmp(&rank(b)).then(b.is_head.cmp(&a.is_head)).then(b.time.cmp(&a.time))
         });
+
         // The row the cursor is on, by identity (before the refs change under it).
         let keep = self.ref_row_id(self.lists[0].cursor());
         self.branches = refs;
+
         // The commits are only loaded while their tab is shown.
         let limit = TAB_LOG_LIMIT;
         let commits = if self.tab != Tab::Commits {
@@ -47,25 +50,30 @@ impl App {
         } else {
             self.repo.commits(limit)
         };
+
         let mut commits = commits.unwrap_or_default();
         if self.filter.active() {
             let filter = self.filter.clone();
             commits = git_core::simplify(commits, move |c| filter.keeps(c));
         }
         self.commits = commits;
+
         self.graph_rows = if self.graph { git_core::graph(&self.commits) } else { Vec::new() };
         self.graph_w =
             self.graph_rows.iter().map(|r| r.cells.len()).max().unwrap_or(0).min(GRAPH_MAX);
+
         self.labels.clear();
         for r in &self.branches {
             self.labels.entry(r.oid.clone()).or_default().push(r.clone());
         }
+
         self.author_w = AUTHOR_COL;
         // The refs column is measured again on the next draw.
         self.refs_need = None;
         self.stashes = self.repo.stashes().unwrap_or_default();
         self.submodules = self.repo.submodules().unwrap_or_default();
         self.build_ref_rows(keep);
+
         for (i, len) in
             [self.ref_rows.len(), self.commits.len(), self.stashes.len(), self.submodules.len()]
                 .into_iter()

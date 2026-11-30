@@ -3,7 +3,9 @@
 
 /// The grid view and its editing state (cursor, edits, sort, find, undo).
 pub mod grid;
+
 /// The editor's actions and default keys.
 pub mod keys;
+
 /// The text model of a csv, tsv or psv file, shared with helix.
 pub mod table;

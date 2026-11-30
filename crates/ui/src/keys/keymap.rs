@@ -7,12 +7,16 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent};
 pub enum Feed {
     /// A binding completed: run this action.
     Run(&'static str),
+
     /// A sequence is under way (see `Keymap::menu`).
     Pending,
+
     /// A started sequence was cancelled with Esc: the key is used up.
     Cancelled,
+
     /// A started sequence met a key nothing is bound to (`Keymap::rejected` names the sequence): the key is used up.
     NoBinding,
+
     /// Not bound: the key is the caller's.
     Unbound,
 }
@@ -25,6 +29,7 @@ pub struct Keymap {
     pub(super) groups: Vec<(Vec<Chord>, &'static str)>,
     pub(super) bindings: Vec<(Vec<Chord>, &'static str)>,
     pub(super) pending: Vec<Chord>,
+
     /// The last sequence that ended on a key nothing was bound to.
     rejected: String,
 }
@@ -141,23 +146,27 @@ impl Keymap {
             self.pending.clear();
             return Feed::Cancelled;
         }
+
         self.pending.push(chord);
         if let Some((_, id)) = self.bindings.iter().find(|(seq, _)| *seq == self.pending) {
             self.pending.clear();
             return Feed::Run(id);
         }
+
         let n = self.pending.len();
         let longer =
             self.bindings.iter().any(|(seq, _)| seq.len() > n && seq[..n] == self.pending[..]);
         if longer {
             return Feed::Pending;
         }
+
         if n > 1 {
             // A key nothing is bound to inside a menu: name it, drop it, and keep the menu open.
             self.rejected = self.pending.iter().map(Chord::label).collect::<Vec<_>>().join(" ");
             self.pending.pop();
             return Feed::NoBinding;
         }
+
         self.pending.clear();
         Feed::Unbound
     }

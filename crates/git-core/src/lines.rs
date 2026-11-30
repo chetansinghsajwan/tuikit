@@ -10,6 +10,7 @@ use std::path::Path;
 pub enum LineKind {
     Added,
     Modified,
+
     /// Lines were removed after `line`; there is no row of its own.
     Deleted,
 }

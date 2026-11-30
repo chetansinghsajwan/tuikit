@@ -13,6 +13,7 @@ use ratatui::style::Style;
 
 /// Rows pinned above the scrolling ones, given the first row that scrolls.
 type Pinned<'l> = Box<dyn Fn(usize) -> Vec<usize> + 'l>;
+
 /// The depth of a row of a tree.
 type Depth<'l> = Box<dyn Fn(usize) -> usize + 'l>;
 
@@ -115,6 +116,7 @@ impl<F: FnMut(usize) -> Row> Component for TableView<'_, F> {
         if area.height == 0 {
             return;
         }
+
         let columns = self.columns;
         let header = self.header && area.height > 1;
         let body =
@@ -128,6 +130,7 @@ impl<F: FnMut(usize) -> Row> Component for TableView<'_, F> {
         let place = |placed: Vec<Option<Placed>>| -> Vec<Option<Placed>> {
             placed.into_iter().map(|p| p.map(|p| Placed { x: p.x + gutter as u16, ..p })).collect()
         };
+
         let page = usize::from(body.height);
         table.page = page;
         table.shown.clear();
@@ -135,6 +138,7 @@ impl<F: FnMut(usize) -> Row> Component for TableView<'_, F> {
         if let Some(col) = table.col {
             table.col = Some(col.min(columns.len().saturating_sub(1)));
         }
+
         if table.len == 0 {
             if header {
                 let wants = wants(table, columns, &[], header);
@@ -149,6 +153,7 @@ impl<F: FnMut(usize) -> Row> Component for TableView<'_, F> {
             }
             return;
         }
+
         table.clamp();
         let depth = self.depth.as_deref();
         let pinned = |first: usize| {
@@ -160,6 +165,7 @@ impl<F: FnMut(usize) -> Row> Component for TableView<'_, F> {
             rows.drain(..rows.len().saturating_sub(page - 1));
             rows
         };
+
         let mut first =
             follow_cursor(table.cursor, table.first_visible_row, page, table.len, table.scroll_off);
         // Pinned rows take lines from the window: scroll on until the cursor and its margin fit below them.
@@ -177,6 +183,7 @@ impl<F: FnMut(usize) -> Row> Component for TableView<'_, F> {
             .iter()
             .position(|c| c.kind == Kind::Cells && matches!(c.width, Width::Flex(_)))
             .or_else(|| columns.iter().position(|c| c.kind == Kind::Cells));
+
         let rows: Vec<(usize, Row, Vec<Option<Cell>>)> = table
             .shown
             .iter()
@@ -193,6 +200,7 @@ impl<F: FnMut(usize) -> Row> Component for TableView<'_, F> {
             .collect();
         let cells: Vec<&[Option<Cell>]> = rows.iter().map(|(_, _, c)| c.as_slice()).collect();
         let wants = wants(table, columns, &cells, header);
+
         if table.overflow == Overflow::Scroll
             && let Some(col) = table.col
         {
@@ -203,6 +211,7 @@ impl<F: FnMut(usize) -> Row> Component for TableView<'_, F> {
                 table.first_col += 1;
             }
         }
+
         let placed = place(resolve(columns, &wants, room, (table.overflow, table.first_col), gap));
         let at = row::Placement { columns, placed: &placed, separator: self.separator };
         if header {
@@ -210,6 +219,7 @@ impl<F: FnMut(usize) -> Row> Component for TableView<'_, F> {
         }
         let muted = cx.theme.colors.muted.into();
         let geometry = Rows::new(self.pane.unwrap_or(area), body);
+
         for (line, (index, row, cells)) in rows.into_iter().enumerate() {
             let y = body.y + line as u16;
             let state = State {

@@ -6,10 +6,12 @@ impl App {
     /// The filter popup: message, authors, categories, branches and date, with what is set chosen.
     pub(super) fn open_filter(&mut self) {
         use ui::multi::{Kind, Multi, Section};
+
         // The authors and categories of the history, the most frequent first.
         /// How often each author or category appears, to list the common ones first.
         type Counts = Vec<(usize, String)>;
         let (mut authors, mut cats): (Counts, Counts) = (Vec::new(), Vec::new());
+
         let bump = |list: &mut Vec<(usize, String)>, name: String| match list
             .iter_mut()
             .find(|(_, n)| *n == name)
@@ -17,16 +19,19 @@ impl App {
             Some((n, _)) => *n += 1,
             None => list.push((1, name)),
         };
+
         for k in self.repo.commits_all(TAB_LOG_LIMIT).unwrap_or_default() {
             bump(&mut authors, k.author.clone());
             if let Some(w) = ui::subject::category_word(&k.subject) {
                 bump(&mut cats, w);
             }
         }
+
         let ranked = |mut v: Vec<(usize, String)>| -> Vec<String> {
             v.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
             v.into_iter().map(|(_, n)| n).collect()
         };
+
         let f = &self.filter;
         let sections = vec![
             Section::new(
@@ -50,6 +55,7 @@ impl App {
                 f.since.iter().map(|(s, _)| s.clone()).collect(),
             ),
         ];
+
         self.mode = Mode::Popup(Multi::new("Filter commits", sections));
     }
 

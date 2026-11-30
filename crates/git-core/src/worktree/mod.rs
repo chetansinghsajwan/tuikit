@@ -15,8 +15,10 @@ use std::process::Command;
 pub enum ResetMode {
     /// Keep the index and the work tree.
     Soft,
+
     /// Keep the work tree, reset the index.
     Mixed,
+
     /// Reset both: changes are lost.
     Hard,
 }
@@ -35,6 +37,7 @@ pub enum Operation {
 pub enum Side {
     /// `HEAD` against the index: what the next commit contains.
     Staged,
+
     /// The index against the work tree: what is not staged yet (an untracked
     /// file counts as all added).
     Unstaged,

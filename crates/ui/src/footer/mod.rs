@@ -28,12 +28,16 @@ pub enum Footer<'a> {
     /// A prompt being typed: `label` in the accent color, then the `text` shown (masked for a
     /// password) with the cursor `cursor` cells into it.
     Prompt { label: &'a str, text: String, cursor: usize },
+
     /// A question that waits for a key (`Delete x? d again`).
     Question(String),
+
     /// The last message.
     Notice(&'a Notice),
+
     /// A job that runs, with a spinner.
     Busy(&'a str),
+
     /// The key hints or other quiet information.
     Hint(String),
 }

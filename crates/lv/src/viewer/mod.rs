@@ -27,6 +27,7 @@ enum Mode {
 pub struct Options {
     /// The log file to open; without one, standard input is read.
     pub file: Option<PathBuf>,
+
     /// Start on the first line instead of the newest.
     pub top: bool,
 }
@@ -34,12 +35,16 @@ pub struct Options {
 /// The viewer: the log plus what the user chose to see.
 pub struct Viewer {
     source: Source,
+
     /// The cursor, the scroll and the widths of the rows shown.
     list: Table,
+
     /// The lines the level filter lets through, as line numbers in order; `None` when it lets all.
     shown: Option<Vec<usize>>,
+
     /// Lines below this level are hidden; `Unknown` shows everything.
     min_level: Level,
+
     /// Whether the cursor stays on the newest line as the log grows. It is on while the cursor is on
     /// the last row, so moving up stops it and moving back down starts it again.
     is_following: bool,

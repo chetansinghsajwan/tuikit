@@ -82,6 +82,7 @@ impl Panel {
             return Outcome::None;
         };
         let dir = self.target_dir();
+
         // Work out every destination first, so two sources with one name do not collide.
         let mut pairs: Vec<(PathBuf, PathBuf)> = Vec::new();
         for src in &clip.paths {
@@ -97,6 +98,7 @@ impl Panel {
         if !clip.cut {
             self.clip = Some(clip.clone()); // a yank can be pasted again
         }
+
         let total = ops::total_size(&pairs.iter().map(|(s, _)| s.clone()).collect::<Vec<_>>());
         let progress = Arc::new(Progress {
             done: AtomicU64::new(0),
@@ -105,15 +107,18 @@ impl Panel {
             items: pairs.len(),
             cancel: AtomicBool::new(false),
         });
+
         let cut = clip.cut;
         let work = {
             let progress = progress.clone();
             move || run_paste(pairs, cut, &progress)
         };
+
         if self.opts.background_bytes.is_some_and(|min| total >= min) {
             self.job = Some(Job { progress, handle: std::thread::spawn(work), dir });
             return Outcome::None;
         }
+
         self.finish_paste(work(), dir)
     }
 

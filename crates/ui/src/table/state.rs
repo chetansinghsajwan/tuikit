@@ -23,32 +23,44 @@ pub struct Sort {
 pub struct Table {
     /// The row the cursor is on.
     pub(crate) cursor: usize,
+
     /// The first row of the scrolling window, as of the last frame. It is kept because the window
     /// cannot be worked out from the cursor alone: the cursor moves inside the window without
     /// scrolling it, and `follow_cursor` scrolls only as far as the `scroll_off` margin needs, from
     /// where the window was. Without it the window would jump to the same place around the cursor
     /// every frame, and a table that shrank under its old scroll could not be clamped.
     pub(crate) first_visible_row: usize,
+
     /// How many rows stay visible between the cursor and the edge while scrolling (vim's `scrolloff`).
     pub(crate) scroll_off: usize,
+
     /// The rows the last frame showed, for page moves.
     pub(crate) page: usize,
+
     /// How many rows the table has, as the tool last said with `set_len` or `set_rows`.
     pub(crate) len: usize,
+
     /// The rows the cursor can land on, ascending; `None` when every row can take it.
     selectable: Option<Vec<usize>>,
+
     /// The rows the last frame drew, top to bottom (pinned rows first).
     pub(crate) shown: Vec<usize>,
+
     /// What the table is sorted by, if anything; the header shows it.
     pub(crate) sort: Option<Sort>,
+
     /// The widths `Width::Fit` columns grew to, by column id and place.
     pub(crate) fit: Vec<(&'static str, usize, u16)>,
+
     /// The cursor's column in cell mode (`None`: the cursor is a whole row).
     pub(crate) col: Option<usize>,
+
     /// How many columns the last frame had, for column moves.
     pub(crate) cols: usize,
+
     /// The first column drawn when the table scrolls sideways.
     pub(crate) first_col: usize,
+
     /// What happens when the columns do not fit: drop some, or scroll sideways.
     pub(crate) overflow: Overflow,
 }

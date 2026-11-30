@@ -12,9 +12,11 @@ use ui::{Pane, graph};
 
 /// The widest the popup gets.
 const MAX_WIDTH: u16 = 110;
+
 /// The cells a popup's border and padding take across and down.
 const FRAME_W: usize = 4;
 const FRAME_H: usize = 2;
+
 /// The cells a field's name takes before its value.
 const NAME_W: usize = 10;
 
@@ -69,6 +71,7 @@ fn lines(cx: &ui::Context, d: &Details, width: usize, height: usize) -> Vec<Line
     let none = || vec![Span::styled("n/a", muted)];
     let optional = |value: &Option<String>| value.as_deref().map_or_else(none, text);
     let ratio = d.cpu / 100.0;
+
     let mut out = vec![
         Line::from(Span::styled(
             ui::list::fit(&d.name, width),
@@ -105,6 +108,7 @@ fn lines(cx: &ui::Context, d: &Details, width: usize, height: usize) -> Vec<Line
         field("folder", optional(&d.cwd)),
         field("command", if d.command.is_empty() { none() } else { text(&d.command) }),
     ];
+
     if !d.children.is_empty() && out.len() + 2 < height {
         out.push(Line::default());
         out.push(Line::from(Span::styled(format!("children {}", d.children.len()), muted)));
@@ -116,5 +120,6 @@ fn lines(cx: &ui::Context, d: &Details, width: usize, height: usize) -> Vec<Line
             ]));
         }
     }
+
     out
 }

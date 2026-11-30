@@ -22,8 +22,10 @@ pub const MAX_ROWS: u16 = 9;
 /// A snapshot of one path's properties, read once so drawing the panel never touches the disk.
 pub struct Meta {
     pub name: String,
+
     /// Where a symlink points, and whether that target is missing.
     pub link: Option<(String, bool)>,
+
     /// `rwxr-xr-x` style, nine characters (Unix only).
     pub perm: Option<String>,
     pub owner: Option<String>,
@@ -33,6 +35,7 @@ pub struct Meta {
     pub created: Option<SystemTime>,
     pub links: Option<u64>,
     pub mime: String,
+
     /// A label and value for the type-specific row.
     pub extra: Option<(&'static str, String)>,
 }
@@ -102,6 +105,7 @@ impl Meta {
         };
 
         let mut lines = vec![Line::from(name)];
+
         if let Some(p) = &self.perm {
             let mut spans = vec![label("Perm")];
             spans.extend(perm_spans(cx, p, true));
@@ -110,9 +114,11 @@ impl Meta {
         if let Some(o) = &self.owner {
             lines.push(Line::from(vec![label("Owner"), val(o.clone())]));
         }
+
         lines.push(Line::from(vec![label("Size"), val(size)]));
         lines.push(Line::from(vec![label("Modified"), val(time(self.modified))]));
         lines.push(Line::from(vec![label("Created"), val(time(self.created))]));
+
         if let Some(n) = self.links {
             lines.push(Line::from(vec![label("Links"), val(n.to_string())]));
         }
@@ -120,6 +126,7 @@ impl Meta {
         if let Some((l, v)) = &self.extra {
             lines.push(Line::from(vec![label(l), val(v.clone())]));
         }
+
         lines
     }
 
@@ -252,6 +259,7 @@ pub fn mode_of(m: &fs::Metadata) -> u32 {
         use std::os::unix::fs::PermissionsExt;
         m.permissions().mode()
     }
+
     #[cfg(not(unix))]
     {
         let _ = m;

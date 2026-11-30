@@ -3,8 +3,10 @@
 
 /// The scale at the left edge of a graph.
 mod axis;
+
 /// Two histories drawn as one graph.
 mod pair;
+
 /// Round values for the top of a graph.
 mod scale;
 
@@ -183,9 +185,11 @@ impl Component for MeterRow<'_> {
         if area.height == 0 || area.width <= fixed {
             return;
         }
+
         let muted = Style::new().fg(theme.colors.muted.into());
         let label = crate::list::fit(self.label, self.label_width);
         buf.set_stringn(area.x, area.y, label, self.label_width, muted);
+
         let tone = |v: f32| heat(theme, if self.reversed { 1.0 - v } else { v });
         let bar = Rect {
             x: area.x + self.label_width as u16 + 1,
@@ -195,6 +199,7 @@ impl Component for MeterRow<'_> {
         };
         let ratio = self.ratio.unwrap_or(0.0);
         meter(buf, bar, ratio, tone, theme.colors.border.into());
+
         let value = format!("{:>width$}", self.value, width = self.value_width);
         let color = match self.ratio {
             Some(ratio) => Style::new().fg(tone(ratio)),

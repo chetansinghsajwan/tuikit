@@ -16,6 +16,7 @@ use std::path::Path;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Icon {
     pub glyph: &'static str,
+
     /// `None` for a glyph that takes the colour of the style it is drawn in (guides, folds, rules).
     pub color: Option<Color>,
 }
@@ -56,33 +57,47 @@ fn find(table: &[(&'static str, &'static str, u32)], key: &str) -> Option<Icon> 
 pub struct IconProvider {
     /// The Bluetooth rune, for the Bluetooth pane.
     pub bluetooth: Icon,
+
     /// A Wi-Fi symbol, for the Wi-Fi pane.
     pub wifi: Icon,
+
     /// A git branch, for branch rows.
     pub branch: Icon,
+
     /// A git commit, for commit rows.
     pub commit: Icon,
+
     /// An archive box, for stash rows.
     pub stash: Icon,
+
     /// A git box, for submodules (a folder that is a repository of its own).
     pub submodule: Icon,
+
     /// The git logo, for git panes (yazi's color for git files).
     pub git: Icon,
+
     /// A warning triangle, for the diagnostics pane.
     pub diagnostics: Icon,
+
     /// The arrow of a folded row (with the space after it).
     pub fold_closed: Icon,
+
     /// The arrow of an unfolded row (with the space after it).
     pub fold_open: Icon,
+
     /// The vertical line of tree guides and table borders.
     pub guide: Icon,
+
     /// A marked row of a list or table.
     pub mark: Icon,
+
     /// The horizontal rule.
     pub divider: Icon,
+
     /// The left and right ends of a horizontal rule that cuts across a frame.
     pub divider_left: Icon,
     pub divider_right: Icon,
+
     /// The rounded caps of a pill (Powerline glyphs, so they need a Nerd Font like the icons).
     pub pill_left: Icon,
     pub pill_right: Icon,

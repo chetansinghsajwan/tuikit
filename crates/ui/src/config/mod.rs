@@ -27,8 +27,10 @@ use std::sync::OnceLock;
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Config {
     pub leader: Option<String>,
+
     /// `on`, `reduced` or `off` (see `anim`).
     pub animations: Option<String>,
+
     /// How fast motion plays: 1.0 as designed, 2.0 twice as fast (see `anim::speed`).
     pub animation_speed: Option<f32>,
 
@@ -54,6 +56,7 @@ struct File {
     animations: Option<String>,
     animation_speed: Option<f32>,
     log_level: Option<String>,
+
     #[serde(default)]
     keys: BTreeMap<String, Keys>,
 }

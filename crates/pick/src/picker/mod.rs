@@ -32,48 +32,64 @@ mod tests;
 pub struct Picker {
     live: Option<LiveSource>,
     row_style: RowStyle,
+
     /// The input carries times (`--timestamps`): the rows show how long ago.
     timestamps: bool,
     opts: PickerOptions,
     nucleo: Nucleo<Candidate>,
     matcher: Matcher,
     input: Input,
+
     /// The toggles and file filters of a grep: `alt-c` case, `alt-w` whole word, `alt-r` regex, `alt-i` include, `alt-e` exclude.
     grep_opts: grep::Options,
     include: Input,
     exclude: Input,
+
     /// Which line takes the typing in grep mode.
     field: Field,
     last_query: String,
+
     /// The cursor and the scroll over the rows drawn: the matched list, or the hierarchy's rows
     /// (whose headers the cursor skips).
     list: ui::table::Table,
     marked: ui::table::Marks<String>,
     git: Option<(Repo, Status)>,
     preview: Option<Preview>,
+
     /// Stops the running grep search.
     cancel: Arc<AtomicBool>,
+
     /// Where the preview is scrolled to.
     scroll: ui::scroll::PreviewScroll,
+
     /// Pane title override (`--title`).
     title: Option<String>,
+
     /// Icon before the title (git pickers).
     icon: Option<ui::icons::Icon>,
+
     /// External preview command for candidates that are plain text (`--preview-cmd`).
     preview_cmd: Option<crate::preview_cmd::PreviewCmd>,
+
     /// In-process preview for candidates that are plain text, supplied by the embedding tool.
     preview_fn: Option<PreviewFn>,
+
     /// Keys that accept and report themselves (`--expect`).
     expect: Vec<(String, KeyEvent)>,
+
     /// Fixed lines under the prompt (`--header-lines`).
     header: Vec<String>,
+
     /// A rule between the prompt and what is under it (`--separator`).
     separator: bool,
+
     /// Show path candidates as a directory hierarchy (see `set_tree`).
     tree_on: bool,
+
     /// The hierarchy of the current results; `None` when the list is flat.
     tree: Option<crate::tree::Tree>,
     tree_dirty: bool,
+
     /// Above this many results the list stays flat (a tree of everything is no help).
     tree_limit: u32,
 }
@@ -265,11 +281,13 @@ impl Picker {
             self.tree = None;
             return;
         }
+
         let n = self.matched();
         if n == 0 || n > self.tree_limit {
             self.tree = None;
             return;
         }
+
         let snap = self.nucleo.snapshot();
         // Candidates that name what they sit inside (symbols) build their own hierarchy.
         let hier: Option<Vec<crate::tree::HierEntry>> = (0..n)
@@ -285,10 +303,12 @@ impl Picker {
             }
             _ => None,
         };
+
         if let Some(tree) = built {
             self.install_tree(tree);
             return;
         }
+
         let mut entries = Vec::with_capacity(n as usize);
         for idx in 0..n {
             let Some(item) = snap.get_matched_item(idx) else { continue };
@@ -300,6 +320,7 @@ impl Picker {
                 }
             }
         }
+
         self.install_tree(crate::tree::build(entries, !self.input.value().is_empty()));
     }
 

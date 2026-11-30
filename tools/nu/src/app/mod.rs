@@ -34,10 +34,13 @@ const ORDER: [Focus; 2] = [Focus::Wifi, Focus::Bluetooth];
 /// What the keys mean right now: normal browsing, or answering a prompt.
 enum Mode {
     Normal,
+
     /// The password of this network.
     Password(String, Input),
+
     /// Forget this Wi-Fi network.
     ForgetWifi(String),
+
     /// Forget this Bluetooth device (address and name).
     ForgetDevice(String, String),
 }
@@ -51,6 +54,7 @@ pub struct App {
     bt: Arc<dyn Bluetooth>,
     wifi_status: Status,
     networks: Vec<Network>,
+
     /// Why Wi-Fi is unavailable (no NetworkManager, no D-Bus), if it is.
     wifi_error: Option<String>,
     bt_status: BtStatus,
@@ -403,6 +407,7 @@ impl App {
 }
 
 mod render;
+
 #[cfg(test)]
 use render::*;
 

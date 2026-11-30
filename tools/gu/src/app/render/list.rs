@@ -78,6 +78,7 @@ impl App {
     pub(in crate::app) fn fit_columns(&mut self, width: u16, cx: &ui::Context) {
         /// The least width the commit message keeps before the refs column has to shrink.
         const MIN_SUBJECT: usize = 24;
+
         // Every column has one width, whatever the commits are: the refs column too (when any commit
         // has a ref).
         let refs_need = *self.refs_need.get_or_insert_with(|| {
@@ -93,6 +94,7 @@ impl App {
                 .max()
                 .unwrap_or(0)
         });
+
         let width = usize::from(width);
         let mut fixed = if self.graph { self.graph_w + 1 } else { 0 };
         if self.cols.show_hash {
@@ -104,11 +106,13 @@ impl App {
         if self.cols.show_absolute_time {
             fixed += 18;
         }
+
         let name_w = if self.cols.show_author_name { AUTHOR_COL } else { 2 };
         if self.cols.show_author {
             fixed += name_w + 1;
         }
         self.author_w = name_w;
+
         let free = width.saturating_sub(fixed);
         let refs_on = self.cols.show_refs && refs_need > 0;
         self.refs_w = match (refs_on, self.cols.show_subject) {
@@ -117,6 +121,7 @@ impl App {
             // No message: the refs take the rest of the row.
             (true, false) => free.saturating_sub(1).max(refs_need.min(free)),
         };
+
         if !self.cols.show_subject
             && !refs_on
             && self.cols.show_author

@@ -13,11 +13,14 @@ const EVERY: Duration = Duration::from_secs(2);
 #[derive(Debug, Clone, PartialEq)]
 pub struct Gpu {
     pub name: String,
+
     /// How busy, 0 to 100.
     pub percent: f32,
+
     /// Video memory in bytes.
     pub memory_used: u64,
     pub memory_total: u64,
+
     /// Degrees Celsius, when it says.
     pub celsius: Option<f32>,
 }
@@ -27,6 +30,7 @@ pub struct Gpu {
 enum Source {
     /// The sysfs folder of an AMD card (`/sys/class/drm/card0/device`).
     Amd(PathBuf),
+
     /// The path of `nvidia-smi`.
     Nvidia(PathBuf),
 }

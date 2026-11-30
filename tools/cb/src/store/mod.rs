@@ -7,6 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Entries kept; the oldest go first.
 pub const MAX_ENTRIES: usize = 1000;
+
 /// Separates entries in the history file. Text cannot hold a NUL, so it never clashes.
 const SEP: char = '\0';
 
@@ -14,6 +15,7 @@ const SEP: char = '\0';
 pub struct Entry {
     /// Seconds since the epoch when it was copied.
     pub time: u64,
+
     /// The copied text.
     pub text: String,
 }

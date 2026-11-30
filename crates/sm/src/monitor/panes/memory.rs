@@ -18,9 +18,11 @@ const HISTORY_ROWS: u16 = 4;
 /// `shown` (0 to 1), which glides to the true ratio.
 struct Gauge<'a> {
     label: &'a str,
+
     /// What is used and the total, or `None` when the machine does not say (an empty bar and `n/a`).
     usage: Option<(u64, u64)>,
     shown: f32,
+
     /// More about it after the numbers (a disk's reads, writes and health).
     notes: Vec<Span<'static>>,
 }
@@ -40,6 +42,7 @@ impl Monitor {
         if y + 1 >= area.bottom() {
             return area.bottom();
         }
+
         let muted = Style::new().fg(theme.colors.muted.into());
         let mut spans = vec![Span::raw(label.to_string())];
         match usage {
@@ -54,6 +57,7 @@ impl Monitor {
             None => spans.push(Span::styled("  n/a", muted)),
         }
         spans.extend(notes);
+
         let row = |y| Rect { y, height: 1, ..area };
         Paragraph::new(Line::from(spans)).render(row(y), buf);
         graph::meter(
@@ -63,6 +67,7 @@ impl Monitor {
             |place| graph::heat(theme, place),
             theme.colors.border.into(),
         );
+
         // A blank row before the next meter.
         y + 3
     }

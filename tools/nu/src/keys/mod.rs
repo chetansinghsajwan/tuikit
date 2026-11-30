@@ -6,6 +6,7 @@ use ui::keys::Commands;
 
 /// The default keys of both panes' actions.
 mod binds;
+
 /// The actions of both panes.
 mod commands;
 

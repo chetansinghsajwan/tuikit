@@ -36,6 +36,7 @@ pub(super) struct Row {
     pub(super) old_no: Option<u32>,
     pub(super) new_no: Option<u32>,
     pub(super) cells: Vec<Cell>,
+
     /// The row tint.
     pub(super) bg: Option<Color>,
 }

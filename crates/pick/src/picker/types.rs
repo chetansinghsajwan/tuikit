@@ -7,6 +7,7 @@ use super::*;
 pub enum Mode {
     /// Fuzzy-filter the candidates pushed through `injector()`.
     Fuzzy,
+
     /// The query is a regex searched for in the files under `root`; matches are
     /// the candidates.
     Grep,
@@ -24,6 +25,7 @@ pub(super) enum Field {
 #[derive(Debug, Clone)]
 pub struct PickerOptions {
     pub mode: Mode,
+
     /// Candidates are paths relative to `root`: path-aware scoring, preview and git state.
     /// Always true in `Mode::Grep`.
     pub paths: bool,
@@ -41,9 +43,11 @@ pub type PreviewFn = Arc<dyn Fn(&str, u16, &Theme) -> Vec<Line<'static>> + Send 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Action {
     None,
+
     /// The user accepted: the marked candidates, or the highlighted one
     /// (`Candidate::output` form).
     Accept(Vec<String>),
+
     /// One of the `--expect` keys was pressed: its name and the selection
     /// (like `Accept`). The host runs the action tied to the key.
     AcceptWith(String, Vec<String>),
