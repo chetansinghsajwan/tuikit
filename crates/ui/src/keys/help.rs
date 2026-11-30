@@ -7,7 +7,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph, Widget};
 
-/// The `?` help: a scrollable popup listing every action with its keys. `/` starts a search
+/// The `?` help: a scrollable popup listing every command with its keys. `/` starts a search
 /// that filters the rows by name, keys or description.
 #[derive(Debug, Default, Clone)]
 pub struct Help {

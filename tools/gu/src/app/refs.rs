@@ -118,10 +118,10 @@ impl App {
         self.tab == Tab::Commits && self.commit_files.is_some()
     }
 
-    /// The actions of the files of a commit: the tree folds, `back` goes back to the commits. The
+    /// The commands of the files of a commit: the tree folds, `back` goes back to the commits. The
     /// movement is the shared one (the tree is the list `Navigable` walks while it shows), the
     /// diff keys are the panes' own. `true` when `id` was one of these.
-    pub(super) fn commit_files_action(&mut self, id: &str) -> bool {
+    pub(super) fn commit_files_command(&mut self, id: &str) -> bool {
         let Some(cf) = self.commit_files.as_mut() else { return false };
         let before = cf.list.cursor();
         let depth_of = |r: &FileRow| match r {

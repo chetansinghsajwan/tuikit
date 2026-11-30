@@ -1,5 +1,5 @@
-//! The explorer's actions and their default keys (see `docs/usage-design.md`): the shared verbs
-//! are single keys, everything else is under the leader menu. Each domain declares its own actions
+//! The explorer's commands and their default keys (see `docs/usage-design.md`): the shared verbs
+//! are single keys, everything else is under the leader menu. Each domain declares its own commands
 //! next to the code that runs them (`panel/<domain>.rs`); this module only combines them.
 
 use std::sync::LazyLock;
@@ -21,7 +21,7 @@ pub const GROUPS: &[Group] = &[
 pub fn hosted_commands() -> Commands {
     let shell_owned = |id: &str| id.starts_with("nav.") || matches!(id, "palette" | "help");
     Commands {
-        actions: COMMANDS.actions.iter().filter(|a| !shell_owned(a.id)).cloned().collect(),
+        commands: COMMANDS.commands.iter().filter(|a| !shell_owned(a.id)).cloned().collect(),
         default_bindings: COMMANDS
             .default_bindings
             .iter()
@@ -31,9 +31,9 @@ pub fn hosted_commands() -> Commands {
     }
 }
 
-/// The ids of `COMMANDS`, to tell the panel's own actions from a host's.
-pub fn is_own_action(id: &str) -> bool {
-    COMMANDS.actions.iter().any(|a| a.id == id)
+/// The ids of `COMMANDS`, to tell the panel's own commands from a host's.
+pub fn is_own_command(id: &str) -> bool {
+    COMMANDS.commands.iter().any(|a| a.id == id)
 }
 
 #[cfg(test)]

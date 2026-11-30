@@ -7,20 +7,20 @@ Applies to `fe`, `tb` (table editor), `pick`, `pv` (where interactive), `gu`, th
 ## Rules
 
 1. **One grammar.** The same key means the same verb in every tool. A tool never uses another key for a verb in the table below.
-2. **Discoverable.** Every action can be found by name (palette) and by key (`?`, Quick Keys). Hints on screen come from the same registry, so they cannot go stale.
-3. **One engine.** `ui::keys` does dispatch, Quick Keys, the palette, help, hints, clash detection and user config. A tool declares its actions and implements them.
-4. **Configurable once.** One user config (TOML) rebinds an action everywhere it appears.
+2. **Discoverable.** Every command can be found by name (palette) and by key (`?`, Quick Keys). Hints on screen come from the same registry, so they cannot go stale.
+3. **One engine.** `ui::keys` does dispatch, Quick Keys, the palette, help, hints, clash detection and user config. A tool declares its commands and implements them.
+4. **Configurable once.** One user config (TOML) rebinds a command everywhere it appears.
 5. **Embeddable.** In a host (a helix dock) the host's leader always reaches the host, unless the tool is taking typed text. Keys the tool does not claim go to the host.
-6. **Safe.** Destructive actions ask first, and `d` again confirms. `Esc` always backs out.
+6. **Safe.** Destructive commands ask first, and `d` again confirms. `Esc` always backs out.
 
-## Finding actions
+## Finding commands
 
-| What        | Key           | Notes                                                                                                                                         |
-| ----------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Quick Keys  | `Space`       | the leader popup: the tool's grouped actions, fixed size                                                                                      |
-| Palette     | `Space Space` | every action by name, with description and key; recently used first (20 kept per tool, `~/.local/state/ui/recent`, `UI_RECENT_FILE` moves it) |
-| Keys help   | `?`           | the keys of the current pane, searchable                                                                                                      |
-| Unbound key | any           | named in the footer (`space z is not bound`), the popup stays open                                                                            |
+| What        | Key           | Notes                                                                                                                                          |
+| ----------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Quick Keys  | `Space`       | the leader popup: the tool's grouped commands, fixed size                                                                                      |
+| Palette     | `Space Space` | every command by name, with description and key; recently used first (20 kept per tool, `~/.local/state/ui/recent`, `UI_RECENT_FILE` moves it) |
+| Keys help   | `?`           | the keys of the current pane, searchable                                                                                                       |
+| Unbound key | any           | named in the footer (`space z is not bound`), the popup stays open                                                                             |
 
 - Single letters are for the shared verbs. Anything else tool-specific goes under the leader, so tools cannot clash.
 - Helix keeps `:` as its own command line.
@@ -34,7 +34,7 @@ Applies to `fe`, `tb` (table editor), `pick`, `pv` (where interactive), `gu`, th
 | `ctrl-j` `ctrl-k`                  | move five                                                                                                     | everywhere `j` `k` move                      |
 | `g` `G`, `home` `end`              | top, bottom                                                                                                   | every list                                   |
 | `ctrl-d` `ctrl-u`                  | scroll the preview half a page (the mouse wheel over the preview scrolls it too; `ui::scroll::PreviewScroll`) | wherever a preview shows                     |
-| `Enter`                            | the primary action: open, accept, check out                                                                   | all                                          |
+| `Enter`                            | the primary command: open, accept, check out                                                                  | all                                          |
 | `l` `h`                            | go in or expand, go out or collapse                                                                           | trees (files, symbols, commit files, status) |
 | `Tab`                              | mark for multi-select                                                                                         | files, pick                                  |
 | `/`                                | filter or search this list                                                                                    | all lists                                    |
@@ -63,7 +63,7 @@ In text, `ctrl-h` `ctrl-l` jump by words and stop at the end of a line first.
 
 One system for every tool (`ui::tabs`): open next to the active tab, close (the last tab stays), reopen (10 kept), next and previous with wrap, jump, move, duplicate.
 
-| Key               | Action                                                      |
+| Key               | Command                                                     |
 | ----------------- | ----------------------------------------------------------- |
 | `Space t` `n` `c` | new, close                                                  |
 | `Space t` `l` `h` | next, previous                                              |
@@ -83,7 +83,7 @@ Tools that show files or git state follow changes made outside them (`ui::watch`
 
 ```toml
 leader = "space"
-[keys]                          # action id -> key or keys; an empty list unbinds
+[keys]                          # command id -> key or keys; an empty list unbinds
 "nav.down" = ["j", "down"]
 "remote.push" = "leader r p"
 ```
@@ -119,9 +119,9 @@ Tool names: `gu`, `fe`, `tb`, `nu`, `hx-ui` (the helix docks; not `helix`, which
 
 ## Checklist for a new tool
 
-1. Declare actions in the registry: shared verbs first, the rest under the leader.
-2. Every action has a name and a description (the registry test fails otherwise, and when two actions share a key).
-3. `Esc` and `q` as above; destructive actions confirm.
+1. Declare commands in the registry: shared verbs first, the rest under the leader.
+2. Every command has a name and a description (the registry test fails otherwise, and when two commands share a key).
+3. `Esc` and `q` as above; destructive commands confirm.
 4. Passes the host's leader through when embedded; reports typing.
 5. Uses `ui` for rows, prompts, panes, popups and icons.
 6. Standard flags and exit codes if standalone.

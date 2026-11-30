@@ -1,4 +1,4 @@
-//! The default keys of the runner's own actions.
+//! The default keys of the runner's own commands.
 
 use ui::keys::DefaultBinding;
 
@@ -14,7 +14,7 @@ pub(super) const NAV: &[DefaultBinding] = &[
     DefaultBinding { id: "nav.bottom", keys: &["G", "end"] },
 ];
 
-/// The default keys of the shared preview actions.
+/// The default keys of the shared preview commands.
 pub(super) const PREVIEW: &[DefaultBinding] = &[
     DefaultBinding { id: "preview.up", keys: &["ctrl-u"] },
     DefaultBinding { id: "preview.down", keys: &["ctrl-d"] },

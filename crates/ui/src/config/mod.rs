@@ -6,7 +6,7 @@
 //! animation_speed = 1.0       # 2.0 moves twice as fast, 0.5 half as fast
 //! log_level = "info"          # what the tool writes to its log: error, warn, info, debug or trace
 //!
-//! [keys]                      # action id -> key(s); an empty list unbinds the action
+//! [keys]                      # command id -> key(s); an empty list unbinds the command
 //! "nav.down" = ["j", "down"]
 //! "change.stage" = "s"
 //! "remote.push" = "leader r p"
@@ -37,7 +37,7 @@ pub struct Config {
     /// How much the tool writes to its log: `error`, `warn`, `info`, `debug` or `trace` (see `logging`).
     pub log_level: Option<String>,
 
-    /// Action id -> its keys.
+    /// Command id -> its keys.
     pub keys: BTreeMap<String, Vec<String>>,
 }
 

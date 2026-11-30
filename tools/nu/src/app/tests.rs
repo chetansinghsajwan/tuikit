@@ -251,7 +251,7 @@ fn focus_leader_menu_palette_help_and_quit() {
         assert!(names.contains(&want), "{want} in {names:?}");
     }
     assert_eq!(app.handle_event(&key(KeyCode::Char(' '))), Request::Palette);
-    // The palette lists the focused pane's actions.
+    // The palette lists the focused pane's commands.
     let ids: Vec<&str> = app.dispatcher.palette_rows(app.context()).iter().map(|r| r.id).collect();
     assert!(ids.contains(&"wifi.scan") && !ids.contains(&"bt.scan"), "{ids:?}");
     press(&mut app, "2");

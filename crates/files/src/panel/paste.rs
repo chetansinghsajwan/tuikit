@@ -140,7 +140,7 @@ impl Panel {
         if result.moved.is_empty() { Outcome::None } else { Outcome::Moved(result.moved) }
     }
 
-    /// If the background paste has ended, apply it; the action it produces waits in
+    /// If the background paste has ended, apply it; the command it produces waits in
     /// `pending` for the next event.
     pub(super) fn poll_job(&mut self) {
         if self.job.as_ref().is_some_and(|j| j.handle.is_finished()) {
@@ -151,9 +151,9 @@ impl Panel {
                 failed: vec!["paste crashed".into()],
             });
             self.redraw = true;
-            let action = self.finish_paste(result, job.dir);
-            if action != Outcome::None {
-                self.pending = Some(action);
+            let command = self.finish_paste(result, job.dir);
+            if command != Outcome::None {
+                self.pending = Some(command);
             }
         }
     }

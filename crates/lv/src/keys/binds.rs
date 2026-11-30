@@ -1,8 +1,8 @@
-//! The default keys of the viewer's actions.
+//! The default keys of the viewer's commands.
 
 use ui::keys::DefaultBinding;
 
-/// The default keys of [`ACTIONS`](super::ACTIONS).
+/// The default keys of [`COMMANDS`](super::COMMANDS).
 pub const DEFAULT_BINDINGS: &[DefaultBinding] = &[
     DefaultBinding { id: "search.start", keys: &["/", "leader s s"] },
     DefaultBinding { id: "search.next", keys: &["n", "leader s n"] },

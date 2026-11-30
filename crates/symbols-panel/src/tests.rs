@@ -29,7 +29,7 @@ fn key(c: KeyCode) -> Event {
     Event::Key(KeyEvent::new(c, KeyModifiers::NONE))
 }
 
-/// Sends the keys named by `s` to the panel and returns the last action.
+/// Sends the keys named by `s` to the panel and returns the last command.
 fn press(p: &mut Panel, s: &str) -> Action {
     let mut last = Action::None;
     for c in s.chars() {

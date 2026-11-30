@@ -1,10 +1,10 @@
-//! Commits: their actions, prompts and questions.
+//! Commits: their commands, prompts and questions.
 
 use super::*;
 
 impl App {
-    /// The actions that act on the highlighted commit.
-    pub(super) fn commit_action(&mut self, id: &str) {
+    /// The commands that act on the highlighted commit.
+    pub(super) fn commit_command(&mut self, id: &str) {
         let Some(k) = self.commits.get(self.lists[1].cursor()).cloned() else { return };
         match id {
             "commit.copy_hash" => match ui::clipboard::copy(&k.oid) {

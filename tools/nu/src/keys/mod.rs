@@ -1,13 +1,13 @@
-//! `nu`'s actions and default keys (see `docs/usage-design.md`): both panes share the pane
+//! `nu`'s commands and default keys (see `docs/usage-design.md`): both panes share the pane
 //! switching and quit (movement, palette and help come from the runner); each pane adds its own.
 
 use commands::{BLUETOOTH, COMMON, WIFI};
 use ui::keys::Commands;
 
-/// The default keys of both panes' actions.
+/// The default keys of both panes' commands.
 mod binds;
 
-/// The actions of both panes.
+/// The commands of both panes.
 mod commands;
 
 /// The commands of both panes.

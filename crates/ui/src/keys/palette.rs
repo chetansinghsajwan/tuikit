@@ -1,4 +1,4 @@
-/// One action as the palette and the help list it.
+/// One command as the palette and the help list it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Row {
     pub id: &'static str,
@@ -11,9 +11,9 @@ pub struct Row {
 }
 
 impl super::keymap::Keymap {
-    /// Every action, in the order the tool declared them.
+    /// Every command, in the order the tool declared them.
     pub fn rows(&self) -> Vec<Row> {
-        self.actions
+        self.commands
             .iter()
             .map(|a| Row {
                 id: a.id,

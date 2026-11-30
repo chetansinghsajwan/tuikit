@@ -1,16 +1,16 @@
-//! The monitor's actions and default keys (see `docs/usage-design.md`).
+//! The monitor's commands and default keys (see `docs/usage-design.md`).
 
-/// The default keys of the actions.
+/// The default keys of the commands.
 mod binds;
 
-/// The actions and the names of the leader menus.
+/// The commands and the names of the leader menus.
 mod commands;
 
-pub use commands::{ACTIONS, GROUPS};
+pub use commands::{COMMANDS, GROUPS};
 
-/// The actions and their default keys together, as a keymap takes them.
+/// The commands and their default keys together, as a keymap takes them.
 pub fn commands() -> ui::keys::Commands {
-    ui::keys::Commands::of(ACTIONS, binds::DEFAULT_BINDINGS)
+    ui::keys::Commands::of(COMMANDS, binds::DEFAULT_BINDINGS)
 }
 
 /// Tests for the key table.

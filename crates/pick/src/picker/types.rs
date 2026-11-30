@@ -1,4 +1,4 @@
-//! The kinds of things a picker holds: modes, options, actions, the preview.
+//! The kinds of things a picker holds: modes, options, commands, the preview.
 
 use super::*;
 
@@ -49,7 +49,7 @@ pub enum Action {
     Accept(Vec<String>),
 
     /// One of the `--expect` keys was pressed: its name and the selection
-    /// (like `Accept`). The host runs the action tied to the key.
+    /// (like `Accept`). The host runs the command tied to the key.
     AcceptWith(String, Vec<String>),
     Cancel,
 }

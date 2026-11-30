@@ -45,7 +45,7 @@ impl Keymap {
                 continue;
             }
             if seq.len() == n + 1 {
-                let name = self.actions.iter().find(|a| a.id == *id).map(|a| a.name).unwrap_or(id);
+                let name = self.commands.iter().find(|a| a.id == *id).map(|a| a.name).unwrap_or(id);
                 entries.push(MenuEntry { key: next.label(), name: name.to_string(), group: false });
             } else {
                 let mut prefix = self.pending.clone();

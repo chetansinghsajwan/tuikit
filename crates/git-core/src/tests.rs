@@ -1,5 +1,5 @@
 //! Integration tests against real throwaway git repos:
-//! status, history, patches and the git actions.
+//! status, history, patches and the git commands.
 
 use super::*;
 use std::fs;
@@ -683,7 +683,7 @@ fn submodules_are_listed_and_show_in_status() {
     assert!(deep.get(Path::new("mod/new.txt")).is_some());
     // A folder view asks for the kinds beneath it: the submodule's own change counts.
     assert_eq!(st.dir_kinds(Path::new("mod")), vec![Kind::Modified]);
-    // Actions on a file inside the submodule run in the submodule's own repo.
+    // Commands on a file inside the submodule run in the submodule's own repo.
     let inner = Path::new("mod/new.txt").to_path_buf();
     assert!(r.owner(&inner).is_some() && r.owner(Path::new("mod")).is_none());
     r.stage(std::slice::from_ref(&inner)).unwrap();

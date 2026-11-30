@@ -54,7 +54,7 @@ fn drawn_details(width: u16, height: u16) -> Option<Vec<String>> {
     let mut buf = Buffer::empty(area);
     monitor.render(&cx, area, &mut buf);
     let mut host = app::NoHost;
-    monitor.run_action("proc.details", &mut host);
+    monitor.run_command("proc.details", &mut host);
     monitor.render(&cx, area, &mut buf);
     if std::env::var_os("SM_SHOW").is_some() {
         println!("{}", lines(&buf).join("\n"));
@@ -132,12 +132,12 @@ fn tabs_wrap_around_and_the_process_keys_wait_for_a_screen_with_processes() {
     assert_eq!(monitor.tab, Tab::Overview);
     monitor.tab_select(1);
     let mut host = app::NoHost;
-    monitor.run_action("proc.details", &mut host);
+    monitor.run_command("proc.details", &mut host);
     assert!(matches!(monitor.mode, Mode::Normal), "no list to open details on in the CPU tab");
-    monitor.run_action("panel.cpu", &mut host);
+    monitor.run_command("panel.cpu", &mut host);
     assert!(monitor.panels.is_shown(Panel::Cpu), "panels are toggled on the overview only");
     monitor.tab_select(5);
-    monitor.run_action("proc.details", &mut host);
+    monitor.run_command("proc.details", &mut host);
     assert!(matches!(monitor.mode, Mode::Details(_)));
 }
 

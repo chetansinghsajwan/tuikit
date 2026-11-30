@@ -61,7 +61,7 @@ fn key(c: KeyCode) -> Event {
     Event::Key(KeyEvent::new(c, KeyModifiers::NONE))
 }
 
-/// Sends the keys named by `s` to the panel and returns the last action.
+/// Sends the keys named by `s` to the panel and returns the last command.
 fn press(p: &mut Panel, s: &str) -> Outcome {
     let mut last = Outcome::None;
     for c in s.chars() {
@@ -289,7 +289,7 @@ fn a_clean_repo_and_a_non_repo() {
 }
 
 #[test]
-fn space_opens_the_leader_menu_with_the_actions_and_the_palette_and_help_ask_the_host() {
+fn space_opens_the_leader_menu_with_the_commands_and_the_palette_and_help_ask_the_host() {
     let d = repo("leader");
     let mut p = Panel::new(&d).unwrap();
     assert_eq!(press(&mut p, " "), Outcome::None);
@@ -298,11 +298,11 @@ fn space_opens_the_leader_menu_with_the_actions_and_the_palette_and_help_ask_the
     for want in ["stage or unstage", "unstage", "commit", "discard", "commands"] {
         assert!(names.contains(&want), "{want} in {names:?}");
     }
-    // Space then Space is the palette; `?` is the help; the host's own actions come back as commands.
+    // Space then Space is the palette; `?` is the help; the host's own commands come back as commands.
     assert_eq!(press(&mut p, " "), Outcome::Palette);
     assert_eq!(press(&mut p, "?"), Outcome::Help);
     let extra = ui::keys::Commands::of(
-        &[ui::keys::Action { id: "pane.next", name: "next pane", desc: "x", basic: true }],
+        &[ui::keys::Command { id: "pane.next", name: "next pane", desc: "x", basic: true }],
         &[ui::keys::DefaultBinding { id: "pane.next", keys: &["tab"] }],
     );
     let mut p = Panel::with_commands(&d, "space", extra, &[]).unwrap();

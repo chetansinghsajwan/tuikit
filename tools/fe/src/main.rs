@@ -1,13 +1,13 @@
 //! `fe`: the standalone file explorer (tree, preview pane, tabs) on the same
 //! panel the editors embed.
 
-/// The explorer itself: terminal setup, tabs, preview and the actions around the shared panel.
+/// The explorer itself: terminal setup, tabs, preview and the commands around the shared panel.
 mod app;
 
-/// The default keys of the explorer's own actions.
+/// The default keys of the explorer's own commands.
 mod binds;
 
-/// The standalone explorer's own actions.
+/// The standalone explorer's own commands.
 mod commands;
 
 use clap::{Parser, Subcommand};

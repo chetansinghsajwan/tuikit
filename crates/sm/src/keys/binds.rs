@@ -1,8 +1,8 @@
-//! The default keys of the monitor's actions.
+//! The default keys of the monitor's commands.
 
 use ui::keys::DefaultBinding;
 
-/// The default keys of [`ACTIONS`](super::ACTIONS).
+/// The default keys of [`COMMANDS`](super::COMMANDS).
 pub const DEFAULT_BINDINGS: &[DefaultBinding] = &[
     DefaultBinding { id: "sort.next", keys: &["s", "leader s n"] },
     DefaultBinding { id: "sort.reverse", keys: &["r", "leader s r"] },

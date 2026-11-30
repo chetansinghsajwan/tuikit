@@ -3,8 +3,8 @@
 use super::*;
 
 impl App {
-    /// The actions that change what the list shows.
-    pub(super) fn view_action(&mut self, id: &str) -> bool {
+    /// The commands that change what the list shows.
+    pub(super) fn view_command(&mut self, id: &str) -> bool {
         match id {
             "view.detail" => self.detail = !self.detail,
             "view.graph" => {
@@ -31,8 +31,8 @@ impl App {
         true
     }
 
-    /// The actions of the diff preview: marks, folds and whitespace.
-    pub(super) fn preview_action(&mut self, id: &str) -> bool {
+    /// The commands of the diff preview: marks, folds and whitespace.
+    pub(super) fn preview_command(&mut self, id: &str) -> bool {
         match id {
             "preview.next_hunk" => self.jump_to_next_mark(DiffMark::Hunk),
             "preview.prev_hunk" => self.jump_to_prev_mark(DiffMark::Hunk),

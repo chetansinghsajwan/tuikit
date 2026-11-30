@@ -270,8 +270,8 @@ impl App {
         self.focus = ORDER[(at + delta).rem_euclid(ORDER.len() as isize) as usize];
     }
 
-    /// Runs an action by id: the focus ones here, the per-pane ones in their own handlers.
-    fn run_action_id(&mut self, id: &'static str) -> Request {
+    /// Runs a command by id: the focus ones here, the per-pane ones in their own handlers.
+    fn run_command_id(&mut self, id: &'static str) -> Request {
         match id {
             "focus.next" => self.focus_by(1),
             "focus.prev" => self.focus_by(-1),
@@ -279,20 +279,20 @@ impl App {
             "focus.bluetooth" => self.set_focus(Focus::Bluetooth),
             "quit" => return Request::Quit,
             _ => match self.focus {
-                Focus::Wifi => self.wifi_action(id),
-                Focus::Bluetooth => self.bluetooth_action(id),
+                Focus::Wifi => self.wifi_command(id),
+                Focus::Bluetooth => self.bluetooth_command(id),
             },
         }
         Request::None
     }
 
-    /// Runs a Wi-Fi action on the network under the cursor.
-    fn wifi_action(&mut self, id: &str) {
+    /// Runs a Wi-Fi command on the network under the cursor.
+    fn wifi_command(&mut self, id: &str) {
         match id {
             "wifi.connect" => {
                 if let Some(n) = self.network().cloned() {
                     if n.active {
-                        return self.wifi_action("wifi.disconnect");
+                        return self.wifi_command("wifi.disconnect");
                     }
                     // A new protected network needs its password first.
                     if !n.known && !n.security.is_open() && n.security != Security::Enterprise {
@@ -335,13 +335,13 @@ impl App {
         }
     }
 
-    /// Runs a Bluetooth action on the device under the cursor.
-    fn bluetooth_action(&mut self, id: &str) {
+    /// Runs a Bluetooth command on the device under the cursor.
+    fn bluetooth_command(&mut self, id: &str) {
         match id {
             "bt.connect" => {
                 if let Some(d) = self.device().cloned() {
                     if d.connected {
-                        return self.bluetooth_action("bt.disconnect");
+                        return self.bluetooth_command("bt.disconnect");
                     }
                     self.start_bluetooth(&d);
                 }
@@ -415,7 +415,7 @@ use render::*;
 mod tests;
 
 /// Lets the shared app runner host the screen: it owns the keymaps, the help and the palette; the
-/// screen draws and runs its own actions.
+/// screen draws and runs its own commands.
 impl app::App for App {
     /// The Wi-Fi and the Bluetooth backend the panes talk to.
     type Args = (Arc<dyn Backend>, Arc<dyn Bluetooth>);
@@ -451,8 +451,8 @@ impl app::App for App {
         Request::None
     }
 
-    fn run_action(&mut self, id: &'static str, _host: &mut dyn Host) -> Request {
-        self.run_action_id(id)
+    fn run_command(&mut self, id: &'static str, _host: &mut dyn Host) -> Request {
+        self.run_command_id(id)
     }
 
     fn on_keypress(&mut self) {
@@ -472,7 +472,7 @@ impl app::App for App {
         Some(&mut self.lists[Self::pane(self.focus)])
     }
 
-    /// The focused pane: Wi-Fi and Bluetooth have different actions.
+    /// The focused pane: Wi-Fi and Bluetooth have different commands.
     fn context(&self) -> usize {
         Self::pane(self.focus)
     }

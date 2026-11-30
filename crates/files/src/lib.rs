@@ -5,7 +5,7 @@
 /// Saved key-to-folder bookmarks.
 pub mod bookmarks;
 
-/// The panel's actions and their default keys.
+/// The panel's commands and their default keys.
 pub mod keys;
 
 /// File properties for the metadata panel and the size, time and permission cells of columns.

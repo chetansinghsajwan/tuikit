@@ -23,7 +23,7 @@ pub struct PanelOptions {
     /// The leader key (a key name, see `ui::keys`).
     pub leader: String,
 
-    /// Actions of the host (tabs, a properties pane, ...) added to the keymap; the panel
+    /// Commands of the host (tabs, a properties pane, ...) added to the keymap; the panel
     /// returns `Outcome::Command(id)` when one runs.
     pub commands: ui::keys::Commands,
 }
@@ -102,14 +102,14 @@ pub enum Outcome {
     /// The user asked to search: the host runs `pick` and calls `reveal` with the result.
     Search(Search),
 
-    /// The user asked for the command palette: the host lists `actions()` with `ui::keys::choose`
+    /// The user asked for the command palette: the host lists `commands()` with `ui::keys::choose`
     /// and runs the pick with `run`.
     Palette,
 
     /// The user asked for the keys help: the host shows `ui::keys::Help`.
     Help,
 
-    /// An action the panel does not own (a host registered it in `PanelOptions::commands`): the host runs it.
+    /// A command the panel does not own (a host registered it in `PanelOptions::commands`): the host runs it.
     Command(&'static str),
 
     /// Rename these paths together by editing their names in a text editor.

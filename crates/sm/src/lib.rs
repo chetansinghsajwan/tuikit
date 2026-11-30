@@ -5,7 +5,7 @@
 /// Sizes, rates and durations as short text.
 pub mod format;
 
-/// The monitor's actions and default keys.
+/// The monitor's commands and default keys.
 pub mod keys;
 
 /// The screen: panes of graphs and the process list.

@@ -11,15 +11,15 @@ fn k(c: char) -> KeyEvent {
     KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE)
 }
 
-/// A small set of actions: some with single keys and aliases, some with leader sequences.
-const ACTIONS: [Action; 5] = [
-    Action { id: "nav.down", name: "down", desc: "move down", basic: false },
-    Action { id: "view.columns", name: "columns", desc: "cycle the columns", basic: false },
-    Action { id: "view.hidden", name: "hidden", desc: "toggle hidden files", basic: false },
-    Action { id: "find", name: "find", desc: "find files", basic: false },
-    Action { id: "page.down", name: "page down", desc: "half a page", basic: false },
+/// A small set of commands: some with single keys and aliases, some with leader sequences.
+const COMMANDS: [Command; 5] = [
+    Command { id: "nav.down", name: "down", desc: "move down", basic: false },
+    Command { id: "view.columns", name: "columns", desc: "cycle the columns", basic: false },
+    Command { id: "view.hidden", name: "hidden", desc: "toggle hidden files", basic: false },
+    Command { id: "find", name: "find", desc: "find files", basic: false },
+    Command { id: "page.down", name: "page down", desc: "half a page", basic: false },
 ];
-/// The default keys of [`ACTIONS`].
+/// The default keys of [`COMMANDS`].
 const DEFAULT_BINDINGS: [DefaultBinding; 5] = [
     DefaultBinding { id: "nav.down", keys: &["j", "down"] },
     DefaultBinding { id: "view.columns", keys: &["leader v c"] },
@@ -27,12 +27,12 @@ const DEFAULT_BINDINGS: [DefaultBinding; 5] = [
     DefaultBinding { id: "find", keys: &["/", "leader f"] },
     DefaultBinding { id: "page.down", keys: &["ctrl-d"] },
 ];
-/// The one group the test actions use: `leader v` is "view".
+/// The one group the test commands use: `leader v` is "view".
 const GROUPS: [Group; 1] = [Group { prefix: "leader v", name: "view" }];
 
-/// A keymap over the test actions with `space` as the leader.
+/// A keymap over the test commands with `space` as the leader.
 fn map() -> Keymap {
-    Keymap::new("space", &Commands::of(&ACTIONS, &DEFAULT_BINDINGS), &GROUPS)
+    Keymap::new("space", &Commands::of(&COMMANDS, &DEFAULT_BINDINGS), &GROUPS)
 }
 
 #[test]
@@ -50,14 +50,14 @@ fn single_keys_and_aliases_run_and_unbound_keys_are_the_callers() {
 }
 
 #[test]
-fn rebinding_takes_the_key_from_another_action_and_an_empty_list_unbinds() {
+fn rebinding_takes_the_key_from_another_command_and_an_empty_list_unbinds() {
     let mut m = map();
     m.rebind("nav.down", &["."]);
     assert_eq!(m.feed(&k('.')), Feed::Run("nav.down"));
     assert_eq!(m.feed(&k('j')), Feed::Unbound);
     m.rebind("find", &[]);
     assert_eq!(m.feed(&k('/')), Feed::Unbound);
-    m.rebind("no.such.action", &["z"]);
+    m.rebind("no.such.command", &["z"]);
     assert_eq!(m.feed(&k('z')), Feed::Unbound);
 }
 
@@ -80,7 +80,7 @@ fn leader_sequences_pend_run_and_cancel() {
     assert_eq!(m.feed(&KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)), Feed::Cancelled);
     assert!(!m.is_pending());
     // The leader itself is bindable: another leader key works.
-    let mut m = Keymap::new(",", &Commands::of(&ACTIONS, &DEFAULT_BINDINGS), &GROUPS);
+    let mut m = Keymap::new(",", &Commands::of(&COMMANDS, &DEFAULT_BINDINGS), &GROUPS);
     assert_eq!(m.feed(&k(',')), Feed::Pending);
     assert_eq!(m.feed(&k('f')), Feed::Run("find"));
     assert_eq!(m.feed(&k(' ')), Feed::Unbound);
@@ -116,11 +116,11 @@ fn rebind_replaces_keys_and_ignores_unknown_ids() {
 
 #[test]
 fn the_registry_has_no_duplicate_keys_or_ids_and_everything_is_described() {
-    for a in &ACTIONS {
+    for a in &COMMANDS {
         assert!(!a.name.is_empty() && !a.desc.is_empty(), "{}", a.id);
     }
     let mut seen = std::collections::HashSet::new();
-    for a in &ACTIONS {
+    for a in &COMMANDS {
         assert!(seen.insert(a.id), "duplicate id {}", a.id);
     }
     let m = map();
@@ -131,10 +131,10 @@ fn the_registry_has_no_duplicate_keys_or_ids_and_everything_is_described() {
 }
 
 #[test]
-fn rows_and_help_list_every_action_with_its_keys() {
+fn rows_and_help_list_every_command_with_its_keys() {
     let m = map();
     let rows = m.rows();
-    assert_eq!(rows.len(), ACTIONS.len());
+    assert_eq!(rows.len(), COMMANDS.len());
     let hidden = rows.iter().find(|r| r.id == "view.hidden").unwrap();
     assert_eq!(hidden.keys, ". / space v h");
     let area = Rect::new(0, 0, 80, 24);

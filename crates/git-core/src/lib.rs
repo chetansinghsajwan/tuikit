@@ -20,7 +20,7 @@ mod submodule;
 /// Word-level changes inside a changed line.
 mod words;
 
-/// Work tree actions: stage, commit, reset, branches and the like.
+/// Work tree commands: stage, commit, reset, branches and the like.
 mod worktree;
 
 pub use graph::{GraphRow, graph, simplify, topo_order};

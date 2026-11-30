@@ -20,7 +20,7 @@ pub enum Outcome {
     /// Open this file in the editor (the host suspends the screen), then call `edited`.
     Edit(PathBuf),
 
-    /// The user asked for the command palette: the runner lists the focused pane's actions.
+    /// The user asked for the command palette: the runner lists the focused pane's commands.
     Palette,
 
     /// The user asked for the keys help.

@@ -51,7 +51,7 @@ impl App {
     }
 
     /// Continue or abort the operation that stopped.
-    pub(super) fn operation_action(&mut self, id: &str) -> bool {
+    pub(super) fn operation_command(&mut self, id: &str) -> bool {
         match id {
             "op.continue" => self.run("continued".to_string(), |r| r.continue_operation()),
             "op.abort" => self.run("aborted".to_string(), |r| r.abort_operation()),

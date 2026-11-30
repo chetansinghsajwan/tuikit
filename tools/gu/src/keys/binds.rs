@@ -1,4 +1,4 @@
-//! The default keys of `gu`'s actions.
+//! The default keys of `gu`'s commands.
 
 use ui::keys::DefaultBinding;
 

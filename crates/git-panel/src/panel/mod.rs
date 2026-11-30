@@ -1,4 +1,4 @@
-//! The git panel's state and behaviour: the change list, key handling and the git actions.
+//! The git panel's state and behaviour: the change list, key handling and the git commands.
 //! Drawing lives in `render`.
 
 use crate::keys;
@@ -26,14 +26,14 @@ pub enum Outcome {
     /// Leave the panel (Esc, `q`).
     Close,
 
-    /// The user asked for the command palette: the host lists `actions()` with
+    /// The user asked for the command palette: the host lists `commands()` with
     /// `ui::keys::choose` and runs the pick with `run`.
     Palette,
 
     /// The user asked for the keys help: the host shows `ui::keys::Help`.
     Help,
 
-    /// An action the panel does not own (the host registered it with `Panel::with_commands`).
+    /// A command the panel does not own (the host registered it with `Panel::with_commands`).
     Command(&'static str),
 
     /// The repository changed (stage, unstage, discard, commit): hosts may want
@@ -210,7 +210,7 @@ impl Panel {
         let keep = self.row_key(self.list.cursor());
         self.branch = self.repo.branch().unwrap_or_else(|| "(detached)".into());
 
-        // Deep: files changed inside a submodule are rows too; the repo routes their actions.
+        // Deep: files changed inside a submodule are rows too; the repo routes their commands.
         let status = self.repo.status_deep().unwrap_or_default();
         self.all = status
             .iter()
@@ -419,7 +419,7 @@ impl Panel {
         self.keymap.menu()
     }
 
-    /// Every action with its keys, for the palette and the help.
+    /// Every command with its keys, for the palette and the help.
     pub fn keys_rows(&self) -> Vec<ui::keys::Row> {
         self.keymap.rows()
     }
@@ -442,9 +442,9 @@ impl Panel {
         }
     }
 
-    /// Run an action by id (what a key, the leader menu or a palette resolves to).
+    /// Run a command by id (what a key, the leader menu or a palette resolves to).
     pub fn run(&mut self, id: &'static str) -> Outcome {
-        if !keys::is_own_action(id) {
+        if !keys::is_own_command(id) {
             return Outcome::Command(id);
         }
         self.message = None;

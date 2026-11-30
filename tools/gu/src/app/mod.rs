@@ -18,8 +18,8 @@ use ui::footer::Footer;
 use ui::prompt::Typed;
 use ui::{Component, Pane, Theme};
 
-/// Running actions by id.
-mod actions;
+/// Running commands by id.
+mod commands;
 
 /// Branches, tags and remote branches.
 mod branches;
@@ -60,7 +60,7 @@ mod search;
 /// Stashes.
 mod stashes;
 
-/// The actions of the Submodules pane.
+/// The commands of the Submodules pane.
 mod submodule;
 
 /// The kinds of things the screen holds: focus, modes, prompts, rows, filters.
@@ -208,7 +208,7 @@ impl App {
 }
 
 /// Lets the shared app runner host the screen: it owns the keymaps, the help, the palette and the
-/// terminal; the screen draws and runs its own actions.
+/// terminal; the screen draws and runs its own commands.
 impl app::App for App {
     /// A path inside the repository (the current directory when none is given).
     type Args = Option<PathBuf>;
@@ -246,11 +246,11 @@ impl app::App for App {
         self.finish(quit, host)
     }
 
-    /// The Files panel's own actions run on the panel, every other one here.
-    fn run_action(&mut self, id: &'static str, host: &mut dyn Host) -> Request {
-        let quit = if self.focus == Focus::Files && git_panel::keys::is_own_action(id) {
-            let action = self.files.run(id);
-            self.files_action(action)
+    /// The Files panel's own commands run on the panel, every other one here.
+    fn run_command(&mut self, id: &'static str, host: &mut dyn Host) -> Request {
+        let quit = if self.focus == Focus::Files && git_panel::keys::is_own_command(id) {
+            let command = self.files.run(id);
+            self.files_command(command)
         } else {
             self.run_id(id)
         };

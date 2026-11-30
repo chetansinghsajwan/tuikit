@@ -176,9 +176,9 @@ impl IconProvider {
             icon("", 0xa074c4)
         } else if has(&["theme"]) {
             icon("", 0xf245fb)
-        } else if has(&["action"]) {
-            icon("", 0xffc107)
         } else if has(&["command"]) {
+            icon("", 0xffc107)
+        } else if has(&["action"]) {
             icon("", 0x89e051)
         } else if has(&["register"]) {
             icon("", 0x6d8086)

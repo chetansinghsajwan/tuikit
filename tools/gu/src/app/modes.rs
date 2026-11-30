@@ -23,8 +23,8 @@ impl App {
             Mode::Normal => {}
         }
         if self.focus == Focus::Files && self.files.captures_input(ev) {
-            let action = self.files.handle_captured(ev);
-            return self.files_action(action);
+            let command = self.files.handle_captured(ev);
+            return self.files_command(command);
         }
         Outcome::Continue
     }

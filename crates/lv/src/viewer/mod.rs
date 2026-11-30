@@ -245,7 +245,7 @@ impl App for Viewer {
         self.typing(ev)
     }
 
-    fn run_action(&mut self, id: &'static str, _host: &mut dyn Host) -> Request {
+    fn run_command(&mut self, id: &'static str, _host: &mut dyn Host) -> Request {
         match id {
             "search.start" => {
                 let text = self.search.as_ref().map(|s| s.text().to_string()).unwrap_or_default();

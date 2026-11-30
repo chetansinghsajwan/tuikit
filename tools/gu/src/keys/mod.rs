@@ -1,28 +1,28 @@
-//! `gu`'s actions and default keys (see `docs/usage-design.md`). The Files pane is the
-//! `git-panel` panel with its own table; the others share movement, the global actions and
+//! `gu`'s commands and default keys (see `docs/usage-design.md`). The Files pane is the
+//! `git-panel` panel with its own table; the others share movement, the global commands and
 //! the common ones, plus what is specific to the pane.
 
 use commands::{BRANCHES, COMMIT_FILES, COMMITS, COMMON, GLOBAL, STASHES, SUBMODULES};
-use ui::keys::{Action, Commands, DefaultBinding};
+use ui::keys::{Command, Commands, DefaultBinding};
 
-/// The default keys of every pane's actions.
+/// The default keys of every pane's commands.
 mod binds;
 
-/// The actions of every pane and the names of the leader menus.
+/// The commands of every pane and the names of the leader menus.
 mod commands;
 
 pub use commands::GROUPS;
 
 /// The commands of the Branches, Commits, Stashes and Submodules panes (0, 1, 2, 3).
 pub fn pane_commands(pane: usize) -> Commands {
-    let (actions, keys): (&[Action], &[DefaultBinding]) = match pane {
+    let (commands, keys): (&[Command], &[DefaultBinding]) = match pane {
         0 => (BRANCHES, binds::BRANCHES),
         1 => (COMMITS, binds::COMMITS),
         2 => (STASHES, binds::STASHES),
         3 => (SUBMODULES, binds::SUBMODULES),
         _ => (&[], &[]),
     };
-    let mut set = Commands::of(actions, keys);
+    let mut set = Commands::of(commands, keys);
     set.add(COMMON, binds::COMMON);
     set.add(GLOBAL, binds::GLOBAL);
     set

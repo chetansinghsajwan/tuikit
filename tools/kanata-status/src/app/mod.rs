@@ -18,15 +18,15 @@ const HISTORY_LIMIT: usize = 500;
 /// The widest row of the keyboard, in quarter keys (a 1u key is 4).
 const ROW_QUARTERS: usize = 60;
 
-/// The default keys of the screen's actions.
+/// The default keys of the screen's commands.
 mod binds;
 
-/// The screen's actions.
+/// The screen's commands.
 mod commands;
 
-/// The actions and their default keys together, as a keymap takes them.
+/// The commands and their default keys together, as a keymap takes them.
 pub fn commands() -> ui::keys::Commands {
-    ui::keys::Commands::of(commands::ACTIONS, binds::DEFAULT_BINDINGS)
+    ui::keys::Commands::of(commands::COMMANDS, binds::DEFAULT_BINDINGS)
 }
 
 /// One line of the history log: a key pressed or a layer entered.
@@ -410,7 +410,7 @@ impl app::App for App {
         App::render(self, cx, area, buf);
     }
 
-    fn run_action(&mut self, id: &'static str, _host: &mut dyn Host) -> Request {
+    fn run_command(&mut self, id: &'static str, _host: &mut dyn Host) -> Request {
         let n = self.cfg.layers.len();
         let shown = self.shown_index();
         match id {

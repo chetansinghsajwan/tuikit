@@ -95,8 +95,8 @@ impl App {
         }
     }
 
-    /// The actions that start the search or step through its matches.
-    pub(super) fn search_action(&mut self, id: &str) -> bool {
+    /// The commands that start the search or step through its matches.
+    pub(super) fn search_command(&mut self, id: &str) -> bool {
         match id {
             "search.start" => {
                 self.mode = Mode::Prompt(

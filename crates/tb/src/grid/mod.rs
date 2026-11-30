@@ -31,7 +31,7 @@ enum Mode {
     Confirm(Confirm),
 }
 
-/// The risky actions that ask for a second key press first.
+/// The risky commands that ask for a second key press first.
 #[derive(Clone, Copy)]
 enum Confirm {
     DeleteRow,
@@ -183,7 +183,7 @@ impl Grid {
         Request::None
     }
 
-    /// Carries out a risky action after the user pressed the key a second time.
+    /// Carries out a risky command after the user pressed the key a second time.
     fn confirmed(&mut self, what: Confirm) -> Request {
         match what {
             Confirm::DeleteRow => {
@@ -203,8 +203,8 @@ impl Grid {
         Request::None
     }
 
-    /// Runs one of the editor's own actions by id.
-    fn run_action_id(&mut self, id: &'static str) -> Request {
+    /// Runs one of the editor's own commands by id.
+    fn run_command_id(&mut self, id: &'static str) -> Request {
         let (r, c) = self.cursor();
         match id {
             "nav.left" => self.view.move_col_by(-1),
@@ -438,7 +438,7 @@ impl Grid {
 }
 
 /// Lets the shared app runner host the grid: it owns the keymap and the overlays, the grid draws
-/// and runs its own actions.
+/// and runs its own commands.
 impl app::App for Grid {
     type Args = PathBuf;
     type Error = String;
@@ -470,8 +470,8 @@ impl app::App for Grid {
         self.typing(ev)
     }
 
-    fn run_action(&mut self, id: &'static str, _host: &mut dyn app::Host) -> Request {
-        self.run_action_id(id)
+    fn run_command(&mut self, id: &'static str, _host: &mut dyn app::Host) -> Request {
+        self.run_command_id(id)
     }
 
     fn on_keypress(&mut self) {

@@ -3,8 +3,8 @@
 use super::*;
 
 impl Panel {
-    /// Runs one of this domain's actions by id.
-    pub(super) fn run_root_action(&mut self, id: &str) -> Outcome {
+    /// Runs one of this domain's commands by id.
+    pub(super) fn run_root_command(&mut self, id: &str) -> Outcome {
         match id {
             "root.into" => {
                 if let Some(row) = self.rows.get(self.list.cursor()).filter(|r| r.is_dir) {

@@ -3,7 +3,7 @@
 //! the accent color, a marker for unsaved changes, and when the labels do
 //! not fit a window around the active tab with `‹N` / `N›` for the ones out of view.
 //!
-//! The strip is one row. Keys come from each tool's action registry (`Space t n/c/l/h`,
+//! The strip is one row. Keys come from each tool's command registry (`Space t n/c/l/h`,
 //! `[` and `]`, `1`-`9`), which call the model's methods.
 
 use crate::component::Context;

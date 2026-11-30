@@ -4,7 +4,7 @@
 //! standalone binary. Reads use `git-core` (gix); changes run the `git` command
 //! line through `git-core`.
 
-/// The panel's actions and default keys.
+/// The panel's commands and default keys.
 pub mod keys;
 
 /// The panel itself: state, key handling and drawing.

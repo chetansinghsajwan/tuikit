@@ -3,7 +3,7 @@
 //! symbols, from a language server, and says which line the cursor is on; the panel draws them and
 //! reports where to jump.
 
-/// The explorer's actions and default keys.
+/// The explorer's commands and default keys.
 pub mod keys;
 
 use ratatui::buffer::Buffer;
@@ -139,7 +139,7 @@ impl Panel {
         self.keymap.menu()
     }
 
-    /// Every action with its keys, for the host's help screen.
+    /// Every command with its keys, for the host's help screen.
     pub fn keys_rows(&self) -> Vec<ui::keys::Row> {
         self.keymap.rows()
     }
@@ -275,7 +275,7 @@ impl Panel {
         }
     }
 
-    /// Runs one action by id. Also lets the host run an action picked from its palette.
+    /// Runs one command by id. Also lets the host run a command picked from its palette.
     pub fn run(&mut self, id: &'static str) -> Action {
         if ui::nav::run_nav(&mut self.list, id) {
             return Action::None;

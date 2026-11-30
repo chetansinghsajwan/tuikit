@@ -1,11 +1,11 @@
 use super::chord::Chord;
-use super::commands::{Action, Commands, Group};
+use super::commands::{Command, Commands, Group};
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 
 /// What a key press did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Feed {
-    /// A binding completed: run this action.
+    /// A binding completed: run this command.
     Run(&'static str),
 
     /// A sequence is under way (see `Keymap::menu`).
@@ -21,11 +21,11 @@ pub enum Feed {
     Unbound,
 }
 
-/// Resolves key presses to action ids, tracking a multi-key sequence that is under way.
+/// Resolves key presses to command ids, tracking a multi-key sequence that is under way.
 #[derive(Debug, Clone)]
 pub struct Keymap {
     pub(super) leader: Chord,
-    pub(super) actions: Vec<Action>,
+    pub(super) commands: Vec<Command>,
     pub(super) groups: Vec<(Vec<Chord>, &'static str)>,
     pub(super) bindings: Vec<(Vec<Chord>, &'static str)>,
     pub(super) pending: Vec<Chord>,
@@ -46,7 +46,7 @@ impl Keymap {
             .unwrap_or(Chord { code: KeyCode::Char(' '), ctrl: false, alt: false });
         let mut map = Keymap {
             leader,
-            actions: commands.actions.to_vec(),
+            commands: commands.commands.to_vec(),
             groups: Vec::new(),
             bindings: Vec::new(),
             pending: Vec::new(),
@@ -58,7 +58,7 @@ impl Keymap {
             }
         }
         for b in &commands.default_bindings {
-            if !map.actions.iter().any(|a| a.id == b.id) {
+            if !map.commands.iter().any(|a| a.id == b.id) {
                 continue;
             }
             for k in b.keys {
@@ -90,26 +90,26 @@ impl Keymap {
 
     /// Replace the bindings of `id` (user configuration). Unknown ids and unparsable keys are ignored.
     pub fn rebind(&mut self, id: &str, keys: &[&str]) {
-        if !self.actions.iter().any(|a| a.id == id) {
+        if !self.commands.iter().any(|a| a.id == id) {
             return;
         }
         self.bindings.retain(|(_, i)| *i != id);
         for k in keys {
-            // A key the user gives to this action is no longer another one's.
+            // A key the user gives to this command is no longer another one's.
             if let Some(seq) = self.sequence(k) {
                 self.bindings.retain(|(s, i)| !(*s == seq && *i != id));
             }
             if let (Some(seq), Some(a)) =
-                (self.sequence(k), self.actions.iter().find(|a| a.id == id))
+                (self.sequence(k), self.commands.iter().find(|a| a.id == id))
             {
                 self.bindings.push((seq, a.id));
             }
         }
     }
 
-    /// Every action the keymap was built with, for the palette and the help.
-    pub fn actions(&self) -> &[Action] {
-        &self.actions
+    /// Every command the keymap was built with, for the palette and the help.
+    pub fn commands(&self) -> &[Command] {
+        &self.commands
     }
 
     /// The keys bound to `id`, as shown (`space v c`, `j / down`).

@@ -1,4 +1,4 @@
-//! The shared actions on the log of the tool: opening it in the log viewer and changing how much
+//! The shared commands on the log of the tool: opening it in the log viewer and changing how much
 //! the tool writes. Each returns the message the runner shows at the foot of the screen.
 
 use crate::{Host, with_overlay};

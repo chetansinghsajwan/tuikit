@@ -95,8 +95,8 @@ impl<T: PickTool> App for PickApp<T> {
         Some(self.picker.preview_scroll())
     }
 
-    /// The picker has no runner actions.
-    fn run_action(&mut self, _id: &'static str, _host: &mut dyn Host) -> Request {
+    /// The picker has no runner commands.
+    fn run_command(&mut self, _id: &'static str, _host: &mut dyn Host) -> Request {
         Request::None
     }
 

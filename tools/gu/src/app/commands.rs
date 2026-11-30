@@ -1,11 +1,11 @@
-//! Running an action by id: the shared dispatch. Each feature handles its own ids.
+//! Running a command by id: the shared dispatch. Each feature handles its own ids.
 
 use super::*;
 
 impl App {
-    /// Run an action by id: what a key, the leader menu or the palette resolves to.
+    /// Run a command by id: what a key, the leader menu or the palette resolves to.
     pub fn run_id(&mut self, id: &'static str) -> Outcome {
-        if self.shows_commit_files() && self.commit_files_action(id) {
+        if self.shows_commit_files() && self.commit_files_command(id) {
             return Outcome::Continue;
         }
         match id {
@@ -24,36 +24,36 @@ impl App {
                 }
             }
             _ => {
-                let handled = self.search_action(id)
-                    || self.filter_action(id)
-                    || self.focus_action(id)
-                    || self.switch_action(id)
-                    || self.remote_action(id)
-                    || self.operation_action(id)
-                    || self.view_action(id)
-                    || self.preview_action(id);
+                let handled = self.search_command(id)
+                    || self.filter_command(id)
+                    || self.focus_command(id)
+                    || self.switch_command(id)
+                    || self.remote_command(id)
+                    || self.operation_command(id)
+                    || self.view_command(id)
+                    || self.preview_command(id);
                 if !handled {
-                    self.pane_action(id);
+                    self.pane_command(id);
                 }
             }
         }
         Outcome::Continue
     }
 
-    /// The actions that act on what is highlighted in the focused pane.
-    pub(super) fn pane_action(&mut self, id: &str) {
+    /// The commands that act on what is highlighted in the focused pane.
+    pub(super) fn pane_command(&mut self, id: &str) {
         match self.focus {
-            Focus::Branches => self.branch_action(id),
-            Focus::Commits => self.commit_action(id),
-            Focus::Stashes => self.stash_action(id),
-            Focus::Submodules => self.submodule_action(id),
+            Focus::Branches => self.branch_command(id),
+            Focus::Commits => self.commit_command(id),
+            Focus::Stashes => self.stash_command(id),
+            Focus::Submodules => self.submodule_command(id),
             _ => {}
         }
     }
 
     /// Turn what the Files panel asked for into a reload, a screen change or a `Outcome` for the host.
-    pub(super) fn files_action(&mut self, action: PanelOutcome) -> Outcome {
-        match action {
+    pub(super) fn files_command(&mut self, command: PanelOutcome) -> Outcome {
+        match command {
             PanelOutcome::Close => Outcome::Quit,
             PanelOutcome::Open(path) => Outcome::Edit(path),
             PanelOutcome::Changed => {

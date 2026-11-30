@@ -1,16 +1,16 @@
-//! The git panel's actions and default keys (see `docs/usage-design.md`).
+//! The git panel's commands and default keys (see `docs/usage-design.md`).
 
-/// The default keys of the actions.
+/// The default keys of the commands.
 mod binds;
 
-/// The actions and the names of the leader menus.
+/// The commands and the names of the leader menus.
 mod commands;
 
-pub use commands::{ACTIONS, GROUPS};
+pub use commands::{COMMANDS, GROUPS};
 
-/// The actions and their default keys together, as a keymap takes them.
+/// The commands and their default keys together, as a keymap takes them.
 pub fn commands() -> ui::keys::Commands {
-    ui::keys::Commands::of(ACTIONS, binds::DEFAULT_BINDINGS)
+    ui::keys::Commands::of(COMMANDS, binds::DEFAULT_BINDINGS)
 }
 
 /// The commands for a host that owns the keymap (the shared app runner): all of `commands()`
@@ -21,12 +21,12 @@ pub fn hosted_commands() -> ui::keys::Commands {
     };
     let all = commands();
     ui::keys::Commands {
-        actions: all.actions.into_iter().filter(|a| !shell_owned(a.id)).collect(),
+        commands: all.commands.into_iter().filter(|a| !shell_owned(a.id)).collect(),
         default_bindings: all.default_bindings.into_iter().filter(|b| !shell_owned(b.id)).collect(),
     }
 }
 
-/// The ids of `ACTIONS`, to tell the panel's own actions from a host's.
-pub fn is_own_action(id: &str) -> bool {
-    ACTIONS.iter().any(|a| a.id == id)
+/// The ids of `COMMANDS`, to tell the panel's own commands from a host's.
+pub fn is_own_command(id: &str) -> bool {
+    COMMANDS.iter().any(|a| a.id == id)
 }

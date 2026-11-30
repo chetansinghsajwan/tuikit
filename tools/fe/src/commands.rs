@@ -1,9 +1,9 @@
-//! The standalone explorer's own actions.
+//! The standalone explorer's own commands.
 
-use ui::keys::Action;
+use ui::keys::Command;
 
-/// The standalone app's own actions, registered next to the panel's. The tabs come from the runner.
-pub(crate) const ACTIONS: &[Action] = &[Action {
+/// The standalone app's own commands, registered next to the panel's. The tabs come from the runner.
+pub(crate) const COMMANDS: &[Command] = &[Command {
     id: "view.properties",
     name: "properties",
     desc: "show or hide the properties pane",

@@ -55,14 +55,14 @@ fn rows_show_the_level_and_the_text() {
 #[test]
 fn the_level_filter_keeps_serious_lines_and_the_trace_under_an_error() {
     let mut viewer = viewer();
-    viewer.run_action("level.next", &mut NoHost); // debug
-    viewer.run_action("level.next", &mut NoHost); // info
-    viewer.run_action("level.next", &mut NoHost); // warn
+    viewer.run_command("level.next", &mut NoHost); // debug
+    viewer.run_command("level.next", &mut NoHost); // info
+    viewer.run_command("level.next", &mut NoHost); // warn
     assert_eq!(viewer.shown, Some(vec![2, 3, 4]));
     let screen = drawn(&mut viewer, 60, 12).join("\n");
     assert!(screen.contains("3 of 6 lines") && screen.contains("level warn+"));
     assert!(!screen.contains("started"));
-    viewer.run_action("level.all", &mut NoHost);
+    viewer.run_command("level.all", &mut NoHost);
     assert_eq!(viewer.shown, None);
 }
 
@@ -80,11 +80,11 @@ fn search_jumps_to_matches_and_wraps() {
     viewer.search = Search::new("info");
     viewer.find(true, true);
     assert_eq!(viewer.selected_line(), Some(0));
-    viewer.run_action("search.next", &mut NoHost);
+    viewer.run_command("search.next", &mut NoHost);
     assert_eq!(viewer.selected_line(), Some(5));
-    viewer.run_action("search.next", &mut NoHost);
+    viewer.run_command("search.next", &mut NoHost);
     assert_eq!(viewer.selected_line(), Some(0));
-    viewer.run_action("search.prev", &mut NoHost);
+    viewer.run_command("search.prev", &mut NoHost);
     assert_eq!(viewer.selected_line(), Some(5));
 }
 

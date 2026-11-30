@@ -11,7 +11,7 @@ use ratatui::text::Span;
 use std::path::{Path, PathBuf};
 use ui::{Component, Pane, Theme};
 
-/// The actions and their default keys.
+/// The commands and their default keys.
 mod keys;
 
 /// Most severe first (`Error < Warning < ...` in sort order).
@@ -137,7 +137,7 @@ impl Panel {
         self.keymap.menu()
     }
 
-    /// Every action with its keys, for the host's help screen.
+    /// Every command with its keys, for the host's help screen.
     pub fn keys_rows(&self) -> Vec<ui::keys::Row> {
         self.keymap.rows()
     }
@@ -214,7 +214,7 @@ impl Panel {
         }
     }
 
-    /// Runs one action by id. Also lets the host run an action picked from its palette.
+    /// Runs one command by id. Also lets the host run a command picked from its palette.
     pub fn run(&mut self, id: &'static str) -> Action {
         if ui::nav::run_nav(&mut self.list, id) {
             return Action::None;

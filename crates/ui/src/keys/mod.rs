@@ -1,6 +1,6 @@
-//! The action registry behind every tool's keys (see `docs/usage-design.md`).
+//! The command registry behind every tool's keys (see `docs/usage-design.md`).
 //!
-//! A tool declares its actions (id, name, description) and, apart from them, the default keys that run them, and feeds key
+//! A tool declares its commands (id, name, description) and, apart from them, the default keys that run them, and feeds key
 //! events to a [`Keymap`]; the keymap resolves single keys and sequences such as
 //! `leader v c`, and describes what can follow a started sequence ([`Menu`], the
 //! which-key popup drawn by [`render_menu`]). Names and descriptions are what a
@@ -19,7 +19,7 @@ mod menu;
 mod palette;
 
 pub use chord::{Chord, pressed};
-pub use commands::{Action, Commands, DefaultBinding, Group};
+pub use commands::{Command, Commands, DefaultBinding, Group};
 pub use help::Help;
 pub use keymap::{Feed, Keymap};
 pub use menu::{MENU_TITLE, MENU_WIDTH, Menu, MenuEntry, menu_height, render_menu};

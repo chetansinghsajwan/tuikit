@@ -1,16 +1,16 @@
-//! The problems list's actions and default keys (see `docs/usage-design.md`).
+//! The problems list's commands and default keys (see `docs/usage-design.md`).
 
-/// The default keys of the actions.
+/// The default keys of the commands.
 mod binds;
 
-/// The actions.
+/// The commands.
 mod commands;
 
-pub use commands::ACTIONS;
+pub use commands::COMMANDS;
 
-/// The actions and their default keys together, as a keymap takes them.
+/// The commands and their default keys together, as a keymap takes them.
 pub fn commands() -> ui::keys::Commands {
-    ui::keys::Commands::of(ACTIONS, binds::DEFAULT_BINDINGS)
+    ui::keys::Commands::of(COMMANDS, binds::DEFAULT_BINDINGS)
 }
 
 /// Tests for the key table.

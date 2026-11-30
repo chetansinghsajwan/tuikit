@@ -21,8 +21,8 @@ impl App {
         self.preview_scroll.reset();
     }
 
-    /// The actions that move the focus.
-    pub(super) fn focus_action(&mut self, id: &str) -> bool {
+    /// The commands that move the focus.
+    pub(super) fn focus_command(&mut self, id: &str) -> bool {
         match id {
             "focus.next" => self.focus_by(1),
             "focus.prev" => self.focus_by(-1),

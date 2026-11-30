@@ -1,4 +1,4 @@
-//! The default keys of the file panel's actions.
+//! The default keys of the file panel's commands.
 
 use ui::keys::DefaultBinding;
 

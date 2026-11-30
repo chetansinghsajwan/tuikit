@@ -300,7 +300,7 @@ impl App for Monitor {
         self.typing(ev)
     }
 
-    fn run_action(&mut self, id: &'static str, _host: &mut dyn Host) -> Request {
+    fn run_command(&mut self, id: &'static str, _host: &mut dyn Host) -> Request {
         // The process keys act on a list that is not on screen in the other tabs.
         let on_processes = !id.starts_with("sort.")
             && !id.starts_with("filter.")

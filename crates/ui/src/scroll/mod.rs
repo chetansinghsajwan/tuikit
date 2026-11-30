@@ -1,35 +1,35 @@
 //! The scroll state of a preview pane, shared by every tool that has one: the offset, the keys
-//! (`preview.*` actions) and the mouse wheel. A tool draws its lines from [`PreviewScroll::window`]
+//! (`preview.*` commands) and the mouse wheel. A tool draws its lines from [`PreviewScroll::window`]
 //! and tells the state its pane and the line count with [`PreviewScroll::view`]; it never keeps a
 //! scroll counter of its own.
 
-use crate::keys::Action;
+use crate::keys::Command;
 use ratatui::crossterm::event::{Event, MouseEvent, MouseEventKind};
 use ratatui::layout::Rect;
 
-/// The shared preview actions, registered when the screen offers a [`PreviewScroll`]. `preview.up` and
+/// The shared preview commands, registered when the screen offers a [`PreviewScroll`]. `preview.up` and
 /// `preview.down` scroll half a page (`ctrl-u`, `ctrl-d`); `top` and `bottom` have no default key and
 /// are there for the palette and for the user's own bindings.
-pub const ACTIONS: &[Action] = &[
-    Action {
+pub const COMMANDS: &[Command] = &[
+    Command {
         id: "preview.up",
         name: "scroll preview up",
         desc: "scroll the preview up half a page",
         basic: true,
     },
-    Action {
+    Command {
         id: "preview.down",
         name: "scroll preview down",
         desc: "scroll the preview down half a page",
         basic: true,
     },
-    Action {
+    Command {
         id: "preview.top",
         name: "preview top",
         desc: "scroll the preview to its first line",
         basic: false,
     },
-    Action {
+    Command {
         id: "preview.bottom",
         name: "preview bottom",
         desc: "scroll the preview to its last line",
@@ -126,7 +126,7 @@ impl PreviewScroll {
         self.offset = row.min(self.max());
     }
 
-    /// Runs the shared action `id`; false when `id` is not one of [`ACTIONS`].
+    /// Runs the shared command `id`; false when `id` is not one of [`COMMANDS`].
     pub fn run(&mut self, id: &str) -> bool {
         match id {
             "preview.up" => self.half_up(),

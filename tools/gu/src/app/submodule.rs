@@ -1,10 +1,10 @@
-//! The actions of the Submodules pane.
+//! The commands of the Submodules pane.
 
 use super::*;
 
 impl App {
-    /// The actions that act on the highlighted submodule.
-    pub(super) fn submodule_action(&mut self, id: &str) {
+    /// The commands that act on the highlighted submodule.
+    pub(super) fn submodule_command(&mut self, id: &str) {
         let cur = self.submodules.get(self.lists[3].cursor()).cloned();
         match (id, cur) {
             ("submodule.add", _) => {

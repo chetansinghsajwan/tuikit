@@ -1,8 +1,8 @@
-//! The default keys of `tb`'s actions.
+//! The default keys of `tb`'s commands.
 
 use ui::keys::DefaultBinding;
 
-/// The default keys of [`ACTIONS`].
+/// The default keys of [`COMMANDS`].
 pub const DEFAULT_BINDINGS: &[DefaultBinding] = &[
     DefaultBinding { id: "nav.left", keys: &["h", "left"] },
     DefaultBinding { id: "nav.right", keys: &["l", "right"] },

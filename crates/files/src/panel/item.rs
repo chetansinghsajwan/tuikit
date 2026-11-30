@@ -1,11 +1,11 @@
-//! Actions on the row under the cursor or the marked rows: open, mark, create, rename, delete,
+//! Commands on the row under the cursor or the marked rows: open, mark, create, rename, delete,
 //! copy, cut, paste, open with and bulk rename.
 
 use super::*;
 
 impl Panel {
-    /// Runs one of this domain's actions by id.
-    pub(super) fn run_item_action(&mut self, id: &str) -> Outcome {
+    /// Runs one of this domain's commands by id.
+    pub(super) fn run_item_command(&mut self, id: &str) -> Outcome {
         match id {
             "item.open" => {
                 if let Some(row) = self.rows.get(self.list.cursor()) {

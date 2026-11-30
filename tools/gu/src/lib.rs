@@ -6,7 +6,7 @@
 /// The screen: its state, events and drawing.
 mod app;
 
-/// The actions of each pane and their default keys.
+/// The commands of each pane and their default keys.
 mod keys;
 
 pub use app::{App, Outcome};

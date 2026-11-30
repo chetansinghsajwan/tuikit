@@ -1,8 +1,8 @@
-//! The default keys of the screen's actions.
+//! The default keys of the screen's commands.
 
 use ui::keys::DefaultBinding;
 
-/// The default keys of [`ACTIONS`].
+/// The default keys of [`COMMANDS`].
 pub const DEFAULT_BINDINGS: &[DefaultBinding] = &[
     DefaultBinding { id: "quit", keys: &["ctrl-q"] },
     DefaultBinding { id: "layer.next", keys: &["ctrl-n"] },

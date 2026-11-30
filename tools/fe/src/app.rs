@@ -68,7 +68,7 @@ impl app::App for FileExplorer {
 
     fn commands(&self) -> ui::keys::Commands {
         let mut commands = files::keys::hosted_commands();
-        commands.add(crate::commands::ACTIONS, crate::binds::DEFAULT_BINDINGS);
+        commands.add(crate::commands::COMMANDS, crate::binds::DEFAULT_BINDINGS);
         commands
     }
 
@@ -101,17 +101,17 @@ impl app::App for FileExplorer {
     /// The panel's own keys while it captures them.
     fn on_event(&mut self, ev: &Event, host: &mut dyn Host) -> Request {
         if self.tabs.active().captures_input(ev) {
-            let action = self.panel().handle_captured(ev);
-            return self.carry_out(action, host);
+            let command = self.panel().handle_captured(ev);
+            return self.carry_out(command, host);
         }
         Request::None
     }
 
-    /// The panel's actions run on the panel, the app's own (tabs, properties) here.
-    fn run_action(&mut self, id: &'static str, host: &mut dyn Host) -> Request {
-        if files::keys::is_own_action(id) {
-            let action = self.panel().run(id);
-            self.carry_out(action, host)
+    /// The panel's commands run on the panel, the app's own (tabs, properties) here.
+    fn run_command(&mut self, id: &'static str, host: &mut dyn Host) -> Request {
+        if files::keys::is_own_command(id) {
+            let command = self.panel().run(id);
+            self.carry_out(command, host)
         } else {
             self.command(id);
             Request::None
@@ -250,7 +250,7 @@ impl FileExplorer {
         Request::None
     }
 
-    /// An action of the app itself (the properties pane).
+    /// A command of the app itself (the properties pane).
     fn command(&mut self, id: &str) {
         if id == "view.properties" {
             self.show_meta = !self.show_meta;
@@ -475,7 +475,7 @@ impl FileExplorer {
 }
 
 /// The panel options of a tab: the standalone app's columns. The runner owns the keys, so the
-/// panel's own keymap stays empty of host actions.
+/// panel's own keymap stays empty of host commands.
 fn panel_opts(o: &Options) -> PanelOptions {
     PanelOptions {
         hidden: o.hidden,

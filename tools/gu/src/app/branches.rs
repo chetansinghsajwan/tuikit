@@ -1,10 +1,10 @@
-//! Branches, tags and remote branches: their actions, prompts and questions.
+//! Branches, tags and remote branches: their commands, prompts and questions.
 
 use super::*;
 
 impl App {
-    /// The actions that act on the highlighted branch, tag or remote branch.
-    pub(super) fn branch_action(&mut self, id: &str) {
+    /// The commands that act on the highlighted branch, tag or remote branch.
+    pub(super) fn branch_command(&mut self, id: &str) {
         // Renaming a folder renames everything under it (a remote folder renames the remote itself).
         if id == "branch.rename" {
             if let Some(RefRow::Folder { key, depth, .. }) =
@@ -203,7 +203,7 @@ impl App {
     }
 
     /// The `switch.to` prompt, which checks out a ref or commit by name.
-    pub(super) fn switch_action(&mut self, id: &str) -> bool {
+    pub(super) fn switch_command(&mut self, id: &str) -> bool {
         match id {
             "switch.to" => {
                 let names = self.branches.iter().map(|b| b.name.clone()).collect();

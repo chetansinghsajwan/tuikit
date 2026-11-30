@@ -82,8 +82,8 @@ impl App {
         }
     }
 
-    /// The actions that open or clear the filter.
-    pub(super) fn filter_action(&mut self, id: &str) -> bool {
+    /// The commands that open or clear the filter.
+    pub(super) fn filter_command(&mut self, id: &str) -> bool {
         match id {
             "filter.open" => self.open_filter(),
             "filter.clear" => {

@@ -1,8 +1,8 @@
-//! The default keys of the symbols panel's actions.
+//! The default keys of the symbols panel's commands.
 
 use ui::keys::DefaultBinding;
 
-/// The default keys of [`ACTIONS`].
+/// The default keys of [`COMMANDS`].
 pub const DEFAULT_BINDINGS: &[DefaultBinding] = &[
     DefaultBinding { id: "nav.up", keys: &["k", "up", "ctrl-p"] },
     DefaultBinding { id: "nav.down", keys: &["j", "down", "ctrl-n"] },

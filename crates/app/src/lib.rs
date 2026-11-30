@@ -1,7 +1,7 @@
 //! The app runner: the terminal, the keymap, the event loop and the overlays every full-screen
 //! tool shares (leader menu, keys help, command palette). A tool implements `App`, which also
-//! declares its own actions, groups and tick, and starts with `main`, so none of them writes its
-//! own setup, loop, help, suspend logic or exit handling. The runner registers the shared actions
+//! declares its own commands, groups and tick, and starts with `main`, so none of them writes its
+//! own setup, loop, help, suspend logic or exit handling. The runner registers the shared commands
 //! itself (movement, palette, help), so the help and the palette look the same everywhere.
 
 use ratatui::Terminal;
@@ -30,7 +30,7 @@ pub use ui::nav::{Navigable, run_nav};
 /// The terminal the tools draw on, backed by `/dev/tty` so stdout stays free for the caller.
 pub type Term = Terminal<CrosstermBackend<File>>;
 
-/// What an app asks the runner to do after it handled an event or ran an action.
+/// What an app asks the runner to do after it handled an event or ran a command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Request {
     None,
@@ -104,7 +104,7 @@ impl Host for NoHost {
     }
 }
 
-/// Tabs of an app. An app that offers them gets the shared `tab.*` actions (and their keys)
+/// Tabs of an app. An app that offers them gets the shared `tab.*` commands (and their keys)
 /// without declaring them, and the number keys `1` to `9` go to a tab when nothing else is bound
 /// to them.
 pub trait Tabbed {
@@ -118,7 +118,7 @@ pub trait Tabbed {
     fn tab_select(&mut self, index: usize);
 
     /// Whether the user opens and closes tabs (a file explorer) or the tabs are fixed (the Status,
-    /// Commits and Refs tabs of a git screen). Only dynamic tabs get the actions below.
+    /// Commits and Refs tabs of a git screen). Only dynamic tabs get the commands below.
     fn can_open_close_tabs(&self) -> bool {
         false
     }
@@ -139,9 +139,9 @@ pub trait Tabbed {
     fn tab_close(&mut self) {}
 }
 
-/// A tool's app: how it draws, how it runs its own actions, and what it declares about itself
-/// (its actions, groups, leader key and tick). The runner owns the keymap, so it decides which key
-/// means which action.
+/// A tool's app: how it draws, how it runs its own commands, and what it declares about itself
+/// (its commands, groups, leader key and tick). The runner owns the keymap, so it decides which key
+/// means which command.
 pub trait App: Sized {
     /// What the app starts from: the parsed command line, or whatever its tool hands over.
     type Args;
@@ -153,7 +153,7 @@ pub trait App: Sized {
     /// before the terminal is touched, so an error prints normally.
     fn init(args: Self::Args) -> Result<Self, Self::Error>;
 
-    /// The tool's own actions and their default keys.
+    /// The tool's own commands and their default keys.
     fn commands(&self) -> Commands {
         Commands::default()
     }
@@ -196,17 +196,17 @@ pub trait App: Sized {
         false
     }
 
-    /// Reacts to an event the keymap did not turn into an action: events `captures` claimed,
+    /// Reacts to an event the keymap did not turn into a command: events `captures` claimed,
     /// keys nothing is bound to, and every other event.
     fn on_event(&mut self, _ev: &Event, _host: &mut dyn Host) -> Request {
         Request::None
     }
 
-    /// Runs one of the tool's own actions by id (also what a palette pick resolves to).
-    fn run_action(&mut self, id: &'static str, host: &mut dyn Host) -> Request;
+    /// Runs one of the tool's own commands by id (also what a palette pick resolves to).
+    fn run_command(&mut self, id: &'static str, host: &mut dyn Host) -> Request;
 
     /// Called for each key press the keymap is about to decide on (not for keys the app
-    /// captures): a place to clear a message left by the last action.
+    /// captures): a place to clear a message left by the last command.
     fn on_keypress(&mut self) {}
 
     /// A key sequence ended on a key nothing is bound to; `keys` names the sequence.
@@ -224,7 +224,7 @@ pub trait App: Sized {
     }
 
     /// The scroll state of the app's preview pane, if it has one. The runner then runs the shared
-    /// `preview.*` actions on it and scrolls it with the mouse wheel over the pane.
+    /// `preview.*` commands on it and scrolls it with the mouse wheel over the pane.
     fn preview_scroll(&mut self) -> Option<&mut PreviewScroll> {
         None
     }
@@ -234,19 +234,19 @@ pub trait App: Sized {
         None
     }
 
-    /// Which set of `App::contexts` is active (the focused pane): its actions and keys apply now.
+    /// Which set of `App::contexts` is active (the focused pane): its commands and keys apply now.
     fn context(&self) -> usize {
         0
     }
 }
 
-/// The default keys of the runner's own actions.
+/// The default keys of the runner's own commands.
 mod binds;
 
-/// The runner's own actions.
+/// The runner's own commands.
 mod commands;
 
-/// The shared actions on the log.
+/// The shared commands on the log.
 mod logs;
 use commands::{DYNAMIC_TABS, LOG_GROUP, LOGS, NAV, RUNNER, TAB_GROUP, TABS};
 
@@ -289,7 +289,7 @@ pub fn run<A: App>(tool: &'static str, app: &mut A) -> io::Result<()> {
     result
 }
 
-/// Turns events into actions: the keymap decides, the runner runs the shared actions and the
+/// Turns events into commands: the keymap decides, the runner runs the shared commands and the
 /// app the rest.
 pub struct Dispatcher {
     /// One per context, the first alone when the tool has none.
@@ -298,16 +298,16 @@ pub struct Dispatcher {
     tabs: bool,
     preview: bool,
 
-    /// What the last shared action says, shown over the foot of the screen for a moment.
+    /// What the last shared command says, shown over the foot of the screen for a moment.
     notice: Option<(Notice, Instant)>,
 }
 
-/// How long the message of a shared action stays on the screen.
+/// How long the message of a shared command stays on the screen.
 const NOTICE_TIME: Duration = Duration::from_millis(2500);
 
 impl Dispatcher {
-    /// Builds the keymaps (one per context) from the shared actions, the app's own and the user's
-    /// configuration. Panics when two actions of a keymap share an id, so a clash shows up at
+    /// Builds the keymaps (one per context) from the shared commands, the app's own and the user's
+    /// configuration. Panics when two commands of a keymap share an id, so a clash shows up at
     /// startup, not as a dead key.
     pub fn new<A: App>(app: &mut A) -> Dispatcher {
         let nav = app.navigable().is_some();
@@ -325,7 +325,7 @@ impl Dispatcher {
             }
         }
         if preview {
-            all.add(scroll::ACTIONS, binds::PREVIEW);
+            all.add(scroll::COMMANDS, binds::PREVIEW);
         }
 
         let mut groups = app.groups().to_vec();
@@ -350,10 +350,10 @@ impl Dispatcher {
             .map(|own| {
                 let mut all = all.clone();
                 all.extend(own);
-                for (i, a) in all.actions.iter().enumerate() {
+                for (i, a) in all.commands.iter().enumerate() {
                     assert!(
-                        all.actions[..i].iter().all(|b| b.id != a.id),
-                        "action {} is registered twice",
+                        all.commands[..i].iter().all(|b| b.id != a.id),
+                        "command {} is registered twice",
                         a.id
                     );
                 }
@@ -387,7 +387,7 @@ impl Dispatcher {
         app.on_keypress();
         let ctx = self.context_index(app.context());
         match self.keymaps[ctx].feed(key) {
-            Feed::Run(id) => self.run_action(app, id, host),
+            Feed::Run(id) => self.run_command(app, id, host),
             Feed::NoBinding => {
                 app.on_unbound_keys(self.keymaps[ctx].rejected());
                 Request::None
@@ -407,14 +407,14 @@ impl Dispatcher {
         }
     }
 
-    /// Runs an action by id: the shared ones here, the tool's own on the app.
-    pub fn run_action<S: App>(
+    /// Runs a command by id: the shared ones here, the tool's own on the app.
+    pub fn run_command<S: App>(
         &mut self,
         app: &mut S,
         id: &'static str,
         host: &mut dyn Host,
     ) -> Request {
-        log::debug!("action {id}");
+        log::debug!("command {id}");
         match id {
             "palette" => Request::Palette,
             "help" => Request::Help,
@@ -434,7 +434,7 @@ impl Dispatcher {
                 }
                 Request::None
             }
-            _ if self.preview && scroll::ACTIONS.iter().any(|a| a.id == id) => {
+            _ if self.preview && scroll::COMMANDS.iter().any(|a| a.id == id) => {
                 if let Some(p) = app.preview_scroll() {
                     p.run(id);
                 }
@@ -442,11 +442,11 @@ impl Dispatcher {
             }
             _ if self.tabs && id.starts_with("tab.") => {
                 if let Some(tabs) = app.tabbed() {
-                    run_tab_action(tabs, id);
+                    run_tab_command(tabs, id);
                 }
                 Request::None
             }
-            _ => app.run_action(id, host),
+            _ => app.run_command(id, host),
         }
     }
 
@@ -456,7 +456,7 @@ impl Dispatcher {
         self.notice = Some((notice, Instant::now()));
     }
 
-    /// The message of the last shared action while it is still to be shown.
+    /// The message of the last shared command while it is still to be shown.
     pub fn notice(&self) -> Option<&Notice> {
         self.notice.as_ref().filter(|(_, at)| at.elapsed() < NOTICE_TIME).map(|(n, _)| n)
     }
@@ -483,14 +483,14 @@ impl Dispatcher {
         self.keymaps[self.context_index(ctx)].menu()
     }
 
-    /// Every action of a context with its keys, for the help and the palette.
+    /// Every command of a context with its keys, for the help and the palette.
     pub fn palette_rows(&self, ctx: usize) -> Vec<Row> {
         self.keymaps[self.context_index(ctx)].rows()
     }
 }
 
-/// Carries out one shared tab action on the app.
-fn run_tab_action(tabs: &mut dyn Tabbed, id: &str) {
+/// Carries out one shared tab command on the app.
+fn run_tab_command(tabs: &mut dyn Tabbed, id: &str) {
     match id {
         "tab.next" => tabs.tab_next(),
         "tab.prev" => tabs.tab_prev(),
@@ -587,7 +587,7 @@ fn event_loop<S: App>(
             Request::Palette => {
                 let rows = dispatcher.palette_rows(app.context());
                 if let Some(id) = with_overlay(term, || choose(tool, &rows, "Commands"))?
-                    && dispatcher.run_action(app, id, term) == Request::Quit
+                    && dispatcher.run_command(app, id, term) == Request::Quit
                 {
                     return Ok(());
                 }

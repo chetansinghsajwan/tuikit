@@ -54,7 +54,7 @@ fn window_shows_the_pane_rows_from_the_offset() {
 }
 
 #[test]
-fn actions_run_by_id() {
+fn commands_run_by_id() {
     let mut s = pane(50);
     assert!(s.run("preview.down"));
     assert_eq!(s.offset(), 5);
@@ -62,7 +62,7 @@ fn actions_run_by_id() {
     assert_eq!(s.offset(), 40);
     assert!(s.run("preview.top"));
     assert!(!s.run("nav.up"));
-    assert!(ACTIONS.iter().all(|a| s.run(a.id)));
+    assert!(COMMANDS.iter().all(|a| s.run(a.id)));
 }
 
 #[test]

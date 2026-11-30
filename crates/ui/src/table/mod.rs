@@ -96,7 +96,7 @@ impl<K: Ord + Clone> Marks<K> {
         self.keys.iter()
     }
 
-    /// What an action on "the marked rows, or the one under the cursor" works on: the marked keys, or
+    /// What a command on "the marked rows, or the one under the cursor" works on: the marked keys, or
     /// `current` when none is marked.
     pub fn or_current(&self, current: Option<K>) -> Vec<K> {
         if self.keys.is_empty() {

@@ -624,9 +624,9 @@ fn the_leader_opens_a_menu_and_space_no_longer_toggles_folders() {
     );
     p.handle_event(&key(KeyCode::Esc));
     assert!(p.menu().is_none());
-    // Host actions come back as commands; the leader key is configurable.
+    // Host commands come back as commands; the leader key is configurable.
     let acts = ui::keys::Commands::of(
-        &[ui::keys::Action { id: "tab.new", name: "new tab", desc: "x", basic: false }],
+        &[ui::keys::Command { id: "tab.new", name: "new tab", desc: "x", basic: false }],
         &[ui::keys::DefaultBinding { id: "tab.new", keys: &["leader t n"] }],
     );
     let mut p = Panel::new(

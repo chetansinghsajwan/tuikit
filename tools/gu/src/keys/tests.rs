@@ -3,11 +3,11 @@
 use super::*;
 
 #[test]
-fn every_pane_has_described_actions_and_no_shared_keys() {
+fn every_pane_has_described_commands_and_no_shared_keys() {
     for pane in 0..4 {
         assert_eq!(pane_commands(pane).problems(), Vec::<String>::new(), "pane {pane}");
     }
-    // The global actions and the git panel's own table must not clash either.
+    // The global commands and the git panel's own table must not clash either.
     let mut files = git_panel::keys::commands();
     files.add(GLOBAL, binds::GLOBAL);
     assert_eq!(files.problems(), Vec::<String>::new(), "the files pane");

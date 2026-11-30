@@ -22,16 +22,16 @@ use ui::footer::Footer;
 use ui::prompt::Typed;
 use ui::{Component, Pane};
 
-/// The default keys of every domain's actions.
+/// The default keys of every domain's commands.
 mod binds;
 
 /// Bookmarks: folders saved under a key.
 mod bookmark;
 
-/// Every domain's actions.
+/// Every domain's commands.
 mod commands;
 
-/// Actions on the row under the cursor or the marked rows.
+/// Commands on the row under the cursor or the marked rows.
 mod item;
 
 /// Movement: the cursor keys and folding.
@@ -49,7 +49,7 @@ mod root;
 /// Finding files and contents through the host's picker.
 mod search;
 
-/// The panel's small shared types (rows, modes, options, actions).
+/// The panel's small shared types (rows, modes, options, commands).
 mod types;
 
 /// What the list shows: hidden and ignored files, the columns, refresh.
@@ -58,11 +58,11 @@ use paste::*;
 use types::*;
 pub use types::{Columns, Outcome, PanelOptions, Search};
 
-/// Every action of the panel and its default keys, in the order the help lists them: each
+/// Every command of the panel and its default keys, in the order the help lists them: each
 /// domain's own table.
 pub(crate) fn commands() -> ui::keys::Commands {
     let mut set = ui::keys::Commands::default();
-    for (actions, bindings) in [
+    for (commands, bindings) in [
         (commands::NAV, binds::NAV),
         (commands::ITEM, binds::ITEM),
         (commands::SEARCH, binds::SEARCH),
@@ -71,7 +71,7 @@ pub(crate) fn commands() -> ui::keys::Commands {
         (commands::BOOKMARK, binds::BOOKMARK),
         (commands::GENERAL, binds::GENERAL),
     ] {
-        set.add(actions, bindings);
+        set.add(commands, bindings);
     }
     set
 }
@@ -104,7 +104,7 @@ pub struct Panel {
     /// What was last drawn for them, to know when a redraw is due.
     sizes_shown: Vec<(PathBuf, (u64, bool))>,
 
-    /// A paste running in the background, and the action its end produced, waiting for the next event.
+    /// A paste running in the background, and the command its end produced, waiting for the next event.
     job: Option<Job>,
     pending: Option<Outcome>,
 
@@ -359,8 +359,12 @@ impl Panel {
     /// collects the end of a finished background paste.
     pub fn handle_event(&mut self, ev: &Event) -> Outcome {
         self.poll_job();
-        let action = self.handle_key_event(ev);
-        if action == Outcome::None { self.pending.take().unwrap_or(Outcome::None) } else { action }
+        let command = self.handle_key_event(ev);
+        if command == Outcome::None {
+            self.pending.take().unwrap_or(Outcome::None)
+        } else {
+            command
+        }
     }
 
     /// Route a key to the open prompt, confirmation or bookmark wait, else to the normal keymap.
@@ -373,7 +377,7 @@ impl Panel {
         self.normal_key(key)
     }
 
-    /// While a paste runs, Esc cancels it and the delete keys are refused: the action to return
+    /// While a paste runs, Esc cancels it and the delete keys are refused: the command to return
     /// for such a key, `None` for any other.
     fn job_key(&mut self, key: &KeyEvent) -> Option<Outcome> {
         let job = self.job.as_ref()?;
@@ -423,8 +427,8 @@ impl Panel {
     /// A key in the normal mode: cancels or refuses things while a paste runs,
     /// else the keymap decides.
     fn normal_key(&mut self, key: &KeyEvent) -> Outcome {
-        if let Some(action) = self.job_key(key) {
-            return action;
+        if let Some(command) = self.job_key(key) {
+            return command;
         }
         match self.keymap.feed(key) {
             ui::keys::Feed::Run(id) => self.run(id),
@@ -444,39 +448,39 @@ impl Panel {
         self.keymap.menu()
     }
 
-    /// The actions this panel offers (its own and the host's), for a palette or help.
-    pub fn actions(&self) -> &[ui::keys::Action] {
-        self.keymap.actions()
+    /// The commands this panel offers (its own and the host's), for a palette or help.
+    pub fn commands(&self) -> &[ui::keys::Command] {
+        self.keymap.commands()
     }
 
-    /// Every action with its keys, for the palette and the help.
+    /// Every command with its keys, for the palette and the help.
     pub fn keys_rows(&self) -> Vec<ui::keys::Row> {
         self.keymap.rows()
     }
 
-    /// The keys bound to an action, as shown.
+    /// The keys bound to a command, as shown.
     pub fn keys_of(&self, id: &str) -> String {
         self.keymap.keys_of(id)
     }
 
-    /// Run an action by id (what a key, the leader menu or a palette resolves to).
+    /// Run a command by id (what a key, the leader menu or a palette resolves to).
     pub fn run(&mut self, id: &'static str) -> Outcome {
-        if !keys::is_own_action(id) {
+        if !keys::is_own_command(id) {
             return Outcome::Command(id);
         }
         match id.split('.').next().unwrap_or(id) {
-            "nav" | "tree" => self.run_nav_action(id),
-            "item" => self.run_item_action(id),
-            "search" => self.run_search_action(id),
-            "view" => self.run_view_action(id),
-            "root" => self.run_root_action(id),
-            "bookmark" => self.run_bookmark_action(id),
-            _ => self.run_general_action(id),
+            "nav" | "tree" => self.run_nav_command(id),
+            "item" => self.run_item_command(id),
+            "search" => self.run_search_command(id),
+            "view" => self.run_view_command(id),
+            "root" => self.run_root_command(id),
+            "bookmark" => self.run_bookmark_command(id),
+            _ => self.run_general_command(id),
         }
     }
 
-    /// Runs one of the actions that belong to no domain: back, the palette, the help and quit.
-    fn run_general_action(&mut self, id: &str) -> Outcome {
+    /// Runs one of the commands that belong to no domain: back, the palette, the help and quit.
+    fn run_general_command(&mut self, id: &str) -> Outcome {
         match id {
             "back" => {
                 if self.marked.is_empty() {

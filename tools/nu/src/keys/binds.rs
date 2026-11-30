@@ -1,4 +1,4 @@
-//! The default keys of `nu`'s actions.
+//! The default keys of `nu`'s commands.
 
 use ui::keys::DefaultBinding;
 

@@ -20,7 +20,7 @@
     frame.
   - State lives in the tool's structs (the `Table` it keeps), not inside components; a component is
     built from that state each frame.
-  - Events go from the keymap to an action id to the screen, which runs it on the focused part. A
+  - Events go from the keymap to a command id to the screen, which runs it on the focused part. A
     part returns what it does not handle (a panel's `Outcome::Command`), which is the bubbling;
     there is no focus tree.
 

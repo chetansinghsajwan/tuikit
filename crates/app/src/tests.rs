@@ -2,10 +2,11 @@
 
 use super::*;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use ui::keys::{Action, DefaultBinding};
+use ui::keys::{Command, DefaultBinding};
 
-/// The tool's own action in the tests.
-const OWN: &[Action] = &[Action { id: "thing.do", name: "do", desc: "do the thing", basic: false }];
+/// The tool's own command in the tests.
+const OWN: &[Command] =
+    &[Command { id: "thing.do", name: "do", desc: "do the thing", basic: false }];
 /// The default keys of [`OWN`].
 const OWN_KEYS: &[DefaultBinding] = &[DefaultBinding { id: "thing.do", keys: &["t"] }];
 
@@ -59,7 +60,7 @@ impl App for Fake {
         Request::None
     }
 
-    fn run_action(&mut self, id: &'static str, _host: &mut dyn Host) -> Request {
+    fn run_command(&mut self, id: &'static str, _host: &mut dyn Host) -> Request {
         self.ran.push(id);
         Request::None
     }
@@ -200,11 +201,11 @@ fn a_screen_with_a_preview_gets_the_shared_scroll_keys_and_the_wheel() {
     assert_eq!(s.scroll.as_ref().unwrap().offset(), 3);
     d.handle_event(&mut s, &wheel(2), &mut NoHost);
     assert_eq!(s.scroll.as_ref().unwrap().offset(), 3, "over the list, not the preview");
-    assert!(s.ran.is_empty(), "the shared actions never reach the tool");
+    assert!(s.ran.is_empty(), "the shared commands never reach the tool");
 }
 
 #[test]
-fn the_tools_own_actions_reach_the_screen_and_the_shell_ones_the_loop() {
+fn the_tools_own_commands_reach_the_screen_and_the_shell_ones_the_loop() {
     let mut s = Fake::default();
     let mut d = Dispatcher::new(&mut s);
     assert_eq!(press(&mut d, &mut s, "t"), Request::None);
@@ -237,7 +238,7 @@ fn a_sequence_nothing_is_bound_to_is_reported_to_the_screen() {
 }
 
 #[test]
-fn the_help_lists_the_shared_and_the_own_actions() {
+fn the_help_lists_the_shared_and_the_own_commands() {
     let mut s = Fake::default();
     let d = Dispatcher::new(&mut s);
     let rows = d.palette_rows(0);
@@ -251,22 +252,22 @@ fn the_help_lists_the_shared_and_the_own_actions() {
 /// startup. The test reads the report and does not panic: a panic that unwinds through the runner's
 /// frames aborts the test process on macOS ("failed to initiate panic").
 #[test]
-fn an_action_id_registered_twice_is_reported() {
-    const CLASH: &[Action] = &[Action { id: "nav.up", name: "up", desc: "again", basic: false }];
+fn a_command_id_registered_twice_is_reported() {
+    const CLASH: &[Command] = &[Command { id: "nav.up", name: "up", desc: "again", basic: false }];
     const KEYS: &[DefaultBinding] = &[DefaultBinding { id: "nav.up", keys: &["x"] }];
     let mut set = Commands::of(CLASH, KEYS);
     assert!(set.problems().is_empty());
     set.add(CLASH, &[]);
-    assert_eq!(set.problems(), ["duplicate action nav.up"]);
+    assert_eq!(set.problems(), ["duplicate command nav.up"]);
 }
 
 #[test]
 fn each_context_has_its_own_keymap() {
-    const ONE: &[Action] =
-        &[Action { id: "one.do", name: "one", desc: "in the first", basic: false }];
+    const ONE: &[Command] =
+        &[Command { id: "one.do", name: "one", desc: "in the first", basic: false }];
     const ONE_KEYS: &[DefaultBinding] = &[DefaultBinding { id: "one.do", keys: &["x"] }];
-    const TWO: &[Action] =
-        &[Action { id: "two.do", name: "two", desc: "in the second", basic: false }];
+    const TWO: &[Command] =
+        &[Command { id: "two.do", name: "two", desc: "in the second", basic: false }];
     const TWO_KEYS: &[DefaultBinding] = &[DefaultBinding { id: "two.do", keys: &["x"] }];
     let mut s = Fake {
         contexts: vec![Commands::of(ONE, ONE_KEYS), Commands::of(TWO, TWO_KEYS)],
@@ -316,8 +317,8 @@ fn tabs_get_the_shared_keys_and_the_number_keys() {
 
 #[test]
 fn dynamic_tabs_can_be_opened_and_a_bound_number_key_stays_the_screens() {
-    const ONE: &[Action] =
-        &[Action { id: "focus.one", name: "one", desc: "focus one", basic: false }];
+    const ONE: &[Command] =
+        &[Command { id: "focus.one", name: "one", desc: "focus one", basic: false }];
     const KEYS: &[DefaultBinding] = &[DefaultBinding { id: "focus.one", keys: &["1"] }];
     let mut s = Fake {
         tabs: true,
@@ -343,7 +344,7 @@ fn an_app_without_tabs_gets_no_tab_keys() {
 }
 
 #[test]
-fn every_app_gets_the_log_actions_under_leader_capital_l() {
+fn every_app_gets_the_log_commands_under_leader_capital_l() {
     let mut app = Fake::default();
     let d = Dispatcher::new(&mut app);
     let rows = d.palette_rows(0);
@@ -360,8 +361,8 @@ fn opening_a_log_that_was_never_started_says_so_and_the_message_goes_away() {
     let mut app = Fake::default();
     let mut d = Dispatcher::new(&mut app);
 
-    assert_eq!(d.run_action(&mut app, "log.open", &mut NoHost), Request::None);
-    let notice = d.notice().expect("the action says what happened");
+    assert_eq!(d.run_command(&mut app, "log.open", &mut NoHost), Request::None);
+    let notice = d.notice().expect("the command says what happened");
     assert!(notice.is_error && notice.text.contains("no log"), "{}", notice.text);
 
     assert!(!d.clear_old_notice(), "a new message stays");

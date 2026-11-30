@@ -77,12 +77,12 @@ impl Rig {
         Self::quit(self.dispatcher.handle_event(&mut self.app, ev, &mut app::NoHost))
     }
 
-    /// Runs the action the palette picked.
+    /// Runs the command the palette picked.
     fn run_palette(&mut self, id: &'static str) -> Outcome {
-        Self::quit(self.dispatcher.run_action(&mut self.app, id, &mut app::NoHost))
+        Self::quit(self.dispatcher.run_command(&mut self.app, id, &mut app::NoHost))
     }
 
-    /// Every action of the focused pane with its keys, as the palette and the help list them.
+    /// Every command of the focused pane with its keys, as the palette and the help list them.
     fn keys_rows(&self) -> Vec<ui::keys::Row> {
         use app::App as _;
         self.dispatcher.palette_rows(self.app.context())
@@ -676,7 +676,7 @@ fn the_leader_menu_palette_and_help_work_in_every_pane() {
     assert_eq!(app.handle_event(&key(KeyCode::Char(' '))), Outcome::Palette);
     let ids: Vec<&str> = app.keys_rows().iter().map(|r| r.id).collect();
     assert!(ids.contains(&"commit.new") && ids.contains(&"focus.branches"), "{ids:?}");
-    // Branches pane: the leader menu lists the branch actions, a leader key runs one.
+    // Branches pane: the leader menu lists the branch commands, a leader key runs one.
     press(&mut app, "3");
     press_raw(&mut app, ' ');
     let menu = match app.focus {
@@ -702,7 +702,7 @@ fn the_leader_menu_palette_and_help_work_in_every_pane() {
     assert!(matches!(app.mode, Mode::Prompt(PromptKind::NewBranch, _)));
     app.handle_event(&key(KeyCode::Esc));
     assert_eq!(app.handle_event(&key(KeyCode::Char('?'))), Outcome::Help);
-    // Stash pane has its own actions.
+    // Stash pane has its own commands.
     press(&mut app, "4");
     let ids: Vec<&str> = app.keys_rows().iter().map(|r| r.id).collect();
     assert!(ids.contains(&"stash.apply") && !ids.contains(&"branch.merge"), "{ids:?}");
@@ -813,7 +813,7 @@ fn m_marks_a_commit_and_the_preview_shows_the_diff_to_the_highlighted_one() {
 }
 
 #[test]
-fn commit_actions_check_out_tag_branch_reword_reset_and_revert() {
+fn commit_commands_check_out_tag_branch_reword_reset_and_revert() {
     let d = repo("commits");
     commit_file(&d, "b.txt", "two\n", "second");
     let mut app = rig(&d);
