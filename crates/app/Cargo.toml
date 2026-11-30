@@ -17,5 +17,6 @@ name = "app"
 path = "src/lib.rs"
 
 [dependencies]
+log.workspace = true
 ratatui.workspace = true
 tuikit-ui.workspace = true

@@ -341,3 +341,28 @@ fn an_app_without_tabs_gets_no_tab_keys() {
     press(&mut d, &mut s, "]");
     assert_eq!(s.got, vec![']']);
 }
+
+#[test]
+fn every_app_gets_the_log_actions_under_leader_capital_l() {
+    let mut app = Fake::default();
+    let d = Dispatcher::new(&mut app);
+    let rows = d.palette_rows(0);
+
+    for id in ["log.open", "log.level"] {
+        assert!(rows.iter().any(|r| r.id == id), "{id} is in the palette");
+    }
+    let open = rows.iter().find(|r| r.id == "log.open").unwrap();
+    assert!(open.keys.contains(" L o"), "{}", open.keys);
+}
+
+#[test]
+fn opening_a_log_that_was_never_started_says_so_and_the_message_goes_away() {
+    let mut app = Fake::default();
+    let mut d = Dispatcher::new(&mut app);
+
+    assert_eq!(d.run_action(&mut app, "log.open", &mut NoHost), Request::None);
+    let notice = d.notice().expect("the action says what happened");
+    assert!(notice.is_error && notice.text.contains("no log"), "{}", notice.text);
+
+    assert!(!d.clear_old_notice(), "a new message stays");
+}

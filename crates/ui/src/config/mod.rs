@@ -4,6 +4,7 @@
 //! leader = "space"            # the key `leader` stands for in bindings
 //! animations = "on"           # "on", "reduced" (spinner only) or "off"
 //! animation_speed = 1.0       # 2.0 moves twice as fast, 0.5 half as fast
+//! log_level = "info"          # what the tool writes to its log: error, warn, info, debug or trace
 //!
 //! [keys]                      # action id -> key(s); an empty list unbinds the action
 //! "nav.down" = ["j", "down"]
@@ -30,6 +31,10 @@ pub struct Config {
     pub animations: Option<String>,
     /// How fast motion plays: 1.0 as designed, 2.0 twice as fast (see `anim::speed`).
     pub animation_speed: Option<f32>,
+
+    /// How much the tool writes to its log: `error`, `warn`, `info`, `debug` or `trace` (see `logging`).
+    pub log_level: Option<String>,
+
     /// Action id -> its keys.
     pub keys: BTreeMap<String, Vec<String>>,
 }
@@ -48,6 +53,7 @@ struct File {
     leader: Option<String>,
     animations: Option<String>,
     animation_speed: Option<f32>,
+    log_level: Option<String>,
     #[serde(default)]
     keys: BTreeMap<String, Keys>,
 }
@@ -111,6 +117,9 @@ impl Config {
         }
         if f.animation_speed.is_some() {
             self.animation_speed = f.animation_speed;
+        }
+        if f.log_level.is_some() {
+            self.log_level = f.log_level;
         }
         for (id, keys) in f.keys {
             self.keys.insert(

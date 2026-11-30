@@ -49,6 +49,8 @@ Applies to `fe`, `tb` (table editor), `pick`, `pv` (where interactive), `gu`, th
 | `q`                                | close the tool                                                                                                | standalone tools                             |
 | `?`                                | keys of this pane                                                                                             | all                                          |
 
+Every tool keeps a log (`~/.local/state/<tool>/<tool>.log`, level `info` unless `UI_LOG` or `log_level` in the config says otherwise): `leader L o` opens it in `lv` (a popup in zellij) and `leader L l` steps the level (error, warn, info, debug, trace). A tool writes to it with `log::info!` and the other `log` macros.
+
 In text, `ctrl-h` `ctrl-l` jump by words and stop at the end of a line first.
 
 ## Safety

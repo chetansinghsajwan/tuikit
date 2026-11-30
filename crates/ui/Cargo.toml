@@ -17,6 +17,7 @@ name = "ui"
 
 [dependencies]
 ignore.workspace = true
+log.workspace = true
 notify = { version = "8", default-features = false, features = [
   "macos_fsevent",
 ] }

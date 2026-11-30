@@ -5698,6 +5698,7 @@ dependencies = [
 name = "tuikit-app"
 version = "0.1.0"
 dependencies = [
+ "log",
  "ratatui",
  "tuikit-ui",
 ]
@@ -5982,6 +5983,7 @@ name = "tuikit-ui"
 version = "0.1.0"
 dependencies = [
  "ignore",
+ "log",
  "notify",
  "ratatui",
  "serde",

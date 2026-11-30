@@ -41,3 +41,10 @@ pub(super) const RUNNER: &[DefaultBinding] = &[
     DefaultBinding { id: "palette", keys: &["leader space"] },
     DefaultBinding { id: "help", keys: &["?"] },
 ];
+
+/// The default keys of [`LOGS`](super::commands::LOGS): under `leader L`, because the lower-case
+/// letters are the tools' own.
+pub(super) const LOGS: &[DefaultBinding] = &[
+    DefaultBinding { id: "log.open", keys: &["leader L o"] },
+    DefaultBinding { id: "log.level", keys: &["leader L l"] },
+];

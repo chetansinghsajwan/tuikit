@@ -84,3 +84,22 @@ pub(super) const RUNNER: &[Action] = &[
 
 /// The name of the leader menu behind `leader t`.
 pub(super) const TAB_GROUP: Group = Group { prefix: "leader t", name: "tabs" };
+
+/// The actions on the log every tool keeps, on every app.
+pub(super) const LOGS: &[Action] = &[
+    Action {
+        id: "log.open",
+        name: "open the log",
+        desc: "show what this tool wrote to its log, in the log viewer",
+        basic: false,
+    },
+    Action {
+        id: "log.level",
+        name: "change the log level",
+        desc: "write more to the log: error, warn, info, debug, trace, then error again",
+        basic: false,
+    },
+];
+
+/// The name of the leader menu behind `leader L`.
+pub(super) const LOG_GROUP: Group = Group { prefix: "leader L", name: "logs" };

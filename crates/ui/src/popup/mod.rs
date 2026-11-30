@@ -55,9 +55,6 @@ pub fn zellij_args(
     rows: Option<u16>,
     env: &[(String, String)],
 ) -> Vec<String> {
-    let p = percent.clamp(10, 100);
-    let offset = rows.map_or((100 - p) / 2, |r| vertical_offset(p, r));
-    let side = (100 - p) / 2;
     let q = |s: &OsStr| quote(&s.to_string_lossy());
 
     let mut script = String::new();
@@ -75,17 +72,49 @@ pub fn zellij_args(
     }
     script.push_str(&format!(" > {}; echo $? > {}", q(out.as_os_str()), q(code.as_os_str())));
 
+    pane_args("pick", &script, cwd, percent, rows)
+}
+
+/// Arguments for `zellij` that open a floating pane `percent` of the screen, centered, named `name`,
+/// in `cwd`, which runs the shell `script` and waits for it. `rows` is about as many rows as the
+/// pane the tool runs in has.
+fn pane_args(name: &str, script: &str, cwd: &Path, percent: u16, rows: Option<u16>) -> Vec<String> {
+    let p = percent.clamp(10, 100);
+    let offset = rows.map_or((100 - p) / 2, |r| vertical_offset(p, r));
+    let side = (100 - p) / 2;
+
     let mut v: Vec<String> =
-        ["run", "--floating", "--close-on-exit", "--blocking", "--name", "pick"]
-            .map(String::from)
-            .to_vec();
-    // pick draws its own (design-token) border, so the pane has none of its own.
+        ["run", "--floating", "--close-on-exit", "--blocking", "--name"].map(String::from).to_vec();
+    v.push(name.into());
+    // The tool draws its own (design-token) border, so the pane has none of its own.
     v.extend(["--borderless".into(), "true".into()]);
     v.extend(["--cwd".into(), cwd.to_string_lossy().into_owned()]);
     v.extend(["--width".into(), format!("{p}%"), "--height".into(), format!("{p}%")]);
     v.extend(["--x".into(), format!("{side}%"), "--y".into(), format!("{offset}%")]);
-    v.extend(["--".into(), "sh".into(), "-c".into(), script]);
+    v.extend(["--".into(), "sh".into(), "-c".into(), script.into()]);
     v
+}
+
+/// Runs `program args...` in a floating pane over the screen and returns when it ends. Unlike
+/// `run`, the program is another tool that draws and ends on its own (a log viewer), so nothing
+/// is relayed. `Err` means the pane could not be opened.
+pub fn run_command(program: &str, args: &[OsString], percent: u16) -> io::Result<()> {
+    let mut script = quote(program);
+    for a in args {
+        script.push(' ');
+        script.push_str(&quote(&a.to_string_lossy()));
+    }
+
+    let cwd = std::env::current_dir()?;
+    let rows = ratatui::crossterm::terminal::size().ok().map(|(_, r)| r);
+    let zargs = pane_args(program, &script, &cwd, percent, rows);
+    let status =
+        Command::new("zellij").args(&zargs).stdout(std::process::Stdio::null()).status()?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(io::Error::other(format!("zellij exited with {status}")))
+    }
 }
 
 /// Run `pick` with `args` in a floating pane and return its exit code. The

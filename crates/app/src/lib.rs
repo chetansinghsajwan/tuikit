@@ -18,9 +18,10 @@ use ratatui::crossterm::terminal::{
 use ratatui::layout::Rect;
 use std::fs::{File, OpenOptions};
 use std::io;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use ui::Theme;
-use ui::component::Context;
+use ui::component::{Component, Context};
+use ui::footer::{Footer, Notice};
 use ui::keys::{Commands, Feed, Group, Help, Keymap, Menu, Row, choose, render_menu};
 use ui::scroll::{self, PreviewScroll};
 
@@ -240,7 +241,9 @@ pub trait App: Sized {
 mod binds;
 /// The runner's own actions.
 mod commands;
-use commands::{DYNAMIC_TABS, NAV, RUNNER, TAB_GROUP, TABS};
+/// The shared actions on the log.
+mod logs;
+use commands::{DYNAMIC_TABS, LOG_GROUP, LOGS, NAV, RUNNER, TAB_GROUP, TABS};
 
 /// Starts the app `A` from `args` and turns the outcome into the exit code of the process: the
 /// whole of a tool's `main`. It loads the shared config of `tool` (printing what is wrong with
@@ -248,6 +251,8 @@ use commands::{DYNAMIC_TABS, NAV, RUNNER, TAB_GROUP, TABS};
 /// failure at any step is printed as `tool: message` and exits with 2.
 pub fn main<A: App>(tool: &'static str, args: A::Args) -> std::process::ExitCode {
     ui::config::init_and_report(tool);
+    ui::logging::init(tool);
+    log::info!("{tool} starts");
     let outcome = A::init(args)
         .map_err(|e| e.to_string())
         .and_then(|mut app| run(tool, &mut app).map(|()| app).map_err(|e| e.to_string()))
@@ -255,6 +260,7 @@ pub fn main<A: App>(tool: &'static str, args: A::Args) -> std::process::ExitCode
     match outcome {
         Ok(code) => std::process::ExitCode::from(code),
         Err(e) => {
+            log::error!("{tool} failed: {e}");
             eprintln!("{tool}: {e}");
             ui::exit::Exit::Failed.into()
         }
@@ -280,7 +286,13 @@ pub struct Dispatcher {
     nav: bool,
     tabs: bool,
     preview: bool,
+
+    /// What the last shared action says, shown over the foot of the screen for a moment.
+    notice: Option<(Notice, Instant)>,
 }
+
+/// How long the message of a shared action stays on the screen.
+const NOTICE_TIME: Duration = Duration::from_millis(2500);
 
 impl Dispatcher {
     /// Builds the keymaps (one per context) from the shared actions, the app's own and the user's
@@ -308,6 +320,10 @@ impl Dispatcher {
             groups.push(TAB_GROUP);
         }
         all.add(RUNNER, binds::RUNNER);
+        all.add(LOGS, binds::LOGS);
+        if groups.iter().all(|g| g.prefix != LOG_GROUP.prefix) {
+            groups.push(LOG_GROUP);
+        }
         all.extend(&app.commands());
         let mut contexts = app.contexts();
         if contexts.is_empty() {
@@ -329,7 +345,7 @@ impl Dispatcher {
                 Keymap::new(leader, &all, &groups)
             })
             .collect();
-        Dispatcher { keymaps, nav, tabs, preview }
+        Dispatcher { keymaps, nav, tabs, preview, notice: None }
     }
 
     /// Handles one event: an app that claims it gets it as is, else keys go through the keymap.
@@ -385,6 +401,16 @@ impl Dispatcher {
         match id {
             "palette" => Request::Palette,
             "help" => Request::Help,
+            "log.open" => {
+                let notice = logs::open(host);
+                self.say(notice);
+                Request::None
+            }
+            "log.level" => {
+                let notice = logs::change_level();
+                self.say(notice);
+                Request::None
+            }
             _ if self.nav && NAV.iter().any(|a| a.id == id) => {
                 if let Some(nav) = app.navigable() {
                     run_nav(nav, id);
@@ -405,6 +431,28 @@ impl Dispatcher {
             }
             _ => app.run_action(id, host),
         }
+    }
+
+    /// Shows `notice` over the foot of the screen for a moment.
+    fn say(&mut self, notice: Notice) {
+        log::debug!("{}", notice.text);
+        self.notice = Some((notice, Instant::now()));
+    }
+
+    /// The message of the last shared action while it is still to be shown.
+    pub fn notice(&self) -> Option<&Notice> {
+        self.notice.as_ref().filter(|(_, at)| at.elapsed() < NOTICE_TIME).map(|(n, _)| n)
+    }
+
+    /// Drops the message once its time is over; returns whether it did, so the screen is drawn
+    /// again without it.
+    fn clear_old_notice(&mut self) -> bool {
+        let old = self.notice.as_ref().is_some_and(|(_, at)| at.elapsed() >= NOTICE_TIME);
+        if old {
+            self.notice = None;
+        }
+
+        old
     }
 
     /// The keymap of a context, clamped so an app reporting a context it did not register still
@@ -479,6 +527,10 @@ fn event_loop<S: App>(
             term.draw(|f| {
                 let area = f.area();
                 app.render(&cx, area, f.buffer_mut());
+                if let Some(notice) = dispatcher.notice() {
+                    let foot = Rect { y: area.bottom().saturating_sub(1), height: 1, ..area };
+                    Footer::Notice(notice).render(&cx, foot, f.buffer_mut());
+                }
                 if let Some(menu) = dispatcher.leader_menu(ctx) {
                     render_menu(area, f.buffer_mut(), &cx, &menu);
                 }
@@ -489,7 +541,7 @@ fn event_loop<S: App>(
             })?;
         }
         if !event::poll(cx.motion.poll_timeout(app.tick_interval()))? {
-            dirty = app.on_tick() || cx.motion.take_redraw();
+            dirty = app.on_tick() || cx.motion.take_redraw() || dispatcher.clear_old_notice();
             continue;
         }
         let ev = event::read()?;
