@@ -18,7 +18,8 @@ tools.
 | TOML           | taplo     | taplo              |
 | YAML           | yamlfmt   | none exists        |
 
-Spelling is checked with typos. Tests run with cargo-nextest. Scans: cargo-deny and osv-scanner
+The pre-push hook runs `task check` only; CI runs `task test`, because compiling and running every
+test makes a push take minutes. Spelling is checked with typos. Tests run with cargo-nextest. Scans: cargo-deny and osv-scanner
 for dependencies, gitleaks for secrets, semgrep for SAST.
 
 ## Rust

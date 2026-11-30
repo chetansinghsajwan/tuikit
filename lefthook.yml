@@ -16,5 +16,3 @@ pre-push:
   commands:
     check:
       run: task check
-    test:
-      run: task test
