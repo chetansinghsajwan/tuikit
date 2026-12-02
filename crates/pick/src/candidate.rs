@@ -22,6 +22,9 @@ pub struct Candidate {
 
     /// Where it sits in a hierarchy, for lists of things inside other things (symbols).
     pub hier: Option<Hier>,
+
+    /// Its position in the input, which `--no-sort` keeps the results in (0 when the source does not set it).
+    pub seq: u32,
 }
 
 /// Where a grep match is in the files, for the preview and the output.
@@ -99,6 +102,7 @@ impl Candidate {
             raw: None,
             time: None,
             hier: None,
+            seq: 0,
         }
     }
 
@@ -112,6 +116,7 @@ impl Candidate {
             raw: None,
             time: None,
             hier: None,
+            seq: 0,
         }
     }
 
@@ -125,6 +130,7 @@ impl Candidate {
             raw: None,
             time: None,
             hier: None,
+            seq: 0,
         }
     }
 
@@ -138,6 +144,7 @@ impl Candidate {
             raw: Some(line.into()),
             time: None,
             hier: None,
+            seq: 0,
         }
     }
 
@@ -151,6 +158,7 @@ impl Candidate {
             raw: None,
             time: None,
             hier: None,
+            seq: 0,
         }
     }
 

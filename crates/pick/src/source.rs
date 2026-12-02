@@ -51,9 +51,11 @@ pub fn spawn_lines_with(
     fmt: LineFormat,
 ) {
     thread::spawn(move || {
-        for line in reader.lines().map_while(Result::ok) {
+        for (seq, line) in reader.lines().map_while(Result::ok).enumerate() {
             if !line.is_empty() {
-                inj.push(candidate(line, &fmt), |c, cols| cols[0] = c.display.as_str().into());
+                let mut c = candidate(line, &fmt);
+                c.seq = seq as u32;
+                inj.push(c, |c, cols| cols[0] = c.display.as_str().into());
             }
         }
     });

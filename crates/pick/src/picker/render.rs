@@ -104,9 +104,9 @@ impl Picker {
             }
             return spans;
         }
-        let snap = self.nucleo.snapshot();
         let mut indices = Vec::new();
-        if let Some(item) = snap.get_matched_item(snap_index) {
+        let snap = self.nucleo.snapshot();
+        if let Some(item) = self.snapshot_index(snap_index).and_then(|n| snap.get_matched_item(n)) {
             snap.pattern().column_pattern(0).indices(
                 item.matcher_columns[0].slice(..),
                 &mut self.matcher,
@@ -391,8 +391,7 @@ impl Picker {
                 };
             }
         };
-        let Some(cand) = self.nucleo.snapshot().get_matched_item(idx).map(|it| it.data.clone())
-        else {
+        let Some(cand) = self.matched_item(idx).map(|it| it.data.clone()) else {
             return ui::components::table::Row::default();
         };
         let git = self.git_state(cand.path());

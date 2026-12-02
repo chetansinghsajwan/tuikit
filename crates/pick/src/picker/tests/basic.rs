@@ -110,6 +110,37 @@ fn filters_and_accepts_highlighted() {
 }
 
 #[test]
+fn no_sort_keeps_the_input_order_while_typing_filters() {
+    // The input is newest first: `task env` is the newest, the bare `task` the oldest.
+    let items = ["task env", "ls", "task fmt", "task"];
+    let build = |no_sort: bool| {
+        let mut p = picker(&[], false, PathBuf::new());
+        p.set_no_sort(no_sort);
+        let inj = p.injector();
+        for (seq, i) in items.iter().enumerate() {
+            let mut c = Candidate::plain(*i);
+            c.seq = seq as u32;
+            inj.push(c, |c, cols| cols[0] = c.display.as_str().into());
+        }
+        let mut p = settle(p);
+        type_str(&mut p, "task");
+        p.refresh_rows(None);
+        p
+    };
+    let shown = |p: &Picker| -> Vec<String> {
+        (0..p.matched()).filter_map(|n| p.matched_item(n)).map(|i| i.data.display.clone()).collect()
+    };
+
+    // Ranked: the exact `task` beats the longer matches, however old it is.
+    assert_eq!(shown(&build(false))[0], "task");
+
+    // Not ranked: the same matches, in the order the input gave them.
+    let mut p = build(true);
+    assert_eq!(shown(&p), ["task env", "task fmt", "task"]);
+    assert_eq!(p.handle_event(&key(KeyCode::Enter)), Action::Accept(vec!["task env".into()]));
+}
+
+#[test]
 fn navigation_clamps_and_tab_marks() {
     let mut p = picker(&["a", "b", "c"], false, PathBuf::new());
     p.handle_event(&key(KeyCode::Up));

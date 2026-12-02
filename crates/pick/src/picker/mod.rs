@@ -35,6 +35,12 @@ pub struct Picker {
 
     /// The input carries times (`--timestamps`): the rows show how long ago.
     timestamps: bool,
+
+    /// Keep the matches in input order instead of best match first (`--no-sort`): typing only filters.
+    no_sort: bool,
+
+    /// For `no_sort`: the matched-list index of each row in input order. Rebuilt whenever the results change.
+    order: Vec<u32>,
     opts: PickerOptions,
     nucleo: Nucleo<Candidate>,
     matcher: Matcher,
@@ -133,6 +139,8 @@ impl Picker {
             preview_fn: None,
             row_style: RowStyle::default(),
             timestamps: false,
+            no_sort: false,
+            order: Vec::new(),
             expect: Vec::new(),
             header: Vec::new(),
             separator: true,
@@ -160,6 +168,35 @@ impl Picker {
     /// Show the age of rows that carry a time.
     pub fn set_timestamps(&mut self, on: bool) {
         self.timestamps = on;
+    }
+
+    /// Keep the results in the order the input gave them: typing filters but does not rank, so a
+    /// list that comes newest first (shell history) stays newest first.
+    pub fn set_no_sort(&mut self, on: bool) {
+        self.no_sort = on;
+        self.tree_dirty = true;
+    }
+
+    /// The `n`-th result as drawn: the matcher's order, or the input's with `--no-sort`.
+    fn matched_item(&self, n: u32) -> Option<nucleo::Item<'_, Candidate>> {
+        self.nucleo.snapshot().get_matched_item(self.snapshot_index(n)?)
+    }
+
+    /// Where the `n`-th result as drawn sits in the matcher's snapshot.
+    fn snapshot_index(&self, n: u32) -> Option<u32> {
+        if self.no_sort { self.order.get(n as usize).copied() } else { Some(n) }
+    }
+
+    /// Re-sort `order` for the current results (see `no_sort`).
+    fn rebuild_order(&mut self) {
+        self.order.clear();
+        if !self.no_sort {
+            return;
+        }
+
+        let snap = self.nucleo.snapshot();
+        self.order.extend(0..snap.matched_item_count());
+        self.order.sort_by_key(|&n| snap.get_matched_item(n).map_or(u32::MAX, |i| i.data.seq));
     }
 
     /// Set how text rows look: highlighted as code, numbered.
@@ -292,11 +329,10 @@ impl Picker {
             return;
         }
 
-        let snap = self.nucleo.snapshot();
         // Candidates that name what they sit inside (symbols) build their own hierarchy.
         let hier: Option<Vec<crate::tree::HierEntry>> = (0..n)
             .map(|idx| {
-                snap.get_matched_item(idx)
+                self.matched_item(idx)
                     .and_then(|it| it.data.hier.clone())
                     .map(|hier| crate::tree::HierEntry { idx, hier })
             })
@@ -315,7 +351,7 @@ impl Picker {
 
         let mut entries = Vec::with_capacity(n as usize);
         for idx in 0..n {
-            let Some(item) = snap.get_matched_item(idx) else { continue };
+            let Some(item) = self.matched_item(idx) else { continue };
             match Self::tree_entry(idx, item.data) {
                 Some(e) => entries.push(e),
                 None => {
@@ -353,6 +389,7 @@ impl Picker {
         if !self.tree_dirty {
             return;
         }
+        self.rebuild_order();
         let keep = keep.or_else(|| self.current_index()).unwrap_or(0);
         let was_tree = self.tree.is_some();
         self.refresh_tree();
@@ -498,7 +535,7 @@ impl Picker {
     /// The candidate under the cursor, if any.
     fn current(&self) -> Option<Candidate> {
         let idx = self.current_index()?;
-        self.nucleo.snapshot().get_matched_item(idx).map(|i| i.data.clone())
+        self.matched_item(idx).map(|i| i.data.clone())
     }
 
     /// Move the cursor by `delta` results, in the order they are drawn (the hierarchy's headers are

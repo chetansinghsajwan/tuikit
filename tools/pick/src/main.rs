@@ -110,6 +110,10 @@ struct Cli {
     /// Each stdin line is `EPOCH<TAB>text` (`-` for an unknown time): the text is the candidate and its age is shown beside it.
     #[arg(long)]
     timestamps: bool,
+
+    /// Keep the matches in input order: typing filters but does not rank them (for lists that come newest first).
+    #[arg(long)]
+    no_sort: bool,
 }
 
 /// Parses the command line and runs the picker. Failures exit with code 2.
@@ -187,6 +191,7 @@ impl PickTool for Pick {
         picker.set_separator(!cli.no_separator);
         picker.set_row_style(pick::RowStyle { syntax: cli.syntax.clone(), numbers: cli.numbers });
         picker.set_timestamps(cli.timestamps);
+        picker.set_no_sort(cli.no_sort);
 
         if let Some(title) = &cli.title {
             picker.set_title(title.clone());
