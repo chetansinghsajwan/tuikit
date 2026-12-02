@@ -19,6 +19,6 @@ name = "git_panel"
 log.workspace = true
 ratatui.workspace = true
 tui-input.workspace = true
-tuikit-git-core.workspace = true
+tuikit-git.workspace = true
 tuikit-pv.workspace = true
 tuikit-ui.workspace = true

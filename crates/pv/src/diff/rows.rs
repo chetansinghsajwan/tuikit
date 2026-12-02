@@ -1,7 +1,7 @@
 use super::cells::{Cell, cells_of};
 use super::highlight::{highlight, highlight_window};
 use crate::git::{self, PatchKind};
-use git_core::{FilePatch, Hunk};
+use ::git::{FilePatch, Hunk};
 use ratatui::style::{Color, Modifier, Style};
 use std::ops::Range;
 
@@ -26,7 +26,7 @@ fn is_conflict_marker(line: &str) -> bool {
     ["<<<<<<<", "=======", ">>>>>>>", "|||||||"].iter().any(|m| line.starts_with(m))
 }
 
-/// Lines of changed lines marked word by word need at least this much in common (see `git_core::Intraline`).
+/// Lines of changed lines marked word by word need at least this much in common (see `git::Intraline`).
 const MIN_SIMILARITY: f32 = 0.35;
 
 /// What one patch line is, ready to draw.
@@ -105,7 +105,7 @@ pub(super) fn hunk_rows(
                 ws_only[as_ + k] = true;
                 continue;
             }
-            let d = git_core::intraline(&h.lines[rs + k].text, &h.lines[as_ + k].text);
+            let d = ::git::intraline(&h.lines[rs + k].text, &h.lines[as_ + k].text);
             if d.similarity >= MIN_SIMILARITY {
                 marks[rs + k].0 = d.old;
                 marks[as_ + k].1 = d.new;

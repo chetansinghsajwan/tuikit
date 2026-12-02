@@ -1,7 +1,7 @@
 //! The files a commit changed: a count line, then one row per file with its counts and a size bar.
 
 use crate::git;
-use git_core::FileChange;
+use ::git::FileChange;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use unicode_width::UnicodeWidthStr;

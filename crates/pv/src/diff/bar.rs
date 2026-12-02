@@ -1,5 +1,5 @@
 use crate::git;
-use git_core::FilePatch;
+use ::git::FilePatch;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use unicode_width::UnicodeWidthStr;

@@ -4,7 +4,7 @@ use ratatui::style::Color;
 use std::path::Path;
 use ui::Theme;
 
-pub(crate) use git_core::{Kind, LineKind, PatchKind, Repo, Status};
+pub(crate) use git::{Kind, LineKind, PatchKind, Repo, Status};
 
 /// The theme color of a file change kind.
 pub fn kind_color(theme: &Theme, kind: Kind) -> Color {

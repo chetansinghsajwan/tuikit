@@ -1,5 +1,5 @@
 use crate::git::PatchKind;
-use git_core::FilePatch;
+use git::FilePatch;
 
 /// The files the reader folded or unfolded by hand (a file that folds by itself, a lockfile say, is
 /// in here when opened). The caller keeps one per preview pane, in its `View`.

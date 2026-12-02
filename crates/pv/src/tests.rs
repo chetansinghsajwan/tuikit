@@ -384,14 +384,14 @@ fn file_diff_preview_shows_the_chosen_side() {
             .collect()
     };
 
-    let staged = text(git_core::Side::Staged);
+    let staged = text(::git::Side::Staged);
     assert!(staged[0].contains("a.txt"), "no blank first line: {staged:?}");
     assert!(
         staged.iter().any(|l| l.contains("STAGED"))
             && !staged.iter().any(|l| l.contains("UNSTAGED")),
         "{staged:?}"
     );
-    let unstaged = text(git_core::Side::Unstaged);
+    let unstaged = text(::git::Side::Unstaged);
     assert!(
         unstaged.iter().any(|l| l.contains("+ UNSTAGED"))
             && !unstaged.iter().any(|l| l.contains("- ")),
@@ -399,7 +399,7 @@ fn file_diff_preview_shows_the_chosen_side() {
     );
     // A file with no change on that side says so.
     let none = rendered(
-        Source::FileDiff { root: &d, path: Path::new("sub/s.txt"), side: git_core::Side::Staged },
+        Source::FileDiff { root: &d, path: Path::new("sub/s.txt"), side: ::git::Side::Staged },
         &o,
     )
     .unwrap();

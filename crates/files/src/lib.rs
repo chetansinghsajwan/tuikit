@@ -1,5 +1,5 @@
 //! `files`: the shared file browser panel. A library (tree model, key handling,
-//! rendering through `ui`, git state from `git-core`, file operations) that
+//! rendering through `ui`, git state from `git`, file operations) that
 //! editors embed as a sidebar; a standalone binary can wrap it later.
 
 /// Saved key-to-folder bookmarks.

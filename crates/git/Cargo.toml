@@ -1,5 +1,5 @@
 [package]
-name = "tuikit-git-core"
+name = "tuikit-git"
 description = "Git status, diffs and history for tuikit, on gix"
 version.workspace = true
 edition.workspace = true
@@ -13,7 +13,7 @@ readme.workspace = true
 workspace = true
 
 [lib]
-name = "git_core"
+name = "git"
 
 [dependencies]
 log.workspace = true

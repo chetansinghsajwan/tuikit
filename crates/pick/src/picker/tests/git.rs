@@ -90,7 +90,7 @@ fn query_matches_name_or_subject() {
 fn commits_print_full_hash_and_preview_shows_the_commit() {
     let d = repo("commits");
     let mut p = picker(&d, GitSource::Commits, "");
-    let log = git_core::Repo::discover(&d).unwrap().commits(5).unwrap();
+    let log = git::Repo::discover(&d).unwrap().commits(5).unwrap();
     assert_eq!(log.len(), 2);
     let Action::Accept(v) = enter(&mut p) else { panic!() };
     assert_eq!(v, vec![log[0].oid.clone()]);

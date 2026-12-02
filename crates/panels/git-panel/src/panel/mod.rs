@@ -2,7 +2,7 @@
 //! Drawing lives in `render`.
 
 use crate::keys;
-use git_core::{Kind, Repo, Side};
+use git::{Kind, Repo, Side};
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{Event, KeyEvent};
 use ratatui::layout::Rect;
@@ -347,7 +347,7 @@ impl Panel {
 
     /// Turns the result of a git change into a footer message and a refresh, and tells the host the
     /// repo changed.
-    fn finish(&mut self, what: &str, result: Result<(), git_core::Error>) -> Outcome {
+    fn finish(&mut self, what: &str, result: Result<(), git::Error>) -> Outcome {
         match result {
             Ok(()) => {
                 self.show_message(what, false);

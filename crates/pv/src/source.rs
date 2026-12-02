@@ -2,7 +2,7 @@
 
 use crate::{Error, Options, View, commit, diff, dir, markdown, media, pdf, tabular, text};
 use diff::Anchors;
-use git_core::Side;
+use git::Side;
 use ratatui::text::Line;
 use std::path::Path;
 

@@ -123,7 +123,7 @@ const MAX_COMMITS: usize = 5000;
 /// read fails, the list holds one line with the reason (and it is logged), never an empty list.
 pub fn spawn_git(inj: Injector<Candidate>, root: PathBuf, what: GitSource) {
     use crate::candidate::{GitItem, GitKind};
-    use git_core::{RefKind, Repo};
+    use git::{RefKind, Repo};
     thread::spawn(move || {
         let push = |c: Candidate| {
             inj.push(c, |c, cols| cols[0] = c.display.as_str().into());

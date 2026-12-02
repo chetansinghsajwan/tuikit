@@ -1,4 +1,4 @@
-# tuikit: the toolkit libraries (crates/) and the tools built on them (tools/).
+# tuikit: the toolkit libraries (crates/, crates/panels/) and the tools built on them (tools/).
 #
 # All tools share one Cargo workspace (Cargo.toml, Cargo.lock), so crane compiles the
 # dependencies once (`cargoArtifacts`) and each tool only compiles our own code on top.
@@ -80,7 +80,7 @@
 
       # Every crate of the workspace compiled once on top of the dependencies, kept as build
       # artifacts: a tool below then only compiles its own crate and links, instead of
-      # compiling the shared crates (`ui`, `pv`, `git-core`...) again for each of the tools.
+      # compiling the shared crates (`ui`, `pv`, `git`...) again for each of the tools.
       # Editing a tool recompiles that tool alone.
       workspaceArtifacts = craneLib.buildPackage (
         common

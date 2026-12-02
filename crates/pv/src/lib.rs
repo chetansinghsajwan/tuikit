@@ -72,8 +72,8 @@ pub enum Error {
     Unsupported(String),
 }
 
-impl From<git_core::Error> for Error {
-    fn from(e: git_core::Error) -> Self {
+impl From<::git::Error> for Error {
+    fn from(e: ::git::Error) -> Self {
         Error::Unsupported(e.to_string())
     }
 }

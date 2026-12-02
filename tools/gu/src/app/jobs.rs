@@ -9,7 +9,7 @@ impl App {
         &mut self,
         label: &str,
         done: &str,
-        f: impl FnOnce(&Repo) -> Result<(), git_core::Error> + Send + 'static,
+        f: impl FnOnce(&Repo) -> Result<(), git::Error> + Send + 'static,
     ) {
         if self.job.is_some() {
             self.show_message("busy: wait for the current remote command", true);
@@ -18,7 +18,7 @@ impl App {
         let root = self.root.clone();
         self.job = Some(Job::spawn(label, done, move || match Repo::discover(&root) {
             Some(repo) => f(&repo),
-            None => Err(git_core::Error("the repository is gone".into())),
+            None => Err(git::Error("the repository is gone".into())),
         }));
     }
 

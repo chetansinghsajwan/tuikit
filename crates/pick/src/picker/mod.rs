@@ -3,7 +3,7 @@
 
 use crate::candidate::Candidate;
 use crate::grep;
-use git_core::{Repo, Status};
+use git::{Repo, Status};
 use nucleo::pattern::{CaseMatching, Normalization};
 use nucleo::{Config, Injector, Matcher, Nucleo};
 use ratatui::buffer::Buffer;
@@ -611,17 +611,17 @@ impl Picker {
     }
 
     /// The git status letter and kind of the file `cand`, for the sign beside its row.
-    fn git_state(&self, cand: &str) -> Option<(char, git_core::Kind)> {
+    fn git_state(&self, cand: &str) -> Option<(char, git::Kind)> {
         let (repo, status) = self.git.as_ref()?;
         let rel_path = repo.relative(&self.opts.root.join(cand))?;
         let fs = status.get(&rel_path)?;
         let k = fs.unstaged.or(fs.staged)?;
         let c = match (fs.unstaged, k) {
-            (Some(git_core::Kind::Untracked), _) => '?',
-            (Some(git_core::Kind::Conflict), _) => 'U',
-            (Some(git_core::Kind::Deleted), _) | (None, git_core::Kind::Deleted) => 'D',
+            (Some(git::Kind::Untracked), _) => '?',
+            (Some(git::Kind::Conflict), _) => 'U',
+            (Some(git::Kind::Deleted), _) | (None, git::Kind::Deleted) => 'D',
             (Some(_), _) => 'M',
-            (None, git_core::Kind::Added) => 'A',
+            (None, git::Kind::Added) => 'A',
             (None, _) => '+',
         };
         Some((c, k))
@@ -641,8 +641,8 @@ impl Picker {
     }
 
     /// The theme color of a git change kind.
-    fn git_color(theme: &Theme, kind: git_core::Kind) -> Color {
-        use git_core::Kind::*;
+    fn git_color(theme: &Theme, kind: git::Kind) -> Color {
+        use git::Kind::*;
         let g = &theme.colors.git;
         match kind {
             Added => g.added,

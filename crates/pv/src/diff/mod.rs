@@ -21,7 +21,7 @@ pub(crate) use unified::render_unified;
 
 use crate::{Options, View};
 use fold::{counts, is_folded};
-use git_core::FilePatch;
+use git::FilePatch;
 use header::hunk_header;
 use inline::unified_row;
 use ratatui::style::Style;

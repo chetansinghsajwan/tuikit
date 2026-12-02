@@ -5,7 +5,7 @@ use crate::bookmarks::{self, Bookmarks};
 use crate::keys;
 use crate::meta;
 use crate::ops;
-use git_core::{Kind, Repo, Status};
+use git::{Kind, Repo, Status};
 use ignore::WalkBuilder;
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{Event, KeyCode, KeyEvent};

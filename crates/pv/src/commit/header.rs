@@ -1,7 +1,7 @@
 //! The top of a commit preview: the subject and message with who, when and which refs, or for a
 //! range the two commits compared.
 
-use git_core::{CommitInfo, Repo};
+use git::{CommitInfo, Repo};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use unicode_width::UnicodeWidthStr;

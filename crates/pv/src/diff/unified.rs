@@ -4,7 +4,7 @@
 use super::{Anchors, render};
 use crate::git::PatchKind;
 use crate::{Options, View};
-use git_core::{FilePatch, Hunk, Kind, PatchLine};
+use git::{FilePatch, Hunk, Kind, PatchLine};
 use ratatui::text::Line;
 
 /// A run of the input: plain text, or one file's patch.

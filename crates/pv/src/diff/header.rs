@@ -1,4 +1,4 @@
-use git_core::Hunk;
+use git::Hunk;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 

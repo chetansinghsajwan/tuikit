@@ -107,7 +107,7 @@ pub(super) enum Confirm {
 }
 
 /// A git command talking to a remote, running on its own thread.
-pub(super) type Job = ui::job::Job<Result<(), git_core::Error>>;
+pub(super) type Job = ui::job::Job<Result<(), git::Error>>;
 
 /// The tabs: the changed files, the full commit graph, and the refs (branches, tags, stashes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -184,7 +184,7 @@ pub(super) struct CommitFiles {
     pub(super) oid: String,
     pub(super) short: String,
     pub(super) subject: String,
-    pub(super) changes: Vec<git_core::FileChange>,
+    pub(super) changes: Vec<git::FileChange>,
     pub(super) rows: Vec<FileRow>,
     pub(super) list: Table,
     pub(super) folded: std::collections::HashSet<String>,
@@ -193,7 +193,7 @@ pub(super) struct CommitFiles {
 /// A row of the commit's file tree: a folder or a changed file.
 pub(super) enum FileRow {
     Folder { path: String, label: String, depth: usize, count: usize, folded: bool },
-    File { change: git_core::FileChange, depth: usize },
+    File { change: git::FileChange, depth: usize },
 }
 
 impl FileRow {
@@ -210,7 +210,7 @@ impl FileRow {
 #[derive(Default)]
 pub(super) struct FileNode {
     pub(super) dirs: std::collections::BTreeMap<String, FileNode>,
-    pub(super) files: Vec<git_core::FileChange>,
+    pub(super) files: Vec<git::FileChange>,
 }
 
 impl FileNode {
@@ -226,7 +226,7 @@ impl CommitFiles {
         oid: String,
         short: String,
         subject: String,
-        mut changes: Vec<git_core::FileChange>,
+        mut changes: Vec<git::FileChange>,
     ) -> CommitFiles {
         changes.sort_by(|a, b| a.path.cmp(&b.path));
         let mut cf = CommitFiles {

@@ -4,13 +4,13 @@ use super::cells::{Cell, spans_of};
 use super::*;
 use crate::View;
 use crate::git::PatchKind;
-use git_core::{Kind, PatchLine};
+use git::{Kind, PatchLine};
 use ratatui::style::Modifier;
 use ui::Theme;
 
 /// A patch of `src/lib.rs` going from `old` to `new`.
 fn patch(old: &str, new: &str) -> FilePatch {
-    let hunks = git_core::hunks_of(old.as_bytes(), new.as_bytes());
+    let hunks = git::hunks_of(old.as_bytes(), new.as_bytes());
     FilePatch {
         path: "src/lib.rs".into(),
         old_path: None,
@@ -290,7 +290,7 @@ diff --git a/img.png b/img.png\nBinary files a/img.png and b/img.png differ\n";
     assert_eq!(files[0].kind, Kind::Renamed);
     let lines = &files[0].hunks[0].lines;
     assert_eq!(lines.len(), 3);
-    assert_eq!(lines[1].kind, git_core::PatchKind::Removed);
+    assert_eq!(lines[1].kind, git::PatchKind::Removed);
     assert!(files[1].binary);
 }
 

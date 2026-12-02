@@ -1,4 +1,4 @@
-//! `git-core`: the one place git logic lives. Repo discovery, per-file status
+//! `git`: the one place git logic lives. Repo discovery, per-file status
 //! and per-line changes, on `gix`. Used by `pv`, `pick`, the files panel and
 //! `git-panel` so none of them talk to git themselves.
 

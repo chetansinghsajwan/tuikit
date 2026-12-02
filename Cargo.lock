@@ -5763,13 +5763,13 @@ dependencies = [
  "ratatui",
  "trash",
  "tui-input",
- "tuikit-git-core",
+ "tuikit-git",
  "tuikit-pv",
  "tuikit-ui",
 ]
 
 [[package]]
-name = "tuikit-git-core"
+name = "tuikit-git"
 version = "0.1.0"
 dependencies = [
  "gix",
@@ -5783,7 +5783,7 @@ dependencies = [
  "log",
  "ratatui",
  "tui-input",
- "tuikit-git-core",
+ "tuikit-git",
  "tuikit-pv",
  "tuikit-ui",
 ]
@@ -5797,7 +5797,7 @@ dependencies = [
  "ratatui",
  "tui-input",
  "tuikit-app",
- "tuikit-git-core",
+ "tuikit-git",
  "tuikit-git-panel",
  "tuikit-pv",
  "tuikit-ui",
@@ -5886,7 +5886,7 @@ dependencies = [
  "ratatui",
  "tui-input",
  "tuikit-app",
- "tuikit-git-core",
+ "tuikit-git",
  "tuikit-pv",
  "tuikit-ui",
 ]
@@ -5917,7 +5917,7 @@ dependencies = [
  "pulldown-cmark",
  "ratatui",
  "syntect",
- "tuikit-git-core",
+ "tuikit-git",
  "tuikit-ui",
  "two-face 0.5.2+bat-0.26.1",
  "unicode-width",

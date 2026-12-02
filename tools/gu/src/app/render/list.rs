@@ -262,7 +262,7 @@ impl App {
                 (Line::from(spans), when.join("  "))
             }
             Focus::Submodules => {
-                use git_core::SubmoduleState as St;
+                use git::SubmoduleState as St;
                 let s = &self.submodules[i];
                 let c = &theme.colors;
                 let (mark, color) = match (s.state, s.dirty) {
@@ -297,7 +297,7 @@ impl App {
     /// The graph cells of a row as coloured spans, padded to the width of the column.
     pub(in crate::app) fn graph_spans(
         &self,
-        row: &git_core::GraphRow,
+        row: &git::GraphRow,
         cx: &ui::Context,
     ) -> Vec<Span<'static>> {
         let theme = cx.theme;

@@ -65,7 +65,7 @@ impl App {
                 None => {
                     all.sort_by_key(|a| std::cmp::Reverse(a.time));
                     all.truncate(limit);
-                    Ok(git_core::topo_order(all))
+                    Ok(git::topo_order(all))
                 }
             }
         } else if self.all_branches {
@@ -78,14 +78,14 @@ impl App {
             Ok(mut commits) => {
                 if self.filter.active() {
                     let filter = self.filter.clone();
-                    commits = git_core::simplify(commits, move |c| filter.keeps(c));
+                    commits = git::simplify(commits, move |c| filter.keeps(c));
                 }
                 self.commits = commits;
             }
             Err(e) => note_failure("commits", &e, &mut failure),
         }
 
-        self.graph_rows = if self.graph { git_core::graph(&self.commits) } else { Vec::new() };
+        self.graph_rows = if self.graph { git::graph(&self.commits) } else { Vec::new() };
         self.graph_w =
             self.graph_rows.iter().map(|r| r.cells.len()).max().unwrap_or(0).min(GRAPH_MAX);
 
@@ -152,7 +152,7 @@ impl App {
     }
 
     /// Run a git change, report the outcome, reload everything.
-    pub(super) fn run(&mut self, ok: String, f: impl FnOnce(&Repo) -> Result<(), git_core::Error>) {
+    pub(super) fn run(&mut self, ok: String, f: impl FnOnce(&Repo) -> Result<(), git::Error>) {
         match f(&self.repo) {
             Ok(()) => self.show_message(ok, false),
             Err(e) => self.show_message(e.to_string(), true),
@@ -162,7 +162,7 @@ impl App {
 }
 
 /// Logs a failed read of `what` and keeps the first failure as the message to show the user.
-fn note_failure(what: &str, error: &git_core::Error, failure: &mut Option<String>) {
+fn note_failure(what: &str, error: &git::Error, failure: &mut Option<String>) {
     log::warn!("cannot read the {what}: {error}");
     failure.get_or_insert_with(|| format!("cannot read the {what}: {error}"));
 }

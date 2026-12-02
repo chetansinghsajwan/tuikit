@@ -31,6 +31,6 @@ nucleo = "0.5.0"
 ratatui.workspace = true
 tui-input.workspace = true
 tuikit-app.workspace = true
-tuikit-git-core.workspace = true
+tuikit-git.workspace = true
 tuikit-pv.workspace = true
 tuikit-ui.workspace = true

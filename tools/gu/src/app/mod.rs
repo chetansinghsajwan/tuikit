@@ -1,9 +1,7 @@
 //! The `App` state of the screen; its behaviour is split over the submodules below.
 
 use app::{Host, Navigable, Request, Tabbed};
-use git_core::{
-    CommitInfo, Operation, RefInfo, RefKind, Repo, ResetMode, StashInfo, SubmoduleInfo,
-};
+use git::{CommitInfo, Operation, RefInfo, RefKind, Repo, ResetMode, StashInfo, SubmoduleInfo};
 use git_panel::{Outcome as PanelOutcome, Panel};
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{Event, KeyCode, KeyEvent};
@@ -105,7 +103,7 @@ pub struct App {
     /// The commit graph column in the Commits pane, and whether it covers every branch.
     graph: bool,
     all_branches: bool,
-    graph_rows: Vec<git_core::GraphRow>,
+    graph_rows: Vec<git::GraphRow>,
     graph_w: usize,
 
     /// Width of the refs column in the Commits table.

@@ -39,7 +39,7 @@ fn git(dir: &Path, args: &[&str]) {
 /// Make a repo with one commit (`a.txt`, `b.txt`, `sub/c.txt`) and return its real path.
 fn repo(name: &str) -> PathBuf {
     identity();
-    let d = std::env::temp_dir().join(format!("git-core-test-{}-{name}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("git-test-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&d);
     fs::create_dir_all(&d).unwrap();
     git(&d, &["init", "-q", "-b", "main"]);
@@ -54,7 +54,7 @@ fn repo(name: &str) -> PathBuf {
 
 #[test]
 fn not_a_repo() {
-    let d = std::env::temp_dir().join(format!("git-core-none-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("git-test-none-{}", std::process::id()));
     fs::create_dir_all(&d).unwrap();
     assert!(Repo::discover(&d).is_none());
 }
@@ -337,7 +337,7 @@ fn stage_unstage_discard_and_commit() {
 
 #[test]
 fn unstage_works_before_the_first_commit() {
-    let d = std::env::temp_dir().join(format!("git-core-test-{}-unborn2", std::process::id()));
+    let d = std::env::temp_dir().join(format!("git-test-{}-unborn2", std::process::id()));
     let _ = fs::remove_dir_all(&d);
     fs::create_dir_all(&d).unwrap();
     git(&d, &["init", "-q", "-b", "main"]);
@@ -364,7 +364,7 @@ fn stashes_and_unborn_head() {
     assert!(s[0].message.contains("wip two") && s[1].message.contains("wip one"), "{s:?}");
     assert!(r.commit(&s[0].oid).is_ok());
 
-    let e = std::env::temp_dir().join(format!("git-core-test-{}-unborn", std::process::id()));
+    let e = std::env::temp_dir().join(format!("git-test-{}-unborn", std::process::id()));
     let _ = fs::remove_dir_all(&e);
     fs::create_dir_all(&e).unwrap();
     git(&e, &["init", "-q", "-b", "main"]);
@@ -562,7 +562,7 @@ fn stopped_operations_are_seen_continued_and_aborted() {
 #[test]
 fn fetch_pull_and_push_against_a_local_remote() {
     let d = repo("net");
-    let remote = std::env::temp_dir().join(format!("git-core-remote-{}", std::process::id()));
+    let remote = std::env::temp_dir().join(format!("git-test-remote-{}", std::process::id()));
     let _ = fs::remove_dir_all(&remote);
     fs::create_dir_all(&remote).unwrap();
     git(&remote, &["init", "-q", "--bare", "-b", "main"]);
@@ -573,7 +573,7 @@ fn fetch_pull_and_push_against_a_local_remote() {
     r.push(false).unwrap();
     assert!(Repo::discover(&d).unwrap().has_upstream());
     // A second clone pushes a commit; fetch and pull bring it here.
-    let other = std::env::temp_dir().join(format!("git-core-clone-{}", std::process::id()));
+    let other = std::env::temp_dir().join(format!("git-test-clone-{}", std::process::id()));
     let _ = fs::remove_dir_all(&other);
     git(&std::env::temp_dir(), &["clone", "-q", remote.to_str().unwrap(), other.to_str().unwrap()]);
     fs::write(other.join("n.txt"), "n\n").unwrap();

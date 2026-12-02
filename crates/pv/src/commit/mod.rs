@@ -6,7 +6,7 @@ mod summary;
 use crate::diff::{self, Anchors};
 use crate::git::Repo;
 use crate::{Error, Options, View};
-use git_core::FilePatch;
+use git::FilePatch;
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use std::path::Path;
@@ -72,7 +72,7 @@ pub(crate) fn render_range_marked(
 pub(crate) fn render_file_diff_marked(
     root: &Path,
     rel_path: &Path,
-    side: git_core::Side,
+    side: git::Side,
     cx: &ui::Context,
     opts: &Options,
     view: &View,
