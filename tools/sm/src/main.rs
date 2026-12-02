@@ -1,7 +1,27 @@
-//! `sm`: the system monitor.
+//! `sm`: the system monitor: CPU, memory, disks, network and a process list that sorts, filters,
+//! shows a tree and sends signals. `sample` reads the machine, `procs` orders the process list,
+//! `format` writes sizes and times, and `monitor` is the screen the shared app runner hosts.
+
+/// Sizes, rates and durations as short text.
+mod format;
+
+/// The monitor's commands and default keys.
+mod keys;
+
+/// The screen: panes of graphs and the process list.
+mod monitor;
+
+/// Which panes are shown and where they go.
+mod panels;
+
+/// The process list: sorting, filtering and the tree order.
+mod procs;
+
+/// Readings of the machine and their history.
+mod sample;
 
 use clap::Parser;
-use sm::panels::Panel;
+use panels::Panel;
 use std::process::ExitCode;
 use std::time::Duration;
 
@@ -33,7 +53,6 @@ fn parse_panel(text: &str) -> Result<Panel, String> {
 /// Opens the monitor and runs it. Failures exit with code 2.
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    let args =
-        sm::monitor::Args { interval: Duration::from_millis(cli.interval), hidden: cli.hide };
-    app::main::<sm::monitor::Monitor>("sm", args)
+    let args = monitor::Args { interval: Duration::from_millis(cli.interval), hidden: cli.hide };
+    app::main::<monitor::Monitor>("sm", args)
 }

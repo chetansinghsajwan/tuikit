@@ -1,6 +1,6 @@
 [package]
 name = "tuikit-sm-cli"
-description = "sm: terminal system monitor"
+description = "sm: terminal system monitor: CPU, memory, disks, network and a process list"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -16,6 +16,11 @@ path = "src/main.rs"
 
 [dependencies]
 clap.workspace = true
+log.workspace = true
+ratatui.workspace = true
+serde_json.workspace = true
+sysinfo.workspace = true
+tui-input.workspace = true
 tuikit-app.workspace = true
-tuikit-sm.workspace = true
 tuikit-ui.workspace = true
+unicode-width.workspace = true

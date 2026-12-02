@@ -2,7 +2,7 @@
 
 use super::super::glide::shown;
 use super::super::{GAP, Monitor};
-use super::cores::CoreGrid;
+use super::cores::core_grid;
 use crate::format;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -63,8 +63,7 @@ impl Monitor {
         if rest.height == 0 {
             return;
         }
-        let grid =
-            if is_full { CoreGrid::fit(inner.width, rest.height, s.cores.len()) } else { None };
+        let grid = if is_full { core_grid(inner.width, rest.height, s.cores.len()) } else { None };
         let columns = if is_full { (inner.width / CORE_COLUMN_WIDTH).clamp(2, 4) } else { 2 };
         let core_rows = (s.cores.len() as u16).div_ceil(columns);
         let most_graph_rows = if is_full { u16::MAX } else { GRAPH_ROWS };

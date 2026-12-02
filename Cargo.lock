@@ -5936,9 +5936,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "tuikit-sm"
+name = "tuikit-sm-cli"
 version = "0.1.0"
 dependencies = [
+ "clap",
  "log",
  "ratatui",
  "serde_json",
@@ -5947,16 +5948,6 @@ dependencies = [
  "tuikit-app",
  "tuikit-ui",
  "unicode-width",
-]
-
-[[package]]
-name = "tuikit-sm-cli"
-version = "0.1.0"
-dependencies = [
- "clap",
- "tuikit-app",
- "tuikit-sm",
- "tuikit-ui",
 ]
 
 [[package]]

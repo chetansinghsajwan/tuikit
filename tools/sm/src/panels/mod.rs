@@ -76,6 +76,7 @@ impl Panels {
     }
 
     /// Whether `panel` is on.
+    #[cfg(test)]
     pub fn is_shown(&self, panel: Panel) -> bool {
         *self.flag(panel)
     }
@@ -95,6 +96,8 @@ impl Panels {
         true
     }
 
+    /// The flag that says whether `panel` is on.
+    #[cfg(test)]
     fn flag(&self, panel: Panel) -> &bool {
         match panel {
             Panel::Cpu => &self.cpu,

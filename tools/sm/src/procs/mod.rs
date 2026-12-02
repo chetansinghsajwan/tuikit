@@ -45,16 +45,6 @@ impl Sort {
     /// Every order, in the order of their columns.
     pub const ALL: [Sort; 4] = [Sort::Pid, Sort::Name, Sort::Cpu, Sort::Memory];
 
-    /// The name shown in the title.
-    pub fn label(self) -> &'static str {
-        match self {
-            Sort::Cpu => "cpu",
-            Sort::Memory => "memory",
-            Sort::Pid => "pid",
-            Sort::Name => "name",
-        }
-    }
-
     /// The id of the column this order sorts by.
     pub fn column(self) -> &'static str {
         match self {
