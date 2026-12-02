@@ -37,6 +37,12 @@ for dependencies, gitleaks for secrets, semgrep for SAST.
 - **Comments:** prefer `//` line comments over block comments.
 - **Errors:** no `unwrap()` in production code; use `?`, or `expect` with the reason it cannot
   fail. Tests may unwrap.
+- **No silent failures:** never swallow an error or an invalid input (`let _ =`, `.ok()`,
+  `unwrap_or_default()` on a failed read, `Err(_) => {}`, a `continue` on a value the user gave).
+  Return it, or log it (`log::warn!`) and show the user a notice. A mistake in a tool's own tables
+  (`Keymap::new`) panics with the reason. Only a missing file counts as empty (`NotFound`); an
+  unreadable one is an error, and a failed read is never saved over. Ignoring an error is fine
+  for cleanup, a closed channel and the terminal restore, with a comment that says so.
 - **Format:** `rustfmt.toml` sets the width (100) and heuristics; do not override it per file.
 - **Module files:** a module that has a directory keeps its own file inside it as `mod.rs`
   (`app/mod.rs` next to `app/tests.rs`), never beside it as `app.rs`.
