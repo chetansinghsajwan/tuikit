@@ -4,6 +4,9 @@
 /// The scale at the left edge of a graph.
 mod axis;
 
+/// Small history graphs side by side, one per series.
+mod grid;
+
 /// Two histories drawn as one graph.
 mod pair;
 
@@ -11,6 +14,7 @@ mod pair;
 mod scale;
 
 pub use axis::axis;
+pub use grid::{Grid, GridCell};
 pub use pair::{history_pair, overlap_color};
 pub use scale::step_up;
 
