@@ -15,9 +15,13 @@ impl Panel {
                 self.rebuild();
             }
             "view.tables_as_text" => {
-                pv::set_raw_tables(!pv::raw_tables());
+                self.preview_view.raw_tables = !self.preview_view.raw_tables;
                 self.show_message(
-                    if pv::raw_tables() { "tables show as text" } else { "tables show as tables" },
+                    if self.preview_view.raw_tables {
+                        "tables show as text"
+                    } else {
+                        "tables show as tables"
+                    },
                     false,
                 );
             }

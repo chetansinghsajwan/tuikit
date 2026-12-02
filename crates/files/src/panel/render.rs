@@ -175,7 +175,7 @@ impl Panel {
                 && self.git.as_ref().is_some_and(|(r, s)| {
                     r.relative(&row.path).is_some_and(|p| s.is_submodule(&p))
                 });
-            let tint = git.map(|(_, k)| pv::kind_color(theme, k));
+            let tint = git.map(|(_, k)| pv::git::kind_color(theme, k));
 
             // Size and modified-time columns sit left of the git sign; the table drops them when the
             // pane is too narrow for the name.
@@ -203,9 +203,9 @@ impl Panel {
             // A folder with several kinds of change shows one sign for each, the most serious on the left.
             let kinds = self.git_dir_kinds(row);
             let signs: Vec<(char, Color)> = if kinds.len() > 1 {
-                kinds.iter().map(|k| (k.letter(), pv::kind_color(theme, *k))).collect()
+                kinds.iter().map(|k| (k.letter(), pv::git::kind_color(theme, *k))).collect()
             } else if let Some((ch, kind)) = git {
-                vec![(ch, pv::kind_color(theme, kind))]
+                vec![(ch, pv::git::kind_color(theme, kind))]
             } else {
                 Vec::new()
             };

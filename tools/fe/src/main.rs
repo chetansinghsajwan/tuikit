@@ -68,9 +68,14 @@ fn list(dir: PathBuf, git: bool) -> Result<u8, String> {
         .or_else(|| ratatui::crossterm::terminal::size().ok().map(|(w, _)| w))
         .unwrap_or(100);
     let opts = pv::Options { width: Some(width), height: None, git, focus: None };
-    let lines = pv::list_dir(&dir, &ui::Context::new(&ui::Theme::load()), &opts)
-        .map_err(|e| format!("{}: {e}", dir.display()))?;
-    print!("{}", pv::to_ansi(&lines));
+    let listing = pv::preview(
+        pv::Source::Listing(&dir),
+        &ui::Context::new(&ui::Theme::load()),
+        &opts,
+        &pv::View::default(),
+    )
+    .map_err(|e| format!("{}: {e}", dir.display()))?;
+    print!("{}", pv::ansi::to_ansi(&listing.lines));
     Ok(0)
 }
 

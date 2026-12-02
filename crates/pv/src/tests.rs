@@ -2,8 +2,15 @@
 //! Markdown.
 
 use super::*;
+use ratatui::text::Line;
 use std::fs;
+use std::path::Path;
 use ui::Theme;
+
+/// The lines of the preview of `source` in the room `opts` gives, with no switches set.
+fn rendered(source: Source, opts: &Options) -> Result<Vec<ratatui::text::Line<'static>>, Error> {
+    preview(source, &ui::Context::new(&Theme::default()), opts, &View::default()).map(|p| p.lines)
+}
 
 /// A fresh empty temp folder unique to `name`.
 fn tmp(name: &str) -> std::path::PathBuf {
@@ -18,9 +25,8 @@ fn text_has_gutter_and_respects_height() {
     let d = tmp("text");
     let f = d.join("a.rs");
     fs::write(&f, "fn main() {}\nlet x = 1;\nlet y = 2;\n").unwrap();
-    let lines = preview(
-        &f,
-        &ui::Context::new(&Theme::default()),
+    let lines = rendered(
+        Source::Path(&f),
         &Options { width: None, height: Some(2), git: false, focus: None },
     )
     .unwrap();
@@ -33,12 +39,9 @@ fn code_shows_indent_guides_also_through_blank_lines() {
     let d = tmp("guides");
     let f = d.join("a.rs");
     fs::write(&f, "fn main() {\n    if x {\n        y();\n\n        z();\n    }\n}\n").unwrap();
-    let lines = preview(
-        &f,
-        &ui::Context::new(&Theme::default()),
-        &Options { width: None, height: None, git: false, focus: None },
-    )
-    .unwrap();
+    let lines =
+        rendered(Source::Path(&f), &Options { width: None, height: None, git: false, focus: None })
+            .unwrap();
     let t: Vec<String> = lines.iter().map(flat).collect();
     assert!(t[2].contains("│   │   y();"), "{t:?}");
     assert!(t[3].contains('│'), "a blank line inside the block keeps the guides: {t:?}");
@@ -50,10 +53,7 @@ fn binary_is_unsupported() {
     let d = tmp("bin");
     let f = d.join("b");
     fs::write(&f, [0u8, 1, 2, 3]).unwrap();
-    assert!(matches!(
-        preview(&f, &ui::Context::new(&Theme::default()), &Options::default()),
-        Err(Error::Unsupported(_))
-    ));
+    assert!(matches!(rendered(Source::Path(&f), &Options::default()), Err(Error::Unsupported(_))));
 }
 
 #[test]
@@ -65,15 +65,11 @@ fn dir_lists_dirs_first_and_caps_children() {
         fs::write(d.join("sub").join(n), "x").unwrap();
     }
     let text = |h| -> Vec<String> {
-        preview(
-            &d,
-            &ui::Context::new(&Theme::default()),
-            &Options { width: None, height: h, git: false, focus: None },
-        )
-        .unwrap()
-        .iter()
-        .map(flat)
-        .collect()
+        rendered(Source::Path(&d), &Options { width: None, height: h, git: false, focus: None })
+            .unwrap()
+            .iter()
+            .map(flat)
+            .collect()
     };
     // Room for everything: all three files show, no marker.
     let all = text(None);
@@ -96,15 +92,11 @@ fn deeper_levels_show_when_there_is_room_and_fewer_when_not() {
         fs::write(d.join(f), "x").unwrap();
     }
     let text = |h| -> Vec<String> {
-        preview(
-            &d,
-            &ui::Context::new(&Theme::default()),
-            &Options { width: None, height: h, git: false, focus: None },
-        )
-        .unwrap()
-        .iter()
-        .map(flat)
-        .collect()
+        rendered(Source::Path(&d), &Options { width: None, height: h, git: false, focus: None })
+            .unwrap()
+            .iter()
+            .map(flat)
+            .collect()
     };
     let all = text(Some(40));
     assert!(
@@ -134,15 +126,12 @@ fn single_folder_chains_merge_and_empty_folders_collapse() {
         fs::create_dir_all(d.join("pile").join(n)).unwrap();
     }
     fs::write(d.join("file.txt"), "x").unwrap();
-    let text: Vec<String> = preview(
-        &d,
-        &ui::Context::new(&Theme::default()),
-        &Options { width: None, height: None, git: false, focus: None },
-    )
-    .unwrap()
-    .iter()
-    .map(flat)
-    .collect();
+    let text: Vec<String> =
+        rendered(Source::Path(&d), &Options { width: None, height: None, git: false, focus: None })
+            .unwrap()
+            .iter()
+            .map(flat)
+            .collect();
     // `one/two/three` is one row with its file under it.
     assert!(text.iter().any(|l| l.contains("one/two/three")), "{text:?}");
     // `pile` only holds empty folders: its listing is one line (and it merges into nothing).
@@ -161,15 +150,12 @@ fn a_huge_folder_is_cut_and_says_so() {
     for i in 0..260 {
         fs::write(d.join(format!("f{i:03}")), "x").unwrap();
     }
-    let text: Vec<String> = preview(
-        &d,
-        &ui::Context::new(&Theme::default()),
-        &Options { width: None, height: None, git: false, focus: None },
-    )
-    .unwrap()
-    .iter()
-    .map(flat)
-    .collect();
+    let text: Vec<String> =
+        rendered(Source::Path(&d), &Options { width: None, height: None, git: false, focus: None })
+            .unwrap()
+            .iter()
+            .map(flat)
+            .collect();
     assert_eq!(text.len(), 201, "{}", text.len());
     assert!(text.last().unwrap().contains("more not shown"), "{:?}", text.last());
 }
@@ -207,18 +193,16 @@ fn flat(l: &Line) -> String {
 fn text_marks_changed_rows_and_no_git_disables() {
     let d = git_repo("gtext");
     fs::write(d.join("a.txt"), "1\nX\n3\n").unwrap();
-    let on = preview(
-        &d.join("a.txt"),
-        &ui::Context::new(&Theme::default()),
+    let on = rendered(
+        Source::Path(&d.join("a.txt")),
         &Options { width: Some(20), height: None, git: true, focus: None },
     )
     .unwrap();
     assert!(flat(&on[1]).starts_with('▎'));
     assert!(on[1].spans.iter().skip(1).all(|s| s.style.bg.is_some()), "row tinted");
     assert!(flat(&on[0]).starts_with(' ') && on[0].spans.iter().all(|s| s.style.bg.is_none()));
-    let off = preview(
-        &d.join("a.txt"),
-        &ui::Context::new(&Theme::default()),
+    let off = rendered(
+        Source::Path(&d.join("a.txt")),
         &Options { width: Some(20), height: None, git: false, focus: None },
     )
     .unwrap();
@@ -243,11 +227,7 @@ fn dir_shows_dot_files_but_not_ignored_ones_and_a_long_name_shrinks() {
     let long = format!("{}.txt", "n".repeat(60));
     fs::write(d.join(&long), "x").unwrap();
     let opts = Options { width: Some(50), height: None, git: false, focus: None };
-    let text: Vec<String> = preview(&d, &ui::Context::new(&Theme::default()), &opts)
-        .unwrap()
-        .iter()
-        .map(flat)
-        .collect();
+    let text: Vec<String> = rendered(Source::Path(&d), &opts).unwrap().iter().map(flat).collect();
     let all = text.join("\n");
     assert!(all.contains(".env") && all.contains(".gitignore"), "dot files show: {all}");
     assert!(
@@ -268,18 +248,16 @@ fn dir_shows_git_signs() {
     let d = git_repo("gdir");
     fs::write(d.join("a.txt"), "changed\n").unwrap();
     fs::write(d.join("sub/new.txt"), "n\n").unwrap();
-    let on = preview(
-        &d,
-        &ui::Context::new(&Theme::default()),
+    let on = rendered(
+        Source::Path(&d),
         &Options { width: Some(80), height: None, git: true, focus: None },
     )
     .unwrap();
     let text: Vec<String> = on.iter().map(flat).collect();
     assert!(text.iter().any(|l| l.contains("sub") && l.trim_end().ends_with('?')), "{text:?}");
     assert!(text.iter().any(|l| l.contains("a.txt") && l.trim_end().ends_with('M')), "{text:?}");
-    let off = preview(
-        &d,
-        &ui::Context::new(&Theme::default()),
+    let off = rendered(
+        Source::Path(&d),
         &Options { width: Some(80), height: None, git: false, focus: None },
     )
     .unwrap();
@@ -293,7 +271,7 @@ fn focus_centers_window_and_highlights_row() {
     let body: String = (1..=100).map(|n| format!("line {n}\n")).collect();
     fs::write(&f, body).unwrap();
     let o = Options { width: Some(20), height: Some(10), git: false, focus: Some(50) };
-    let lines = preview(&f, &ui::Context::new(&Theme::default()), &o).unwrap();
+    let lines = rendered(Source::Path(&f), &o).unwrap();
     assert_eq!(lines.len(), 10);
     let text: Vec<String> = lines.iter().map(flat).collect();
     assert!(text.iter().any(|l| l.contains("line 50")), "{text:?}");
@@ -303,18 +281,15 @@ fn focus_centers_window_and_highlights_row() {
     assert_eq!(lines.iter().filter(|l| l.spans.iter().any(|s| s.style.bg.is_some())).count(), 1);
     // Near the end the window is clamped, not padded.
     let o = Options { focus: Some(100), ..o };
-    let text: Vec<String> =
-        preview(&f, &ui::Context::new(&Theme::default()), &o).unwrap().iter().map(flat).collect();
+    let text: Vec<String> = rendered(Source::Path(&f), &o).unwrap().iter().map(flat).collect();
     assert!(text.last().unwrap().contains("line 100"), "{text:?}");
     assert_eq!(text.len(), 10);
 }
 #[test]
 fn commit_preview_has_header_message_and_files() {
     let d = git_repo("commit");
-    let lines = preview_commit(
-        &d,
-        "HEAD",
-        &ui::Context::new(&Theme::default()),
+    let lines = rendered(
+        Source::Commit { root: &d, rev: "HEAD" },
         &Options { width: Some(60), ..Options::default() },
     )
     .unwrap();
@@ -333,13 +308,7 @@ fn commit_preview_has_header_message_and_files() {
     );
     assert!(text.iter().any(|l| l.contains("sub/s.txt")), "{text:?}");
     assert!(
-        preview_commit(
-            &d,
-            "nonexistent-ref",
-            &ui::Context::new(&Theme::default()),
-            &Options::default()
-        )
-        .is_err()
+        rendered(Source::Commit { root: &d, rev: "nonexistent-ref" }, &Options::default()).is_err()
     );
 }
 
@@ -347,7 +316,7 @@ fn commit_preview_has_header_message_and_files() {
 fn commit_preview_shows_the_patch() {
     let d = git_repo("patch");
     let o = Options { width: Some(50), ..Options::default() };
-    let lines = preview_commit(&d, "HEAD", &ui::Context::new(&Theme::default()), &o).unwrap();
+    let lines = rendered(Source::Commit { root: &d, rev: "HEAD" }, &o).unwrap();
     let text: Vec<String> = lines.iter().map(flat).collect();
     let at = |s: &str| {
         text.iter().position(|l| l.contains(s)).unwrap_or_else(|| panic!("{s} in {text:?}"))
@@ -357,13 +326,9 @@ fn commit_preview_shows_the_patch() {
     assert!(lines[row].spans.iter().all(|s| s.style.bg.is_some()), "added rows are tinted");
     assert!(flat(&lines[row]).len() >= 49, "padded to the pane width");
     // A height clamps the whole preview, patch included.
-    let short = preview_commit(
-        &d,
-        "HEAD",
-        &ui::Context::new(&Theme::default()),
-        &Options { height: Some(12), ..o },
-    )
-    .unwrap();
+    let short =
+        rendered(Source::Commit { root: &d, rev: "HEAD" }, &Options { height: Some(12), ..o })
+            .unwrap();
     assert_eq!(short.len(), 12);
 }
 
@@ -371,10 +336,8 @@ fn commit_preview_shows_the_patch() {
 fn preview_text_renders_given_text_not_the_file() {
     let d = git_repo("memtext");
     // The file on disk says "1 2 3"; the buffer in memory differs.
-    let lines = preview_text(
-        &d.join("a.txt"),
-        b"one\nedited line\nthree\n",
-        &ui::Context::new(&Theme::default()),
+    let lines = rendered(
+        Source::Text { name: &d.join("a.txt"), bytes: b"one\nedited line\nthree\n" },
         &Options { width: Some(30), focus: Some(2), ..Options::default() },
     )
     .unwrap();
@@ -388,12 +351,7 @@ fn preview_text_renders_given_text_not_the_file() {
     );
     assert!(!flat(&lines[1]).contains('▎'));
     assert!(matches!(
-        preview_text(
-            Path::new("x"),
-            &[0, 1, 2],
-            &ui::Context::new(&Theme::default()),
-            &Options::default()
-        ),
+        rendered(Source::Text { name: Path::new("x"), bytes: &[0, 1, 2] }, &Options::default()),
         Err(Error::Unsupported(_))
     ));
 }
@@ -419,7 +377,7 @@ fn file_diff_preview_shows_the_chosen_side() {
     fs::write(d.join("a.txt"), "1\nSTAGED\n3\nUNSTAGED\n").unwrap();
     let o = Options { width: Some(40), ..Options::default() };
     let text = |side| -> Vec<String> {
-        preview_diff(&d, Path::new("a.txt"), side, &ui::Context::new(&Theme::default()), &o)
+        rendered(Source::FileDiff { root: &d, path: Path::new("a.txt"), side }, &o)
             .unwrap()
             .iter()
             .map(flat)
@@ -440,11 +398,8 @@ fn file_diff_preview_shows_the_chosen_side() {
         "{unstaged:?}"
     );
     // A file with no change on that side says so.
-    let none = preview_diff(
-        &d,
-        Path::new("sub/s.txt"),
-        git_core::Side::Staged,
-        &ui::Context::new(&Theme::default()),
+    let none = rendered(
+        Source::FileDiff { root: &d, path: Path::new("sub/s.txt"), side: git_core::Side::Staged },
         &o,
     )
     .unwrap();
@@ -457,7 +412,7 @@ fn ansi_resets_after_styled_span() {
         "x",
         ratatui::style::Style::new().fg(ratatui::style::Color::Rgb(1, 2, 3)),
     ))];
-    assert_eq!(to_ansi(&lines), "\x1b[38;2;1;2;3mx\x1b[0m\n");
+    assert_eq!(ansi::to_ansi(&lines), "\x1b[38;2;1;2;3mx\x1b[0m\n");
 }
 
 #[test]
@@ -465,9 +420,8 @@ fn markdown_is_highlighted_and_flake_lock_is_json() {
     let d = tmp("md");
     let md = d.join("r.md");
     fs::write(&md, "# Title\n\nsome **bold** and `code` text\n\n- item\n").unwrap();
-    let lines = preview(
-        &md,
-        &ui::Context::new(&Theme::default()),
+    let lines = rendered(
+        Source::Path(&md),
         &Options { width: None, height: None, git: false, focus: Some(1) },
     )
     .unwrap();
@@ -486,9 +440,8 @@ fn markdown_is_highlighted_and_flake_lock_is_json() {
     let lock = d.join("flake.lock");
     fs::write(&lock, "{\n  \"nodes\": { \"root\": { \"inputs\": {} } },\n  \"version\": 7\n}\n")
         .unwrap();
-    let lines = preview(
-        &lock,
-        &ui::Context::new(&Theme::default()),
+    let lines = rendered(
+        Source::Path(&lock),
         &Options { width: None, height: None, git: false, focus: None },
     )
     .unwrap();
@@ -497,9 +450,8 @@ fn markdown_is_highlighted_and_flake_lock_is_json() {
     assert!(colors.len() >= 3, "flake.lock should be highlighted as JSON: {colors:?}");
     let plain = d.join("x.lock");
     fs::write(&plain, "{\n  \"nodes\": 1\n}\n").unwrap();
-    let lines = preview(
-        &plain,
-        &ui::Context::new(&Theme::default()),
+    let lines = rendered(
+        Source::Path(&plain),
         &Options { width: None, height: None, git: false, focus: None },
     )
     .unwrap();
@@ -517,13 +469,40 @@ fn list_is_flat_shows_dot_and_ignored_files_with_sizes() {
     fs::write(d.join("src/inner.rs"), "x").unwrap();
     fs::write(d.join(".env"), vec![b'x'; 2048]).unwrap();
     let opts = Options { width: Some(80), height: None, git: false, focus: None };
-    let rows: Vec<String> = list_dir(&d, &ui::Context::new(&ui::Theme::default()), &opts)
-        .unwrap()
-        .iter()
-        .map(flat)
-        .collect();
+    let rows: Vec<String> =
+        rendered(Source::Listing(&d), &opts).unwrap().iter().map(flat).collect();
     assert_eq!(rows.len(), 4, "{rows:?}");
     assert!(rows[0].contains("build") && rows[1].contains("src"), "folders first: {rows:?}");
     assert!(rows[2].contains(".env") && rows[2].contains("2.0 K"), "{rows:?}");
     assert!(!rows.iter().any(|r| r.contains("inner.rs")), "not a tree: {rows:?}");
+}
+
+#[test]
+fn raw_tables_show_a_csv_as_text_instead_of_a_grid() {
+    let d = tmp("rawcsv");
+    let f = d.join("t.csv");
+    fs::write(&f, "a,b\n1,2\n").unwrap();
+    let opts = Options::default();
+    let theme = Theme::default();
+    let cx = ui::Context::new(&theme);
+    let show = |view: &View| -> Vec<String> {
+        preview(Source::Path(&f), &cx, &opts, view).unwrap().lines.iter().map(flat).collect()
+    };
+
+    let grid = show(&View::default());
+    assert!(grid.iter().any(|l| l.starts_with('╭')), "{grid:?}");
+
+    let text = show(&View { raw_tables: true, ..View::default() });
+    assert!(!text.iter().any(|l| l.contains('╭')) && text.iter().any(|l| l.contains("a,b")));
+}
+
+#[test]
+fn a_patch_source_tells_where_its_files_start() {
+    let theme = Theme::default();
+    let cx = ui::Context::new(&theme);
+    let opts = Options { width: Some(80), ..Options::default() };
+    let patch = "--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n";
+    let made = preview(Source::Patch(patch), &cx, &opts, &View::default()).unwrap();
+    assert!(!made.lines.is_empty());
+    assert_eq!(made.anchors.paths, vec!["x".to_string()]);
 }

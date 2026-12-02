@@ -5916,9 +5916,7 @@ dependencies = [
  "mp4",
  "pulldown-cmark",
  "ratatui",
- "serde",
  "syntect",
- "toml 1.1.8+spec-1.1.0",
  "tuikit-git-core",
  "tuikit-ui",
  "two-face 0.5.2+bat-0.26.1",
@@ -5931,6 +5929,8 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "ratatui",
+ "serde",
+ "toml 1.1.8+spec-1.1.0",
  "tuikit-pv",
  "tuikit-ui",
 ]

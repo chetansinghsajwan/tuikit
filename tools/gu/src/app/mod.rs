@@ -93,6 +93,9 @@ pub struct App {
     preview: Option<Preview>,
     preview_scroll: ui::scroll::PreviewScroll,
 
+    /// How the preview is drawn: whitespace changes shown or ignored, and the files folded by hand.
+    preview_view: pv::View,
+
     /// The commit whose files were folded by hand (another commit starts with none).
     folded_commit: Option<String>,
 
@@ -171,6 +174,7 @@ impl App {
             message: None,
             preview: None,
             preview_scroll: Default::default(),
+            preview_view: pv::View::default(),
             folded_commit: None,
             job: None,
             graph: true,

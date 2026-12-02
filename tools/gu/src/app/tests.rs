@@ -817,9 +817,9 @@ fn z_folds_the_file_at_the_top_of_the_diff_and_w_ignores_whitespace() {
     press(&mut app, "z");
     assert!(!screen(&mut app).join("\n").contains("folded"));
     press(&mut app, "w");
-    assert!(pv::diff_ignoring_whitespace());
+    assert!(app.preview_view.ignore_whitespace);
     press(&mut app, "w");
-    assert!(!pv::diff_ignoring_whitespace());
+    assert!(!app.preview_view.ignore_whitespace);
 }
 
 #[test]

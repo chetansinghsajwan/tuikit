@@ -1,9 +1,9 @@
 //! Reads a unified diff (`git diff`, `git show`, `git log -p`, `diff -u`) from text, so a pager can draw it
 //! the way the patch views do. Lines outside any file diff (a commit header, a message) stay plain text.
 
-use super::render;
-use crate::Options;
+use super::{Anchors, render};
 use crate::git::PatchKind;
+use crate::{Options, View};
 use git_core::{FilePatch, Hunk, Kind, PatchLine};
 use ratatui::text::Line;
 
@@ -188,26 +188,35 @@ fn push_text(chunks: &mut Vec<Chunk>, line: &str) {
     }
 }
 
-/// The unified diff in `text` drawn like the patch views draw it; text between file diffs is kept as is.
-pub fn render_unified(text: &str, cx: &ui::Context, opts: &Options) -> Vec<Line<'static>> {
+/// The unified diff in `text` drawn like the patch views draw it, with where its files and hunks
+/// start; text between file diffs is kept as is.
+pub(crate) fn render_unified(
+    text: &str,
+    cx: &ui::Context,
+    opts: &Options,
+    view: &View,
+) -> (Vec<Line<'static>>, Anchors) {
     let mut out: Vec<Line<'static>> = Vec::new();
+    let mut anchors = Anchors::default();
     let mut files: Vec<FilePatch> = Vec::new();
-    let flush = |files: &mut Vec<FilePatch>, out: &mut Vec<Line<'static>>| {
-        if !files.is_empty() {
-            let (lines, _) = render(files, cx, opts, usize::MAX);
-            out.extend(lines);
-            files.clear();
-        }
-    };
+    let flush =
+        |files: &mut Vec<FilePatch>, out: &mut Vec<Line<'static>>, anchors: &mut Anchors| {
+            if !files.is_empty() {
+                let (lines, found) = render(files, cx, opts, view, usize::MAX);
+                anchors.append(found, out.len());
+                out.extend(lines);
+                files.clear();
+            }
+        };
     for chunk in parse(&strip_ansi(text)) {
         match chunk {
             Chunk::File(f) => files.push(f),
             Chunk::Text(t) => {
-                flush(&mut files, &mut out);
+                flush(&mut files, &mut out, &mut anchors);
                 out.extend(t.lines().map(|l| Line::raw(l.to_string())));
             }
         }
     }
-    flush(&mut files, &mut out);
-    out
+    flush(&mut files, &mut out, &mut anchors);
+    (out, anchors)
 }

@@ -1,18 +1,12 @@
+//! Text laid out in columns: words wrapped to a width, and a cell cut to fit.
+
 use ratatui::style::Style;
 use ratatui::text::Span;
 use unicode_width::UnicodeWidthStr;
 
-/// `words` wrapped to lines of at most `avail` columns (a word longer than that gets a line of its own).
+/// `words` wrapped to lines of at most `avail` columns, a space between words (a word longer than that
+/// gets a line of its own).
 pub(crate) fn wrap_words(
-    icons: &ui::icons::IconProvider,
-    words: &[(String, Style)],
-    avail: usize,
-) -> Vec<Vec<Span<'static>>> {
-    wrap(icons, words, avail)
-}
-
-/// The wrapping behind `wrap_words`: fill each line with words, a space between them.
-pub(super) fn wrap(
     icons: &ui::icons::IconProvider,
     words: &[(String, Style)],
     avail: usize,
@@ -44,7 +38,7 @@ pub(super) fn wrap(
 }
 
 /// `s` cut to `width` columns, ending in `…`.
-pub(super) fn clip(s: &str, width: usize) -> String {
+pub(crate) fn clip(s: &str, width: usize) -> String {
     let mut out = String::new();
     let mut used = 0;
     for ch in s.chars() {
@@ -60,6 +54,6 @@ pub(super) fn clip(s: &str, width: usize) -> String {
 }
 
 /// The width in cells of a line of spans.
-pub(super) fn line_width(spans: &[Span<'static>]) -> usize {
+pub(crate) fn line_width(spans: &[Span<'static>]) -> usize {
     spans.iter().map(|s| s.content.width()).sum()
 }

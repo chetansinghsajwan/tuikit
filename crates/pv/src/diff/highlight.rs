@@ -1,4 +1,4 @@
-use crate::text::{syntax_set, syntax_theme};
+use crate::syntax::{syntax_set, syntax_theme};
 use ratatui::style::{Color, Modifier, Style};
 use syntect::easy::HighlightLines;
 use syntect::highlighting::FontStyle;

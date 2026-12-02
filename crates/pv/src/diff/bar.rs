@@ -29,7 +29,7 @@ pub(crate) fn file_bar(
             muted,
         ),
         Span::styled(
-            format!("{} ", crate::commit::sign(f.kind)),
+            format!("{} ", f.kind.letter()),
             Style::new().fg(kind_color).add_modifier(Modifier::BOLD),
         ),
     ];

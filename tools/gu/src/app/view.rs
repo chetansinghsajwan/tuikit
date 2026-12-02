@@ -40,8 +40,8 @@ impl App {
             "preview.prev_file" => self.jump_to_prev_mark(DiffMark::File),
             "preview.fold" => self.fold_file(),
             "preview.whitespace" => {
-                let on = !pv::diff_ignoring_whitespace();
-                pv::diff_ignore_whitespace(on);
+                let on = !self.preview_view.ignore_whitespace;
+                self.preview_view.ignore_whitespace = on;
                 self.preview = None;
                 self.show_message(
                     if on { "ignoring whitespace changes" } else { "showing whitespace changes" },

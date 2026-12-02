@@ -52,7 +52,7 @@ impl Out {
             self.push_line(row(spans, used));
         }
 
-        for pieces in crate::text::highlight_code(code, &lang, cx) {
+        for pieces in crate::syntax::highlight_code(code, &lang, cx) {
             // Long lines are cut at the width.
             let mut spans = Vec::new();
             let mut used = 0;

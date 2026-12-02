@@ -1,31 +1,17 @@
 //! Tables: CSV and TSV files and spreadsheets (xlsx, xls, ods) drawn as a bordered grid, the first row
-//! as the head. Only the first rows are read and shown, so a big file stays quick; `set_raw` turns it off
-//! (the file then shows as text).
+//! as the head. Only the first rows are read and shown, so a big file stays quick; the `View`'s
+//! `raw_tables` switch turns it off (the file then shows as text).
 
 use crate::{Error, Options};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 /// How many rows are drawn.
 pub const ROW_CAP: usize = 200;
 
 /// How much of a text file is read.
 const MAX_BYTES: u64 = 1 << 20;
-
-/// The "show the raw text" switch; when on, table files are previewed as plain text.
-static RAW: AtomicBool = AtomicBool::new(false);
-
-/// Show tabular files as text instead of tables (a host's toggle).
-pub fn set_raw(raw: bool) {
-    RAW.store(raw, Ordering::Relaxed);
-}
-
-/// Whether tables are shown as raw text.
-pub fn raw() -> bool {
-    RAW.load(Ordering::Relaxed)
-}
 
 /// The kind of table file: delimited text (with its separator, or sniffed) or a spreadsheet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,7 +22,7 @@ pub enum Kind {
 }
 
 /// What kind of table file `path` is by its extension, if any.
-pub fn kind(path: &Path) -> Option<Kind> {
+pub(crate) fn kind(path: &Path) -> Option<Kind> {
     let ext = path.extension()?.to_str()?.to_ascii_lowercase();
     match ext.as_str() {
         "csv" => Some(Kind::Delimited(None)),
@@ -76,7 +62,7 @@ fn commas(n: usize) -> String {
 }
 
 /// Preview of a table file as a grid, with a line of facts above it and a note for what is cut.
-pub fn render(
+pub(crate) fn render(
     path: &Path,
     kind: Kind,
     cx: &ui::Context,
@@ -95,7 +81,7 @@ pub fn render(
         .unwrap_or(ROW_CAP)
         .min(ROW_CAP);
     let shown_rows: Vec<Vec<String>> = rows.iter().take(cap).cloned().collect();
-    let (table, hidden_cols) = crate::markdown::grid_lines(&head, &shown_rows, cx, room);
+    let (table, hidden_cols) = crate::layout::grid_lines(&head, &shown_rows, cx, room);
     let mut facts = format!(
         "{name} · {} column{}",
         head.len().max(rows.iter().map(Vec::len).max().unwrap_or(0)),

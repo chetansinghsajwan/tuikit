@@ -1,37 +1,25 @@
 use crate::git::PatchKind;
 use git_core::FilePatch;
 
-thread_local! {
-    /// Files the reader folded or unfolded by hand (a file that folds by itself, a lockfile say, is in here when opened).
-    static TOGGLED: std::cell::RefCell<std::collections::HashSet<String>> = std::cell::RefCell::new(Default::default());
-
-    /// Whether whitespace-only changes are drawn as unchanged lines (see `set_ignore_whitespace`).
-    static IGNORE_WHITESPACE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+/// The files the reader folded or unfolded by hand (a file that folds by itself, a lockfile say, is
+/// in here when opened). The caller keeps one per preview pane, in its `View`.
+#[derive(Debug, Clone, Default)]
+pub struct Folds {
+    toggled: std::collections::HashSet<String>,
 }
 
-/// Fold the file `path` of the patch, or unfold it.
-pub fn toggle_fold(path: &str) {
-    TOGGLED.with(|t| {
-        let mut t = t.borrow_mut();
-        if !t.remove(path) {
-            t.insert(path.to_string());
+impl Folds {
+    /// Folds the file `path` of the patch, or unfolds it.
+    pub fn toggle(&mut self, path: &str) {
+        if !self.toggled.remove(path) {
+            self.toggled.insert(path.to_string());
         }
-    });
-}
+    }
 
-/// Forget the hand-made folds (another commit is shown).
-pub fn reset_folds() {
-    TOGGLED.with(|t| t.borrow_mut().clear());
-}
-
-/// Show changes that only differ in whitespace as unchanged lines.
-pub fn set_ignore_whitespace(on: bool) {
-    IGNORE_WHITESPACE.with(|w| w.set(on));
-}
-
-/// Whether whitespace-only changes are currently drawn as unchanged lines.
-pub fn ignoring_whitespace() -> bool {
-    IGNORE_WHITESPACE.with(|w| w.get())
+    /// Forgets the hand-made folds (another commit is shown).
+    pub fn clear(&mut self) {
+        self.toggled.clear();
+    }
 }
 
 /// Files nobody reads line by line: lockfiles, minified and generated output, and anything that changes this much.
@@ -59,12 +47,12 @@ pub(super) fn folds_by_itself(f: &FilePatch, changed: usize) -> bool {
 }
 
 /// Whether the file is drawn as its header only.
-pub fn is_folded(f: &FilePatch, changed: usize) -> bool {
-    folds_by_itself(f, changed) != TOGGLED.with(|t| t.borrow().contains(&f.path))
+pub(super) fn is_folded(f: &FilePatch, changed: usize, folds: &Folds) -> bool {
+    folds_by_itself(f, changed) != folds.toggled.contains(&f.path)
 }
 
 /// Added and removed lines of a file.
-pub fn counts(f: &FilePatch) -> (usize, usize) {
+pub(super) fn counts(f: &FilePatch) -> (usize, usize) {
     let (mut a, mut r) = (0, 0);
     for l in f.hunks.iter().flat_map(|h| &h.lines) {
         match l.kind {

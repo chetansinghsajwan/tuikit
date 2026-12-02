@@ -19,6 +19,14 @@ impl Anchors {
         marks.iter().copied().rev().find(|&m| m < at)
     }
 
+    /// Adds the anchors of a patch that sits `n` rows down, after the ones already here.
+    pub(crate) fn append(&mut self, other: Anchors, n: usize) {
+        let other = other.shifted(n);
+        self.files.extend(other.files);
+        self.hunks.extend(other.hunks);
+        self.paths.extend(other.paths);
+    }
+
     /// Everything shifted down by `n` rows (the patch sits under other lines).
     pub fn shifted(mut self, n: usize) -> Anchors {
         self.files.iter_mut().for_each(|m| *m += n);

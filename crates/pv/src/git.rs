@@ -1,10 +1,10 @@
-//! Git decoration shared by the text and directory renderers.
+//! Git decoration shared by the renderers: the colors of changes, and the repository behind a path.
 
 use ratatui::style::Color;
 use std::path::Path;
 use ui::Theme;
 
-pub use git_core::{Kind, LineKind, PatchKind, Repo, Status};
+pub(crate) use git_core::{Kind, LineKind, PatchKind, Repo, Status};
 
 /// The theme color of a file change kind.
 pub fn kind_color(theme: &Theme, kind: Kind) -> Color {
@@ -21,7 +21,7 @@ pub fn kind_color(theme: &Theme, kind: Kind) -> Color {
 }
 
 /// The theme color of a changed line kind (added, modified, deleted).
-pub fn line_color(theme: &Theme, kind: LineKind) -> Color {
+pub(crate) fn line_color(theme: &Theme, kind: LineKind) -> Color {
     let g = &theme.colors.git;
     match kind {
         LineKind::Added => g.added,
@@ -31,19 +31,14 @@ pub fn line_color(theme: &Theme, kind: LineKind) -> Color {
     .into()
 }
 
-/// One-cell sign for a file's state (shared with every tool, see `git-core`).
-pub fn sign(status: &git_core::FileStatus) -> Option<(char, Kind)> {
-    status.sign()
-}
-
 /// The repo containing `path` and its status, computed once.
-pub fn load(path: &Path) -> Option<(Repo, Status)> {
+pub(crate) fn load(path: &Path) -> Option<(Repo, Status)> {
     let repo = Repo::discover(path)?;
     let status = repo.status().ok()?;
     Some((repo, status))
 }
 
 /// Row tint: the git color at 18% over the background.
-pub fn tint(theme: &Theme, color: Color) -> Color {
+pub(crate) fn tint(theme: &Theme, color: Color) -> Color {
     ui::mix(color, theme.colors.bg.into(), 18)
 }

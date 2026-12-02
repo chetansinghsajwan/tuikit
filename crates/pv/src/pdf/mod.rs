@@ -9,7 +9,7 @@ use std::path::Path;
 const PAGES: u32 = 6;
 
 /// Whether `path` is a PDF by its extension.
-pub fn is_pdf(path: &Path) -> bool {
+pub(crate) fn is_pdf(path: &Path) -> bool {
     path.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
 }
 
@@ -42,7 +42,11 @@ fn info(doc: &lopdf::Document, key: &[u8]) -> Option<String> {
 }
 
 /// Preview of the PDF at `path`: title, author, page count and the text of the first pages.
-pub fn render(path: &Path, cx: &ui::Context, opts: &Options) -> Result<Vec<Line<'static>>, Error> {
+pub(crate) fn render(
+    path: &Path,
+    cx: &ui::Context,
+    opts: &Options,
+) -> Result<Vec<Line<'static>>, Error> {
     let theme = cx.theme;
     let size = std::fs::metadata(path)?.len();
     let doc = lopdf::Document::load(path).map_err(|e| Error::Unsupported(format!("pdf: {e}")))?;
@@ -99,7 +103,7 @@ pub fn render(path: &Path, cx: &ui::Context, opts: &Options) -> Result<Vec<Line<
             muted,
         )));
         out.extend(
-            crate::markdown::wrap_words(&theme.icons, &words, width).into_iter().map(Line::from),
+            crate::layout::wrap_words(&theme.icons, &words, width).into_iter().map(Line::from),
         );
     }
 

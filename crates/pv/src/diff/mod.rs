@@ -16,12 +16,11 @@ mod unified;
 
 pub use anchors::Anchors;
 pub(crate) use bar::file_bar;
-pub use fold::{
-    counts, ignoring_whitespace, is_folded, reset_folds, set_ignore_whitespace, toggle_fold,
-};
-pub use unified::render_unified;
+pub use fold::Folds;
+pub(crate) use unified::render_unified;
 
-use crate::Options;
+use crate::{Options, View};
+use fold::{counts, is_folded};
 use git_core::FilePatch;
 use header::hunk_header;
 use inline::unified_row;
@@ -31,13 +30,14 @@ use rows::hunk_rows;
 use side::side_rows;
 
 /// Width from which a patch is drawn in two columns, old beside new.
-pub const SIDE_BY_SIDE_MIN: u16 = 140;
+const SIDE_BY_SIDE_MIN: u16 = 140;
 
 /// The drawn patch of `files`: lines (at most `limit`) and where the files and hunks start.
-pub fn render(
+pub(crate) fn render(
     files: &[FilePatch],
     cx: &ui::Context,
     opts: &Options,
+    view: &View,
     limit: usize,
 ) -> (Vec<Line<'static>>, Anchors) {
     let theme = cx.theme;
@@ -66,7 +66,7 @@ pub fn render(
         anchors.files.push(out.len());
         anchors.paths.push(f.path.clone());
         let (added, removed) = counts(f);
-        let folded = !f.binary && is_folded(f, added + removed);
+        let folded = !f.binary && is_folded(f, added + removed, &view.folds);
         out.push(file_bar(f, folded, added, removed, width, cx));
         if f.binary {
             out.push(Line::from(Span::styled("  binary file not shown", muted)));
@@ -87,7 +87,7 @@ pub fn render(
             }
             anchors.hunks.push(out.len());
             out.push(hunk_header(h, &before_lines, &after_lines, cx));
-            let rows = hunk_rows(h, f, cx);
+            let rows = hunk_rows(h, f, cx, view.ignore_whitespace);
             if side_by_side {
                 side_rows(&rows, digits, width.unwrap_or(0), cx, &mut out, limit);
             } else {

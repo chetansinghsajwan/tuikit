@@ -441,9 +441,9 @@ impl Panel {
     fn jump_hunk(&mut self, forward: bool) {
         let Some(p) = &self.preview else { return };
         let target = if forward {
-            pv::Anchors::next(&p.hunks, self.scroll.offset())
+            pv::diff::Anchors::next(&p.hunks, self.scroll.offset())
         } else {
-            pv::Anchors::prev(&p.hunks, self.scroll.offset())
+            pv::diff::Anchors::prev(&p.hunks, self.scroll.offset())
         };
         if let Some(t) = target {
             self.scroll.to(t);

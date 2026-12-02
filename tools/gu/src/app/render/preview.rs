@@ -47,7 +47,7 @@ impl App {
             // A different commit starts with the files folded the way they fold by themselves.
             let same_rev = self.folded_commit.as_deref() == Some(rev.as_str());
             if !same_rev {
-                pv::diff_reset_folds();
+                self.preview_view.folds.clear();
                 self.folded_commit = Some(rev.clone());
             }
             let opts =
@@ -75,10 +75,13 @@ impl App {
                         })
                         .unwrap_or_else(|e| e);
                     let fg = Style::new().fg(theme.colors.muted.into());
-                    Ok((
-                        text.lines().map(|l| Line::from(Span::styled(l.to_string(), fg))).collect(),
-                        Default::default(),
-                    ))
+                    Ok(pv::Preview {
+                        lines: text
+                            .lines()
+                            .map(|l| Line::from(Span::styled(l.to_string(), fg)))
+                            .collect(),
+                        anchors: Default::default(),
+                    })
                 }
                 _ if rev.ends_with('\u{3}') => {
                     let base = rev.trim_end_matches('\u{3}');
@@ -86,28 +89,41 @@ impl App {
                         .ok_or_else(|| "not a repository".to_string())
                         .and_then(|r| r.worktree_snapshot().map_err(|e| e.to_string()))
                     {
-                        Ok(snap) => pv::preview_range_marked(
-                            &self.root,
-                            Some(base),
-                            &snap,
-                            Some("work tree"),
+                        Ok(snap) => pv::preview(
+                            pv::Source::Range {
+                                root: &self.root,
+                                base: Some(base),
+                                rev: &snap,
+                                to_label: Some("work tree"),
+                            },
                             cx,
                             &opts,
+                            &self.preview_view,
                         ),
                         Err(e) => Err(pv::Error::Unsupported(e)),
                     }
                 }
                 _ if rev.contains('\u{2}') => {
                     let (base, oid) = rev.split_once('\u{2}').unwrap_or_default();
-                    pv::preview_range_marked(&self.root, Some(base), oid, None, cx, &opts)
+                    let source = pv::Source::Range {
+                        root: &self.root,
+                        base: Some(base),
+                        rev: oid,
+                        to_label: None,
+                    };
+                    pv::preview(source, cx, &opts, &self.preview_view)
                 }
-                Some((oid, path)) => {
-                    pv::preview_commit_files_marked(&self.root, oid, path, cx, &opts)
+                Some((oid, prefix)) => {
+                    let source = pv::Source::CommitFiles { root: &self.root, rev: oid, prefix };
+                    pv::preview(source, cx, &opts, &self.preview_view)
                 }
-                None => pv::preview_commit_marked(&self.root, &rev, cx, &opts),
+                None => {
+                    let source = pv::Source::Commit { root: &self.root, rev: &rev };
+                    pv::preview(source, cx, &opts, &self.preview_view)
+                }
             };
             let (lines, anchors) = match result {
-                Ok(r) => r,
+                Ok(made) => (made.lines, made.anchors),
                 Err(e) => (
                     vec![Line::from(Span::styled(
                         e.to_string(),

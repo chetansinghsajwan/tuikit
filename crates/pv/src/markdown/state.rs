@@ -1,12 +1,8 @@
-use super::table::Table;
-use super::wrap::wrap;
+use crate::layout::{Table, Words, wrap_words};
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use std::collections::HashMap;
 use unicode_width::UnicodeWidthStr;
-
-/// Words with the style each is drawn in; the unit that text is wrapped by.
-pub(super) type Words = Vec<(String, Style)>;
 
 /// The state of a Markdown rendering: the lines made so far and the block being read.
 pub(super) struct Out {
@@ -85,7 +81,7 @@ impl Out {
         let avail = self.width.saturating_sub(self.prefix_width() + 2).max(10);
         let words = std::mem::take(&mut self.words);
         let mut first = true;
-        for spans in wrap(&self.icons, &words, avail) {
+        for spans in wrap_words(&self.icons, &words, avail) {
             let mut full = Vec::new();
             if first {
                 full.extend(self.indent.iter().take(self.indent.len().saturating_sub(1)).cloned());

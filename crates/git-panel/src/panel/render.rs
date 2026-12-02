@@ -111,13 +111,13 @@ impl Panel {
                     };
                     let unstaged = |kind: Option<Kind>| {
                         kind.map_or((' ', c.fg.into()), |k| {
-                            (kind_char(k), pv::kind_color(theme, k))
+                            (kind_char(k), pv::git::kind_color(theme, k))
                         })
                     };
                     ui::tree::FileRow {
                         depth: *depth,
                         name: &name,
-                        tint: Some(pv::kind_color(theme, change.kind())),
+                        tint: Some(pv::git::kind_color(theme, change.kind())),
                         icon: change.submodule.then_some(theme.icons.submodule),
                         signs: vec![staged(change.staged), unstaged(change.unstaged)],
                         ..Default::default()
@@ -196,8 +196,9 @@ impl Panel {
             let (lines, hunks) = if submodule {
                 (self.submodule_lines(&rel_path, cx), Vec::new())
             } else {
-                match pv::preview_diff_marked(&self.root, &rel_path, side, cx, &opts) {
-                    Ok((l, a)) => (l, a.hunks),
+                let source = pv::Source::FileDiff { root: &self.root, path: &rel_path, side };
+                match pv::preview(source, cx, &opts, &pv::View::default()) {
+                    Ok(made) => (made.lines, made.anchors.hunks),
                     Err(e) => (
                         vec![Line::from(Span::styled(
                             e.to_string(),

@@ -81,7 +81,7 @@ impl App {
                     ..Default::default()
                 },
                 FileRow::File { change, depth } => {
-                    let color = pv::kind_color(theme, change.kind);
+                    let color = pv::git::kind_color(theme, change.kind);
                     // The line counts in aligned columns, left of the sign (the table drops them when
                     // there is no room).
                     let trailing = ui::tree::line_counts(

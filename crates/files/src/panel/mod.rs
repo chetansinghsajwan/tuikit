@@ -113,6 +113,9 @@ pub struct Panel {
 
     /// Show the entries that .gitignore and the other ignore files hide (toggle with `I`).
     show_ignored: bool,
+
+    /// How the host should draw the preview of the highlighted entry (tables as text or as a grid).
+    preview_view: pv::View,
 }
 
 impl Panel {
@@ -142,6 +145,7 @@ impl Panel {
             job: None,
             pending: None,
             show_ignored: false,
+            preview_view: pv::View::default(),
             redraw: false,
         };
         p.refresh();
@@ -154,6 +158,12 @@ impl Panel {
     /// The folder the tree starts from.
     pub fn root(&self) -> &Path {
         &self.root
+    }
+
+    /// How the preview of the highlighted entry is to be drawn, as the reader has set it with the
+    /// panel's keys. The host passes it to `pv::preview`.
+    pub fn preview_view(&self) -> &pv::View {
+        &self.preview_view
     }
 
     /// Reread the directories, the git status and the folder sizes.

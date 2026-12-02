@@ -427,5 +427,5 @@ pub(super) struct Preview {
     pub(super) lines: Vec<Line<'static>>,
 
     /// Where the files and hunks of the patch start (for the jump keys).
-    pub(super) anchors: pv::Anchors,
+    pub(super) anchors: pv::diff::Anchors,
 }

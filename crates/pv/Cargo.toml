@@ -32,11 +32,9 @@ lopdf = { version = "0.47", default-features = false }
 mp4 = "0.14"
 pulldown-cmark.workspace = true
 ratatui.workspace = true
-serde.workspace = true
 syntect = { version = "5.3.0", default-features = false, features = [
   "default-onig",
 ] }
-toml.workspace = true
 tuikit-git-core.workspace = true
 tuikit-ui.workspace = true
 two-face = { version = "0.5.2", default-features = false, features = [

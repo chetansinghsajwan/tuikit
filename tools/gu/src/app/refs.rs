@@ -204,7 +204,7 @@ impl App {
             .rposition(|&m| m <= self.preview_scroll.offset())
             .or(if p.anchors.files.is_empty() { None } else { Some(0) });
         if let Some(path) = at.and_then(|i| p.anchors.paths.get(i)).cloned() {
-            pv::diff_toggle_fold(&path);
+            self.preview_view.folds.toggle(&path);
             self.preview = None;
         }
     }
@@ -216,7 +216,7 @@ impl App {
             DiffMark::Hunk => &p.anchors.hunks,
             DiffMark::File => &p.anchors.files,
         };
-        if let Some(row) = pv::Anchors::next(marks, self.preview_scroll.offset()) {
+        if let Some(row) = pv::diff::Anchors::next(marks, self.preview_scroll.offset()) {
             self.preview_scroll.to(row);
         }
     }
@@ -228,7 +228,7 @@ impl App {
             DiffMark::Hunk => &p.anchors.hunks,
             DiffMark::File => &p.anchors.files,
         };
-        if let Some(row) = pv::Anchors::prev(marks, self.preview_scroll.offset()) {
+        if let Some(row) = pv::diff::Anchors::prev(marks, self.preview_scroll.offset()) {
             self.preview_scroll.to(row);
         }
     }

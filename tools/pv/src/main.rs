@@ -2,8 +2,11 @@
 //! `pv --name <file> -` previews standard input as that file would look (the name only picks the
 //! syntax), and `pv --diff` draws a unified diff from standard input (a git pager).
 
+mod config;
+
 use clap::Parser;
-use pv::{Config, Options, preview, preview_text, preview_unified, to_ansi};
+use config::Config;
+use pv::{Options, Source, View, ansi::to_ansi, preview};
 use std::io::Read;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -67,9 +70,7 @@ fn main() -> ExitCode {
     });
     let git = config.git && !cli.no_git;
 
-    if cli.raw {
-        pv::set_raw_tables(true);
-    }
+    let view = View { raw_tables: cli.raw, ..View::default() };
 
     let theme = ui::Theme::load();
     let cx = &ui::Context::new(&theme);
@@ -78,8 +79,7 @@ fn main() -> ExitCode {
         let (width, height) = size(true);
         let opts = Options { width, height, git, focus: None };
         let text = String::from_utf8_lossy(&read_stdin()).into_owned();
-        print!("{}", to_ansi(&preview_unified(&text, cx, &opts)));
-        return Exit::Done.into();
+        return show(Source::Patch(&text), cx, &opts, &view, "diff");
     }
 
     let Some(path) = cli.path else {
@@ -90,28 +90,26 @@ fn main() -> ExitCode {
         let (width, height) = size(false);
         let opts = Options { width, height, git: false, focus: None };
         let name = cli.name.unwrap_or_else(|| PathBuf::from("stdin"));
-        return match preview_text(&name, &read_stdin(), cx, &opts) {
-            Ok(lines) => {
-                print!("{}", to_ansi(&lines));
-                Exit::Done.into()
-            }
-            Err(e) => {
-                eprintln!("pv: stdin: {e}");
-                Exit::Failed.into()
-            }
-        };
+        let bytes = read_stdin();
+        return show(Source::Text { name: &name, bytes: &bytes }, cx, &opts, &view, "stdin");
     }
 
     // yazi's piper sets $w and $h to the preview pane size.
     let (width, height) = size(false);
     let opts = Options { width, height, git, focus: None };
-    match preview(&path, cx, &opts) {
-        Ok(lines) => {
-            print!("{}", to_ansi(&lines));
+    show(Source::Path(&path), cx, &opts, &view, &path.display().to_string())
+}
+
+/// Makes the preview of `source` and prints it as ANSI text; on failure prints what failed (`what`
+/// names the input) and exits with the failure code.
+fn show(source: Source, cx: &ui::Context, opts: &Options, view: &View, what: &str) -> ExitCode {
+    match preview(source, cx, opts, view) {
+        Ok(made) => {
+            print!("{}", to_ansi(&made.lines));
             Exit::Done.into()
         }
         Err(e) => {
-            eprintln!("pv: {}: {e}", path.display());
+            eprintln!("pv: {what}: {e}");
             Exit::Failed.into()
         }
     }

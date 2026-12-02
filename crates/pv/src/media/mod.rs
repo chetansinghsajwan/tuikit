@@ -19,7 +19,7 @@ pub enum Kind {
 }
 
 /// What kind of media the file is by its extension.
-pub fn kind(path: &Path) -> Option<Kind> {
+pub(crate) fn kind(path: &Path) -> Option<Kind> {
     let ext = path.extension()?.to_str()?.to_ascii_lowercase();
     match ext.as_str() {
         "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" => Some(Kind::Image),
@@ -33,7 +33,7 @@ pub fn kind(path: &Path) -> Option<Kind> {
 }
 
 /// Preview of the media file `path` of the given `kind`.
-pub fn render(
+pub(crate) fn render(
     path: &Path,
     kind: Kind,
     cx: &ui::Context,
@@ -58,7 +58,7 @@ fn size_text(bytes: u64) -> String {
 }
 
 /// `1:02:03` or `4:05`.
-pub fn duration_text(d: Duration) -> String {
+pub(crate) fn duration_text(d: Duration) -> String {
     let s = d.as_secs();
     if s >= 3600 {
         format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
@@ -105,7 +105,7 @@ fn image(path: &Path, cx: &ui::Context, opts: &Options) -> Result<Vec<Line<'stat
 }
 
 /// The image file as half-block rows, at most `cols` wide and `rows` tall.
-pub fn image_rows(
+pub(crate) fn image_rows(
     path: &Path,
     cx: &ui::Context,
     cols: u16,

@@ -18,12 +18,9 @@ mod quote;
 mod render;
 mod state;
 mod table;
-mod wrap;
 
 pub use conceal::{Conceal, conceal};
 pub use render::{render, render_in};
-pub(crate) use table::grid_lines;
-pub(crate) use wrap::wrap_words;
 
 /// Whether `path` is a Markdown file by its extension.
 pub fn is_markdown(path: &std::path::Path) -> bool {

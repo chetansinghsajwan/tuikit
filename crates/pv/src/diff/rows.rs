@@ -1,5 +1,4 @@
 use super::cells::{Cell, cells_of};
-use super::fold::ignoring_whitespace;
 use super::highlight::{highlight, highlight_window};
 use crate::git::{self, PatchKind};
 use git_core::{FilePatch, Hunk};
@@ -42,7 +41,12 @@ pub(super) struct Row {
 }
 
 /// The rows of one hunk with the syntax and word marks applied.
-pub(super) fn hunk_rows(h: &Hunk, file: &FilePatch, cx: &ui::Context) -> Vec<Row> {
+pub(super) fn hunk_rows(
+    h: &Hunk,
+    file: &FilePatch,
+    cx: &ui::Context,
+    ignore_whitespace: bool,
+) -> Vec<Row> {
     let theme = cx.theme;
     let c = &theme.colors;
     let (add, del) = (Color::from(c.git.added), Color::from(c.git.deleted));
@@ -162,7 +166,7 @@ pub(super) fn hunk_rows(h: &Hunk, file: &FilePatch, cx: &ui::Context) -> Vec<Row
         };
         // A change in whitespace only is dimmed, or shown as an unchanged line when whitespace is ignored.
         let ws = ws_only[k];
-        let ignore = ws && ignoring_whitespace();
+        let ignore = ws && ignore_whitespace;
         if ignore && kind == PatchKind::Removed {
             continue;
         }

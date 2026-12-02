@@ -140,7 +140,7 @@ impl Picker {
         // Code colors for the whole text, when the rows are code.
         let colored: Vec<Style> =
             match (&self.row_style.syntax, cand.git.is_none() && cand.loc.is_none()) {
-                (Some(lang), true) => pv::highlight_line(&cand.display, lang, cx)
+                (Some(lang), true) => pv::syntax::highlight_line(&cand.display, lang, cx)
                     .into_iter()
                     .flat_map(|(st, piece)| piece.chars().map(move |_| st).collect::<Vec<_>>())
                     .collect(),
@@ -462,15 +462,15 @@ impl Picker {
                     .map(|l| l.line)
                     .or(cand.buffer.as_ref().and_then(|b| b.focus)),
             };
+            let view = &self.preview_view;
+            let lines_of = |source| pv::preview(source, cx, &opts, view).map(|made| made.lines);
             let rendered = match (&cand.git, &cand.buffer) {
-                (Some(g), _) => pv::preview_commit(&self.opts.root, &g.oid, cx, &opts),
+                (Some(g), _) => lines_of(pv::Source::Commit { root: &self.opts.root, rev: &g.oid }),
                 // An open buffer: its text as shown in the editor, unsaved changes included.
-                (None, Some(b)) => pv::preview_text(
-                    std::path::Path::new(cand.path()),
-                    b.text.as_bytes(),
-                    cx,
-                    &opts,
-                ),
+                (None, Some(b)) => lines_of(pv::Source::Text {
+                    name: std::path::Path::new(cand.path()),
+                    bytes: b.text.as_bytes(),
+                }),
                 // Plain text with a preview supplied by the embedding tool.
                 (None, None) if self.preview_fn.is_some() && cand.loc.is_none() => {
                     let line = cand.raw.as_deref().unwrap_or(&cand.display);
@@ -483,7 +483,7 @@ impl Picker {
                     let out = self.preview_cmd.as_ref().map(|p| p.run(line)).unwrap_or_default();
                     Ok(ui::ansi::parse(&out))
                 }
-                (None, None) => pv::preview(&self.opts.root.join(cand.path()), cx, &opts),
+                (None, None) => lines_of(pv::Source::Path(&self.opts.root.join(cand.path()))),
             };
 
             let lines = match rendered {

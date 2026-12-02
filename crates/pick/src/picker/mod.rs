@@ -65,6 +65,9 @@ pub struct Picker {
     git: Option<(Repo, Status)>,
     preview: Option<Preview>,
 
+    /// How previews are drawn right now (tables as text or as a grid).
+    preview_view: pv::View,
+
     /// Stops the running grep search.
     cancel: Arc<AtomicBool>,
 
@@ -131,6 +134,7 @@ impl Picker {
             marked: ui::components::table::Marks::new(),
             git,
             preview: None,
+            preview_view: pv::View::default(),
             cancel: Arc::new(AtomicBool::new(false)),
             scroll: Default::default(),
             title: None,
@@ -586,7 +590,7 @@ impl Picker {
             KeyCode::Char('u') if ctrl => self.scroll.half_up(),
             // Tables (CSV, spreadsheets) show as text and back.
             KeyCode::Char('t') if ctrl => {
-                pv::set_raw_tables(!pv::raw_tables());
+                self.preview_view.raw_tables = !self.preview_view.raw_tables;
                 self.preview = None;
             }
             KeyCode::PageUp => self.move_by(-(self.list.page_row_count() as isize)),

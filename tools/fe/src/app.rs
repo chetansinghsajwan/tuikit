@@ -316,7 +316,8 @@ impl FileExplorer {
             return;
         }
 
-        let key = (path.clone(), inner.width, inner.height, pv::raw_tables());
+        let raw_tables = self.panel().preview_view().raw_tables;
+        let key = (path.clone(), inner.width, inner.height, raw_tables);
         if self.preview.as_ref().is_none_or(|p| p.key != key) {
             // A file is drawn whole (up to `pv::SCROLLABLE_LINES`) so the pane can scroll; a folder is fitted to the pane.
             let opts = pv::Options {
@@ -325,7 +326,10 @@ impl FileExplorer {
                 git: self.opts.git,
                 focus: None,
             };
-            let lines = pv::preview(&path, cx, &opts).map_err(|e| e.to_string());
+            let lines =
+                pv::preview(pv::Source::Path(&path), cx, &opts, self.panel().preview_view())
+                    .map(|made| made.lines)
+                    .map_err(|e| e.to_string());
             if self.preview.as_ref().is_none_or(|p| p.key.0 != key.0) {
                 self.scroll.reset();
             }
