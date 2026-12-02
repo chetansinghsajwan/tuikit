@@ -166,11 +166,14 @@ fn the_tabs_show_the_detail_the_overview_has_no_room_for() {
 fn the_cpu_tab_draws_a_graph_per_core_when_there_is_room() {
     let Some(tall) = drawn_tab(1, 140, 60) else { return };
     let Some(short) = drawn_tab(1, 140, 12) else { return };
-    // A bar is a row of heavy and light lines inside the pane's border.
+    // A bar is a row of heavy and light lines inside the pane's border: the heavy part is the
+    // load, the light part the room left, so a busy machine may show either alone.
     let has_bars = |screen: &[String]| {
-        screen
-            .iter()
-            .any(|row| row.starts_with('\u{2502}') && row.contains("\u{2500}\u{2500}\u{2500}"))
+        screen.iter().any(|row| {
+            row.starts_with('\u{2502}')
+                && (row.contains("\u{2500}\u{2500}\u{2500}")
+                    || row.contains("\u{2501}\u{2501}\u{2501}"))
+        })
     };
     assert!(!has_bars(&tall), "graphs, not bars, when tall");
     assert!(has_bars(&short), "bars when there is no room");
