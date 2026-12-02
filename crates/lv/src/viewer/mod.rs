@@ -10,9 +10,9 @@ use ratatui::layout::Rect;
 use std::io::IsTerminal;
 use std::path::PathBuf;
 use tui_input::Input;
-use ui::footer::Notice;
+use ui::components::footer::Notice;
+use ui::components::table::Table;
 use ui::prompt::Typed;
-use ui::table::Table;
 
 /// Drawing: the columns, a row, the facts line and the footer.
 mod draw;

@@ -122,7 +122,9 @@ fn wifi_enter_connects_asks_for_a_password_when_needed_and_toggles_off() {
     app.handle_event(&key(KeyCode::Enter));
     wait(&mut app);
     assert!(
-        app.message.as_ref().is_some_and(|ui::footer::Notice { text: _, is_error: e }| *e),
+        app.message
+            .as_ref()
+            .is_some_and(|ui::components::footer::Notice { text: _, is_error: e }| *e),
         "{:?}",
         app.message
     );
@@ -148,14 +150,15 @@ fn wifi_forget_asks_first_and_scan_and_power_work() {
     press(&mut app, "d");
     assert!(
         matches!(app.mode, Mode::Normal)
-            && app.message.as_ref().is_some_and(|ui::footer::Notice { text: _, is_error: e }| *e)
+            && app
+                .message
+                .as_ref()
+                .is_some_and(|ui::components::footer::Notice { text: _, is_error: e }| *e)
     );
     press(&mut app, "s");
-    assert!(
-        app.message
-            .as_ref()
-            .is_some_and(|ui::footer::Notice { text: m, is_error: _ }| m.contains("scanning"))
-    );
+    assert!(app.message.as_ref().is_some_and(
+        |ui::components::footer::Notice { text: m, is_error: _ }| m.contains("scanning")
+    ));
     press(&mut app, " ");
     press(&mut app, "p");
     assert!(!app.wifi_status.enabled && screen(&mut app).contains("Wi-Fi is off"));
@@ -190,9 +193,10 @@ fn bluetooth_connect_pairs_new_devices_toggles_disconnect_trust_forget_scan_and_
     app.handle_event(&key(KeyCode::Enter));
     wait(&mut app);
     assert!(
-        app.message.as_ref().is_some_and(
-            |ui::footer::Notice { text: m, is_error: e }| *e && m.contains("not in range")
-        ),
+        app.message
+            .as_ref()
+            .is_some_and(|ui::components::footer::Notice { text: m, is_error: e }| *e
+                && m.contains("not in range")),
         "{:?}",
         app.message
     );

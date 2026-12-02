@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use tui_input::Input;
-use ui::footer::Footer;
+use ui::components::footer::Footer;
 use ui::prompt::Typed;
 use ui::{Component, Pane};
 
@@ -87,14 +87,14 @@ pub struct Panel {
     rows: Vec<Row>,
 
     /// The cursor and the scroll over `rows`.
-    list: ui::table::Table,
+    list: ui::components::table::Table,
     git: Option<(Repo, Status)>,
     mode: Mode,
-    marked: ui::table::Marks<PathBuf>,
+    marked: ui::components::table::Marks<PathBuf>,
     clip: Option<Clip>,
 
     /// Last result or error, shown in the footer until the next key.
-    message: Option<ui::footer::Notice>,
+    message: Option<ui::components::footer::Notice>,
     bookmarks: Bookmarks,
     keymap: ui::keys::Keymap,
 
@@ -129,10 +129,10 @@ impl Panel {
             opts,
             expanded: BTreeSet::new(),
             rows: Vec::new(),
-            list: ui::table::Table::new(),
+            list: ui::components::table::Table::new(),
             git: None,
             mode: Mode::Normal,
-            marked: ui::table::Marks::new(),
+            marked: ui::components::table::Marks::new(),
             clip: None,
             message: None,
             bookmarks: Bookmarks::load(opts_bookmarks),
@@ -342,7 +342,7 @@ impl Panel {
 
     /// Set the footer message; `error` makes it show as a failure.
     fn show_message(&mut self, msg: impl Into<String>, error: bool) {
-        self.message = Some(ui::footer::Notice::new(msg, error));
+        self.message = Some(ui::components::footer::Notice::new(msg, error));
     }
 
     /// Whether a prompt or a confirmation is open (keys belong to it, not to the host).

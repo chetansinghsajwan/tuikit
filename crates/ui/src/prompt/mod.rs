@@ -1,7 +1,7 @@
 //! The one-line text prompt (`label value` with a block cursor), shared by
 //! pick's query line and the explorer's new/rename/open-with prompts.
 
-use crate::component::Context;
+use crate::components::Context;
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{Event, KeyCode};
 use ratatui::layout::Rect;

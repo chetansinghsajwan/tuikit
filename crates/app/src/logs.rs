@@ -6,7 +6,7 @@ use std::ffi::OsString;
 use std::io;
 use std::path::Path;
 use std::process::Command;
-use ui::footer::Notice;
+use ui::components::footer::Notice;
 
 /// The log viewer, a tool of its own: the runner starts it as a program, so the runner does not
 /// depend on it.

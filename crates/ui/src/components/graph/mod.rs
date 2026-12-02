@@ -15,7 +15,7 @@ pub use pair::{history_pair, overlap_color};
 pub use scale::step_up;
 
 use crate::anim;
-use crate::component::{Component, Context};
+use crate::components::{Component, Context};
 use crate::theme::{Theme, mix};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;

@@ -114,7 +114,7 @@ pub struct Panel {
     rows: Vec<Row>,
 
     /// The cursor and the scroll over `rows`; the cursor lands only on problems, not on file rows.
-    list: ui::table::Table,
+    list: ui::components::table::Table,
     filter: Filter,
     keymap: ui::keys::Keymap,
 }
@@ -126,7 +126,7 @@ impl Panel {
             root: root.into(),
             items: Vec::new(),
             rows: Vec::new(),
-            list: ui::table::Table::new(),
+            list: ui::components::table::Table::new(),
             filter: Filter::All,
             keymap: ui::keys::Keymap::new(leader, &keys::commands(), &[]),
         }
@@ -279,8 +279,8 @@ impl Panel {
         let (rows, items, root) = (&self.rows, &self.items, &self.root);
 
         let row = |i: usize| match &rows[i] {
-            Row::File(path, n) => ui::table::Row::new(vec![
-                ui::table::Cell::new(vec![
+            Row::File(path, n) => ui::components::table::Row::new(vec![
+                ui::components::table::Cell::new(vec![
                     Span::styled(theme.icons.fold_open.glyph, Style::new().fg(c.muted.into())),
                     Span::styled(
                         // Relative to the workspace root, for a shorter heading.
@@ -294,7 +294,7 @@ impl Panel {
             Row::Item(idx) => {
                 let it = &items[*idx];
                 // The first line of the message is what shrinks; the source at the right drops first.
-                let message = ui::table::Cell::new(vec![
+                let message = ui::components::table::Cell::new(vec![
                     Span::raw("  "),
                     Span::styled("● ", Style::new().fg(Self::sev_color(theme, it.severity))),
                     Span::styled(
@@ -308,7 +308,7 @@ impl Panel {
                     ),
                 ])
                 .shrinking(4);
-                ui::table::Row {
+                ui::components::table::Row {
                     id: ui::anim::hash_of(&(it.line, it.col, &it.message)),
                     cells: vec![message, it.source.clone().unwrap_or_default().into()],
                     ..Default::default()
@@ -316,7 +316,8 @@ impl Panel {
             }
         };
 
-        let columns = [ui::table::Column::list(), ui::table::Column::trailing()];
+        let columns =
+            [ui::components::table::Column::list(), ui::components::table::Column::trailing()];
         self.list
             .view(rows.len(), &columns, row)
             .pane(area)

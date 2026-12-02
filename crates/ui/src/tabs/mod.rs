@@ -6,7 +6,7 @@
 //! The strip is one row. Keys come from each tool's command registry (`Space t n/c/l/h`,
 //! `[` and `]`, `1`-`9`), which call the model's methods.
 
-use crate::component::Context;
+use crate::components::Context;
 use crate::icons::Icon;
 use crate::theme::Theme;
 use ratatui::buffer::Buffer;

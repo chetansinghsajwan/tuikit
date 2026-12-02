@@ -14,7 +14,7 @@ use ratatui::widgets::{Paragraph, Widget};
 use std::io;
 use std::path::{Path, PathBuf};
 use tui_input::Input;
-use ui::footer::Footer;
+use ui::components::footer::Footer;
 use ui::prompt::Typed;
 use ui::{Component, Pane, Theme};
 
@@ -89,7 +89,7 @@ pub struct App {
     lists: [Table; 4],
     focus: Focus,
     mode: Mode,
-    message: Option<ui::footer::Notice>,
+    message: Option<ui::components::footer::Notice>,
     preview: Option<Preview>,
     preview_scroll: ui::scroll::PreviewScroll,
 

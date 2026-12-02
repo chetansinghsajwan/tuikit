@@ -7,8 +7,9 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 use ratatui::text::Span;
-use ui::table::{Cell, Column, Width};
-use ui::{Component, graph};
+use ui::Component;
+use ui::components::graph;
+use ui::components::table::{Cell, Column, Width};
 
 impl Monitor {
     /// The network pane: the two rates (`▼ download  ▲ upload`), then one graph of both with its
@@ -79,7 +80,7 @@ impl Monitor {
         ];
         let row = |i: usize| {
             let n = &interfaces[i];
-            ui::table::Row {
+            ui::components::table::Row {
                 id: i as u64 + 1,
                 content: 1,
                 cells: vec![
@@ -89,7 +90,7 @@ impl Monitor {
                     Cell::from(format::bytes(n.total_down)),
                     Cell::from(format::bytes(n.total_up)),
                 ],
-                ..ui::table::Row::default()
+                ..ui::components::table::Row::default()
             }
         };
         self.interfaces

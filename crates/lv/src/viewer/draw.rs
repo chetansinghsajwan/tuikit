@@ -9,8 +9,8 @@ use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget};
-use ui::footer::Footer;
-use ui::table::{Cell, Column, Row, Width};
+use ui::components::footer::Footer;
+use ui::components::table::{Cell, Column, Row, Width};
 use ui::{Component, Pane};
 
 /// The columns: the line number, the level and the text. The number drops first when narrow, then

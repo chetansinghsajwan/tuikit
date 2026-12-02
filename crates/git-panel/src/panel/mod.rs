@@ -11,7 +11,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget};
 use std::path::{Path, PathBuf};
 use tui_input::Input;
-use ui::footer::Footer;
+use ui::components::footer::Footer;
 use ui::prompt::Typed;
 use ui::{Component, Pane, layout};
 
@@ -123,10 +123,10 @@ pub struct Panel {
     rows: Vec<Row>,
 
     /// The cursor and the scroll over `rows`.
-    list: ui::table::Table,
+    list: ui::components::table::Table,
     branch: String,
     mode: Mode,
-    message: Option<ui::footer::Notice>,
+    message: Option<ui::components::footer::Notice>,
     preview: Option<Preview>,
 
     /// Bumped when the repository changes, so cached diffs are dropped.
@@ -183,7 +183,7 @@ impl Panel {
             repo,
             root,
             rows: Vec::new(),
-            list: ui::table::Table::new(),
+            list: ui::components::table::Table::new(),
             branch: String::new(),
             mode: Mode::Normal,
             message: None,
@@ -334,7 +334,7 @@ impl Panel {
 
     /// Shows a message in the footer; `error` colours it as a failure.
     fn show_message(&mut self, msg: impl Into<String>, error: bool) {
-        self.message = Some(ui::footer::Notice::new(msg, error));
+        self.message = Some(ui::components::footer::Notice::new(msg, error));
     }
 
     /// Turns the result of a git change into a footer message and a refresh, and tells the host the

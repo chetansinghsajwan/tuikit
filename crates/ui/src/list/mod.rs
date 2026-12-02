@@ -1,5 +1,5 @@
 //! The rules every list and table shares: how a row's bar is colored, how text that does not fit is
-//! cut, and how a cursor moves. The rows themselves are drawn by `ui::table::Table`.
+//! cut, and how a cursor moves. The rows themselves are drawn by `ui::components::table::Table`.
 
 use crate::theme::{Theme, mix};
 use ratatui::style::{Color, Modifier, Style};

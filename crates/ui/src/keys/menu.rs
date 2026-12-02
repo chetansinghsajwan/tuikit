@@ -1,6 +1,6 @@
 use super::chord::Chord;
 use super::keymap::Keymap;
-use crate::component::Context;
+use crate::components::Context;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};

@@ -1,5 +1,5 @@
 use super::palette::Row;
-use crate::component::Context;
+use crate::components::Context;
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::layout::Rect;

@@ -15,9 +15,9 @@ use sysinfo::Signal;
 use tabs::Tab;
 use tui_input::Input;
 use ui::Component;
-use ui::footer::{Footer, Notice};
+use ui::components::footer::{Footer, Notice};
+use ui::components::table::Table;
 use ui::prompt::Typed;
-use ui::table::Table;
 
 /// The values the bars show, each gliding to the latest reading.
 mod glide;

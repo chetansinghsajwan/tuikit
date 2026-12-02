@@ -13,7 +13,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::Span;
 use std::collections::HashSet;
 use tui_input::Input;
-use ui::footer::Footer;
+use ui::components::footer::Footer;
 use ui::prompt::Typed;
 use ui::{Component, Pane};
 
@@ -81,7 +81,7 @@ pub struct Panel {
     rows: Vec<Row>,
 
     /// The cursor and the scroll over `rows`.
-    list: ui::table::Table,
+    list: ui::components::table::Table,
 
     /// Symbols with members that are folded, by their position in the tree.
     folded: HashSet<Vec<usize>>,
@@ -91,7 +91,7 @@ pub struct Panel {
     /// The cursor line of the editor: while the panel is not focused, the cursor follows it.
     following: Option<u32>,
     keymap: ui::keys::Keymap,
-    message: Option<ui::footer::Notice>,
+    message: Option<ui::components::footer::Notice>,
 }
 
 impl Default for Panel {
@@ -106,7 +106,7 @@ impl Panel {
         Panel {
             symbols: Vec::new(),
             rows: Vec::new(),
-            list: ui::table::Table::new(),
+            list: ui::components::table::Table::new(),
             folded: HashSet::new(),
             filter: String::new(),
             mode: Mode::Normal,
@@ -263,7 +263,7 @@ impl Panel {
         match self.keymap.feed(key) {
             ui::keys::Feed::Run(id) => self.run(id),
             ui::keys::Feed::NoBinding => {
-                self.message = Some(ui::footer::Notice::new(
+                self.message = Some(ui::components::footer::Notice::new(
                     format!("{} is not bound", self.keymap.rejected()),
                     true,
                 ));
@@ -396,14 +396,14 @@ impl Panel {
                 ));
             }
 
-            ui::table::Row {
+            ui::components::table::Row {
                 id: ui::anim::hash_of(&(row.depth, &row.name, theme.icons.symbol(row.kind).glyph)),
-                cells: vec![ui::table::Cell::new(spans).shrinking(2)],
+                cells: vec![ui::components::table::Cell::new(spans).shrinking(2)],
                 ..Default::default()
             }
         };
 
-        let columns = [ui::table::Column::list()];
+        let columns = [ui::components::table::Column::list()];
         self.list
             .view(rows.len(), &columns, row)
             .tree(|i| rows[i].depth)

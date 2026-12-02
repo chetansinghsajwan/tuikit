@@ -5,7 +5,7 @@
 //! Space chooses or drops the item under the cursor, typing narrows the list (or is the text of a
 //! text section), Backspace erases, Ctrl-X clears the section, Enter applies, Esc cancels.
 
-use crate::component::Context;
+use crate::components::Context;
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::layout::Rect;

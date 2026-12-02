@@ -8,7 +8,8 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 use ratatui::text::Span;
-use ui::{Component, graph};
+use ui::Component;
+use ui::components::graph;
 
 /// The cells one column of cores takes on the CPU tab, before the tab adds another column.
 const CORE_COLUMN_WIDTH: u16 = 36;

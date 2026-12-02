@@ -1,7 +1,7 @@
 //! The scale of a graph: what its top, its middle and its bottom stand for, in the column at its left
 //! edge.
 
-use crate::component::Context;
+use crate::components::Context;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;

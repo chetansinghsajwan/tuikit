@@ -49,6 +49,6 @@
 - State that every list, pane or component of a kind needs belongs to the toolkit's component,
   never to a copy in each tool. Before adding a field such as `cursor`, `offset` or `top` to a
   tool, check whether a `ui` component already owns it, and extend that component if it does
-  not. A list is a `ui::table::Table` the tool keeps and draws with `table.view(len, &columns, row)`; the tool
+  not. A list is a `ui::components::table::Table` the tool keeps and draws with `table.view(len, &columns, row)`; the tool
   passes each row's content, the list does the window, the scrolling, the pinned rows and the
   cursor marks.

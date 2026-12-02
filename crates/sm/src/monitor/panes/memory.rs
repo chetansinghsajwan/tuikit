@@ -9,7 +9,7 @@ use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget};
-use ui::graph;
+use ui::components::graph;
 
 /// The most rows the memory history takes.
 const HISTORY_ROWS: u16 = 4;

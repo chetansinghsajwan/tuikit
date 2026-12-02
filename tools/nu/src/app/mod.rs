@@ -13,9 +13,9 @@ use ratatui::widgets::{Paragraph, Widget};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tui_input::Input;
-use ui::footer::Footer;
+use ui::components::footer::Footer;
+use ui::components::table::Table;
 use ui::prompt::Typed;
-use ui::table::Table;
 use ui::{Component, Pane, Theme};
 
 /// How often the lists are reread while the screen is open.
@@ -63,7 +63,7 @@ pub struct App {
     lists: [Table; 2],
     focus: Focus,
     mode: Mode,
-    message: Option<ui::footer::Notice>,
+    message: Option<ui::components::footer::Notice>,
     job: Option<Job>,
     refreshed: Instant,
 }
@@ -154,7 +154,7 @@ impl App {
 
     /// Shows a message on the status line until the next key; `error` colors it as an error.
     fn show_message(&mut self, msg: impl Into<String>, error: bool) {
-        self.message = Some(ui::footer::Notice::new(msg, error));
+        self.message = Some(ui::components::footer::Notice::new(msg, error));
     }
 
     /// The Wi-Fi network under the cursor, if any.

@@ -2,7 +2,7 @@
 //! question being asked, a job that runs, the last message, or the key hints, so every tool says
 //! these things in the same colors and the same place.
 
-use crate::component::{Component, Context};
+use crate::components::{Component, Context};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;

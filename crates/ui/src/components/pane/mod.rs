@@ -1,6 +1,6 @@
 //! `Pane`: the one place a bordered, titled, padded region is drawn.
 
-use crate::component::{Component, Context};
+use crate::components::{Component, Context};
 use crate::icons::Icon;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;

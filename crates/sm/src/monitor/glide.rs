@@ -2,7 +2,7 @@
 
 use crate::sample::{Snapshot, ratio};
 use std::time::Instant;
-use ui::graph::Eased;
+use ui::components::graph::Eased;
 
 /// The bars that glide: the cores, memory, swap and every disk.
 #[derive(Default)]

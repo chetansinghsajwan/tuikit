@@ -8,7 +8,8 @@ use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph, Widget};
-use ui::{Pane, graph};
+use ui::Pane;
+use ui::components::graph;
 
 /// The widest the popup gets.
 const MAX_WIDTH: u16 = 110;

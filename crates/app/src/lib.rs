@@ -20,8 +20,8 @@ use std::fs::{File, OpenOptions};
 use std::io;
 use std::time::{Duration, Instant};
 use ui::Theme;
-use ui::component::{Component, Context};
-use ui::footer::{Footer, Notice};
+use ui::components::footer::{Footer, Notice};
+use ui::components::{Component, Context};
 use ui::keys::{Commands, Feed, Group, Help, Keymap, Menu, Row, choose, render_menu};
 use ui::scroll::{self, PreviewScroll};
 

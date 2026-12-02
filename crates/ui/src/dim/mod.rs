@@ -2,7 +2,7 @@
 //! mixed toward the background colour; cells whose colour is the terminal's own default get the
 //! terminal's "dim" attribute instead.
 
-use crate::component::Context;
+use crate::components::Context;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier};

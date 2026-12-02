@@ -7,9 +7,9 @@
 //!   (open) or `▸` (folded), then its icon if it has one.
 //! - A **leaf** is the guides, then what the tool puts there.
 
-use crate::component::{Component, Context};
+use crate::components::table::{Cell, Column, Row, Table};
+use crate::components::{Component, Context};
 use crate::icons::Icon;
-use crate::table::{Cell, Column, Row, Table};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};

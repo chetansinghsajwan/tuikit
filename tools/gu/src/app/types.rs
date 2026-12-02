@@ -418,7 +418,7 @@ pub(super) enum DiffMark {
     File,
 }
 
-pub(super) use ui::table::Table;
+pub(super) use ui::components::table::Table;
 
 /// The diff text drawn in the preview, kept until another entry is highlighted or the width
 /// changes.

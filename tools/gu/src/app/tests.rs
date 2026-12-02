@@ -170,7 +170,8 @@ fn the_commits_tab_shows_every_branch_and_searches() {
     assert!(
         app.message
             .as_ref()
-            .is_some_and(|ui::footer::Notice { text: m, is_error: _ }| m.contains("match 1 of 1")),
+            .is_some_and(|ui::components::footer::Notice { text: m, is_error: _ }| m
+                .contains("match 1 of 1")),
         "{:?}",
         app.message
     );
@@ -206,9 +207,12 @@ fn switch_to_takes_a_ref_a_chosen_option_or_a_commit_hash() {
     press(&mut app, " ");
     press(&mut app, "S");
     type_text(&mut app, "zzzz-nothing");
-    assert!(app.message.as_ref().is_some_and(
-        |ui::footer::Notice { text: m, is_error: err }| *err && m.contains("no branch")
-    ));
+    assert!(
+        app.message
+            .as_ref()
+            .is_some_and(|ui::components::footer::Notice { text: m, is_error: err }| *err
+                && m.contains("no branch"))
+    );
 }
 
 #[test]
@@ -445,7 +449,9 @@ fn the_refs_cursor_follows_its_ref_across_reloads_and_case_makes_folders() {
     }
     type_text(&mut app, "bad name");
     assert!(
-        app.message.as_ref().is_some_and(|ui::footer::Notice { text: _, is_error: e }| *e),
+        app.message
+            .as_ref()
+            .is_some_and(|ui::components::footer::Notice { text: _, is_error: e }| *e),
         "{:?}",
         app.message
     );
@@ -498,7 +504,10 @@ fn tags_and_folders_of_refs_can_be_renamed() {
     press(&mut app, "r");
     assert!(
         matches!(app.mode, Mode::Normal)
-            && app.message.as_ref().is_some_and(|ui::footer::Notice { text: _, is_error: e }| *e)
+            && app
+                .message
+                .as_ref()
+                .is_some_and(|ui::components::footer::Notice { text: _, is_error: e }| *e)
     );
 }
 
@@ -579,7 +588,10 @@ fn branches_checkout_create_and_delete() {
     press(&mut app, "d");
     assert!(
         matches!(app.mode, Mode::Normal)
-            && app.message.as_ref().is_some_and(|ui::footer::Notice { text: _, is_error: e }| *e)
+            && app
+                .message
+                .as_ref()
+                .is_some_and(|ui::components::footer::Notice { text: _, is_error: e }| *e)
     );
 }
 
@@ -915,7 +927,9 @@ fn remote_commands_run_in_the_background_and_report() {
     assert!(app.job.is_some());
     wait(&mut app);
     assert_eq!(
-        app.message.as_ref().map(|ui::footer::Notice { text: m, is_error: e }| (m.as_str(), *e)),
+        app.message
+            .as_ref()
+            .map(|ui::components::footer::Notice { text: m, is_error: e }| (m.as_str(), *e)),
         Some(("pushed", false)),
         "{:?}",
         app.message
@@ -929,7 +943,9 @@ fn remote_commands_run_in_the_background_and_report() {
         wait(&mut app);
     }
     assert_eq!(
-        app.message.as_ref().map(|ui::footer::Notice { text: m, is_error: _ }| m.as_str()),
+        app.message
+            .as_ref()
+            .map(|ui::components::footer::Notice { text: m, is_error: _ }| m.as_str()),
         Some("pulled")
     );
     press_raw(&mut app, ' ');

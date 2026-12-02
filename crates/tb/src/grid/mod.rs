@@ -9,9 +9,9 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::Span;
 use std::path::PathBuf;
 use tui_input::Input;
-use ui::footer::Footer;
+use ui::components::footer::Footer;
+use ui::components::table::{Cell, Column, Row, Width};
 use ui::prompt::Typed;
-use ui::table::{Cell, Column, Row, Width};
 use ui::{Component, Pane};
 
 /// The widest a column is drawn.
@@ -39,7 +39,7 @@ enum Confirm {
     Quit,
 }
 
-/// The table editor: the table, the cursor and scroll (a `ui::table::Table` in cell mode), undo history
+/// The table editor: the table, the cursor and scroll (a `ui::components::table::Table` in cell mode), undo history
 /// and mode.
 pub struct Grid {
     table: Table,
@@ -47,14 +47,14 @@ pub struct Grid {
     header: bool,
 
     /// The cell cursor, the scroll both ways and the column widths.
-    view: ui::table::Table,
+    view: ui::components::table::Table,
     undo: Vec<(Table, (usize, usize))>,
     redo: Vec<(Table, (usize, usize))>,
     saved: Table,
     mode: Mode,
     find: String,
     copied: String,
-    message: Option<ui::footer::Notice>,
+    message: Option<ui::components::footer::Notice>,
 }
 
 impl Grid {
@@ -65,7 +65,7 @@ impl Grid {
             table,
             path,
             header: true,
-            view: ui::table::Table::new().with_cells(),
+            view: ui::components::table::Table::new().with_cells(),
             undo: Vec::new(),
             redo: Vec::new(),
             mode: Mode::Normal,
@@ -118,7 +118,7 @@ impl Grid {
 
     /// Shows a message in the footer; `error` colours it as a failure.
     fn show_message(&mut self, text: impl Into<String>, error: bool) {
-        self.message = Some(ui::footer::Notice::new(text, error));
+        self.message = Some(ui::components::footer::Notice::new(text, error));
     }
 
     /// The column count, at least 1 so the cursor always has a place.

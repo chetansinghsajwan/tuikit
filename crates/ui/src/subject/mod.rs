@@ -1,6 +1,6 @@
 //! Commit subjects: the category before the colon (`fix:`, `feat(ui)!:`) in a color of its own.
 
-use crate::component::Context;
+use crate::components::Context;
 use crate::theme::Theme;
 use ratatui::style::{Color, Style};
 use ratatui::text::Span;

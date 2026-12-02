@@ -55,13 +55,16 @@ impl App {
         }
         let row = |i: usize| {
             let (left, right, active) = &rows[i];
-            ui::table::Row {
+            ui::components::table::Row {
                 cells: vec![left.spans.clone().into(), right.clone().into()],
                 tint: active.then(|| c.success.into()),
                 ..Default::default()
             }
         };
-        let columns = [ui::table::Column::list().min(12), ui::table::Column::trailing()];
+        let columns = [
+            ui::components::table::Column::list().min(12),
+            ui::components::table::Column::trailing(),
+        ];
         self.lists[Self::pane(focus)]
             .view(rows.len(), &columns, row)
             .pane(area)
@@ -259,7 +262,7 @@ impl App {
         let footer = match &self.mode {
             Mode::Password(ssid, input) => Footer::Prompt {
                 label: &format!("password for {ssid}: "),
-                text: ui::footer::mask(input.value()),
+                text: ui::components::footer::mask(input.value()),
                 cursor: input.visual_cursor(),
             },
             Mode::ForgetWifi(ssid) => Footer::Question(format!("Forget {ssid}? (d again or y)")),

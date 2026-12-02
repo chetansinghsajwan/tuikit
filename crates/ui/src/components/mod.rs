@@ -5,6 +5,18 @@
 //! memory, comes from the `Context` instead, so it is not threaded through each call and a test builds its
 //! own `Context` with a fresh `Motion` instead of sharing the process-wide one.
 
+/// The footer line.
+pub mod footer;
+
+/// Graphs and meters.
+pub mod graph;
+
+/// The bordered pane with a title.
+pub mod pane;
+
+/// The table every list is drawn with.
+pub mod table;
+
 use crate::anim::{self, Motion};
 use crate::theme::Theme;
 use ratatui::buffer::Buffer;

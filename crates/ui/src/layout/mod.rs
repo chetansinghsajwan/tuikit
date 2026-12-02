@@ -1,7 +1,7 @@
 //! Screen splitting. Tools ask for rects here instead of computing their own,
 //! so the pane gap and ratios come from the theme.
 
-use crate::component::Context;
+use crate::components::Context;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 
 /// Split `area` into columns with the theme's gap between them.

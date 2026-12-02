@@ -51,8 +51,8 @@ pub struct Picker {
 
     /// The cursor and the scroll over the rows drawn: the matched list, or the hierarchy's rows
     /// (whose headers the cursor skips).
-    list: ui::table::Table,
-    marked: ui::table::Marks<String>,
+    list: ui::components::table::Table,
+    marked: ui::components::table::Marks<String>,
     git: Option<(Repo, Status)>,
     preview: Option<Preview>,
 
@@ -117,8 +117,8 @@ impl Picker {
             exclude: Input::default(),
             field: Field::Query,
             last_query: String::new(),
-            list: ui::table::Table::new(),
-            marked: ui::table::Marks::new(),
+            list: ui::components::table::Table::new(),
+            marked: ui::components::table::Marks::new(),
             git,
             preview: None,
             cancel: Arc::new(AtomicBool::new(false)),

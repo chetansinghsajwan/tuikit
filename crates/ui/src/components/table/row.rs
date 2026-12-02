@@ -2,7 +2,7 @@
 //! how the table paints one into its columns.
 
 use super::layout::{Align, Column, Kind, Placed};
-use crate::component::Context;
+use crate::components::Context;
 use crate::list::{active, clip_spans, fit, style};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;

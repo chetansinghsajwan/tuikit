@@ -27,7 +27,9 @@ fn row_text(row: &FileRow, width: u16) -> String {
     let mut buf = Buffer::empty(area);
     let cx = crate::Context::new(&theme);
     let columns = file_columns();
-    crate::table::Table::new().view(1, &columns, |_| row.row(&cx)).render(&cx, area, &mut buf);
+    crate::components::table::Table::new()
+        .view(1, &columns, |_| row.row(&cx))
+        .render(&cx, area, &mut buf);
     (0..width).map(|x| buf[(x, 0)].symbol().to_string()).collect()
 }
 

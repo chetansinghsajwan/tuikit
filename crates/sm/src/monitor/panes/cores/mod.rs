@@ -5,7 +5,7 @@ use super::super::glide::shown;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
-use ui::graph;
+use ui::components::graph;
 
 /// The cells one column of core graphs takes before the tab adds another column.
 const CELL_WIDTH: u16 = 28;

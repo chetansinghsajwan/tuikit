@@ -61,9 +61,12 @@ impl App {
         let mut list = std::mem::take(&mut self.lists[li]);
         let row = |i: usize| {
             let (left, right) = self.row(which, i, cx);
-            ui::table::Row::new(vec![left.spans.into(), right.into()])
+            ui::components::table::Row::new(vec![left.spans.into(), right.into()])
         };
-        let columns = [ui::table::Column::list().min(12), ui::table::Column::trailing()];
+        let columns = [
+            ui::components::table::Column::list().min(12),
+            ui::components::table::Column::trailing(),
+        ];
         list.view(n, &columns, row)
             .pane(area)
             .focused(focused)

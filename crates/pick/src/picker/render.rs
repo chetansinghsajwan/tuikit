@@ -325,8 +325,11 @@ impl Picker {
         // The list is taken out so the rows can read the picker while it scrolls.
         let mut list = std::mem::take(&mut self.list);
         let row = |i: usize| self.list_row(cx, i);
-        let columns =
-            [ui::table::Column::mark(), ui::table::Column::list(), ui::table::Column::signs()];
+        let columns = [
+            ui::components::table::Column::mark(),
+            ui::components::table::Column::list(),
+            ui::components::table::Column::signs(),
+        ];
         let view = list.view(len, &columns, row).pane(area).focused(true);
 
         match &depths {
@@ -338,7 +341,7 @@ impl Picker {
     }
 
     /// Row `at` of the list: a result, or in the hierarchy a folder or a heading above results.
-    fn list_row(&mut self, cx: &ui::Context, at: usize) -> ui::table::Row {
+    fn list_row(&mut self, cx: &ui::Context, at: usize) -> ui::components::table::Row {
         let theme = cx.theme;
         let c = &theme.colors;
         let (idx, depth) = match self.tree.as_ref().map(|t| &t.rows[at]) {
@@ -359,9 +362,9 @@ impl Picker {
                         Style::new().fg(c.accent.into()).add_modifier(Modifier::BOLD),
                     ),
                 ];
-                return ui::table::Row {
+                return ui::components::table::Row {
                     id: ui::anim::hash_of(&(depth, label)),
-                    cells: vec![ui::table::Cell::new(spans).shrinking(1)],
+                    cells: vec![ui::components::table::Cell::new(spans).shrinking(1)],
                     ..Default::default()
                 };
             }
@@ -378,21 +381,21 @@ impl Picker {
                     Span::styled(format!("{glyph} "), style),
                     Span::styled(label.clone(), Style::new().fg(c.muted.into())),
                 ];
-                return ui::table::Row {
+                return ui::components::table::Row {
                     id: ui::anim::hash_of(&(depth, label)),
-                    cells: vec![ui::table::Cell::new(spans).shrinking(1)],
+                    cells: vec![ui::components::table::Cell::new(spans).shrinking(1)],
                     ..Default::default()
                 };
             }
         };
         let Some(cand) = self.nucleo.snapshot().get_matched_item(idx).map(|it| it.data.clone())
         else {
-            return ui::table::Row::default();
+            return ui::components::table::Row::default();
         };
         let git = self.git_state(cand.path());
         let name_fg = git.map(|(_, k)| Self::git_color(theme, k)).unwrap_or(c.fg.into());
         let spans = self.row_spans(&cand, name_fg, cx, idx, depth.is_some());
-        ui::table::Row {
+        ui::components::table::Row {
             id: ui::anim::hash_of(&cand.output()),
             cells: vec![spans.into()],
             signs: git.map(|(ch, k)| (ch, Self::git_color(theme, k))).into_iter().collect(),

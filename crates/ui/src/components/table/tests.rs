@@ -6,7 +6,7 @@ use super::row::Rows;
 use super::scroll::{follow_cursor, scroll_margin};
 use super::*;
 use crate::Theme;
-use crate::component::{Component, Context};
+use crate::components::{Component, Context};
 use crate::list::{active, style};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;

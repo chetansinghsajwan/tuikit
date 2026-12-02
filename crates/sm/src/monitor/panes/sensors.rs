@@ -8,7 +8,8 @@ use crate::sample::Temp;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
-use ui::{Component, graph};
+use ui::Component;
+use ui::components::graph;
 
 /// The most rows the battery history takes.
 const HISTORY_ROWS: u16 = 4;

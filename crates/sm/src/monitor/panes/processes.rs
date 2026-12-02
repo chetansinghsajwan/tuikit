@@ -7,8 +7,9 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 use ratatui::text::Span;
-use ui::table::{Cell, Column, Width};
-use ui::{Component, Pane, graph};
+use ui::components::graph;
+use ui::components::table::{Cell, Column, Width};
+use ui::{Component, Pane};
 
 /// How many threads make a process red.
 const THREADS_HOT: f32 = 128.0;
@@ -41,7 +42,7 @@ impl Monitor {
         let row = |i: usize| {
             let p = &procs[rows[i].index];
             // The row keeps its identity (the pid) and never flashes when the numbers change.
-            ui::table::Row {
+            ui::components::table::Row {
                 id: u64::from(p.pid) + 1,
                 content: 1,
                 cells: vec![
@@ -73,7 +74,7 @@ impl Monitor {
                     Cell::from(format::duration(p.run_time)),
                     Cell::from(p.status.clone()),
                 ],
-                ..ui::table::Row::default()
+                ..ui::components::table::Row::default()
             }
         };
         self.list

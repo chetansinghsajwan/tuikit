@@ -3,7 +3,7 @@
 use super::*;
 use crate::Pane;
 use crate::Theme;
-use crate::table::Rows;
+use crate::components::table::Rows;
 use std::time::Duration;
 
 /// Draws rows named `text` at lines `y` of a table in `area`, noting each to the motion as a table
