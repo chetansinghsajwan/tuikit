@@ -90,6 +90,7 @@ fn on(p: &mut Panel, name: &str) {
 
 #[test]
 fn one_tree_with_two_marks_per_file_and_icons() {
+    let _ = ui::config::init_default();
     let mut p = Panel::new(&repo("sections")).unwrap();
     let text = draw(&mut p).join("\n");
     assert!(
@@ -112,6 +113,7 @@ fn one_tree_with_two_marks_per_file_and_icons() {
 
 #[test]
 fn staged_marks_are_drawn_in_the_staged_color() {
+    let _ = ui::config::init_default();
     let mut p = Panel::new(&repo("stagedcolor")).unwrap();
     let theme = Theme::default();
     let area = Rect::new(0, 0, 100, 16);
@@ -135,6 +137,7 @@ fn staged_marks_are_drawn_in_the_staged_color() {
 
 #[test]
 fn s_toggles_stage_and_unstage_and_the_cursor_stays_on_the_file() {
+    let _ = ui::config::init_default();
     let d = repo("toggle");
     let mut p = Panel::new(&d).unwrap();
     on(&mut p, "new.txt");
@@ -165,6 +168,7 @@ fn s_toggles_stage_and_unstage_and_the_cursor_stays_on_the_file() {
 
 #[test]
 fn the_tree_groups_by_folder_stages_a_folder_folds_and_toggles_to_a_list() {
+    let _ = ui::config::init_default();
     let d = repo("tree");
     fs::create_dir_all(d.join("src/deep/er")).unwrap();
     fs::write(d.join("src/one.rs"), "1\n").unwrap();
@@ -201,6 +205,7 @@ fn the_tree_groups_by_folder_stages_a_folder_folds_and_toggles_to_a_list() {
 
 #[test]
 fn x_asks_before_discarding_and_never_touches_staged_changes() {
+    let _ = ui::config::init_default();
     let d = repo("discard");
     let mut p = Panel::new(&d).unwrap();
     on(&mut p, "b.txt"); // staged
@@ -226,6 +231,7 @@ fn x_asks_before_discarding_and_never_touches_staged_changes() {
 
 #[test]
 fn c_commits_the_staged_files_with_the_typed_message() {
+    let _ = ui::config::init_default();
     let d = repo("commit");
     let mut p = Panel::new(&d).unwrap();
     // Empty message: refused, the prompt stays so nothing typed is lost.
@@ -261,6 +267,7 @@ fn c_commits_the_staged_files_with_the_typed_message() {
 
 #[test]
 fn enter_opens_the_file_and_the_preview_shows_the_right_side_of_the_diff() {
+    let _ = ui::config::init_default();
     let d = repo("preview");
     let mut p = Panel::new(&d).unwrap();
     on(&mut p, "a.txt");
@@ -278,6 +285,7 @@ fn enter_opens_the_file_and_the_preview_shows_the_right_side_of_the_diff() {
 
 #[test]
 fn a_clean_repo_and_a_non_repo() {
+    let _ = ui::config::init_default();
     let d = std::env::temp_dir().join(format!("git-panel-test-{}-clean", std::process::id()));
     let _ = fs::remove_dir_all(&d);
     fs::create_dir_all(&d).unwrap();
@@ -290,6 +298,7 @@ fn a_clean_repo_and_a_non_repo() {
 
 #[test]
 fn space_opens_the_leader_menu_with_the_commands_and_the_palette_and_help_ask_the_host() {
+    let _ = ui::config::init_default();
     let d = repo("leader");
     let mut p = Panel::new(&d).unwrap();
     assert_eq!(press(&mut p, " "), Outcome::None);

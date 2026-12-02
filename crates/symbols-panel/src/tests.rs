@@ -10,6 +10,7 @@ fn sym(name: &str, kind: Kind, line: u32, end: u32, children: Vec<Symbol>) -> Sy
 
 /// A panel loaded with a small nested symbol tree.
 fn panel() -> Panel {
+    let _ = ui::config::init_default();
     let mut p = Panel::default();
     p.set_symbols(vec![
         sym(

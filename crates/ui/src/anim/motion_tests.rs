@@ -40,6 +40,7 @@ fn names(buf: &Buffer) -> Vec<String> {
 
 #[test]
 fn a_big_scroll_glides_from_the_old_rows() {
+    let _ = crate::config::init_default();
     let t = theme();
     let all: Vec<String> = (0..20).map(|i| format!("r{i:02}")).collect();
     let win = |o: usize| all[o..o + 6].iter().map(String::as_str).collect::<Vec<_>>();
@@ -57,6 +58,7 @@ fn a_big_scroll_glides_from_the_old_rows() {
 
 #[test]
 fn a_fold_opening_reveals_the_new_rows_and_a_single_step_does_not_glide() {
+    let _ = crate::config::init_default();
     let t = theme();
     let mut b = frame(&["a", "b", "c", "d"], 6);
     finish(&mut b, &t);
@@ -69,6 +71,7 @@ fn a_fold_opening_reveals_the_new_rows_and_a_single_step_does_not_glide() {
 
 #[test]
 fn a_changed_row_flashes() {
+    let _ = crate::config::init_default();
     let t = theme();
     let mut b = frame(&["a", "b"], 2);
     finish(&mut b, &t);
@@ -91,6 +94,7 @@ fn a_changed_row_flashes() {
 
 #[test]
 fn an_overlay_fades_in_over_what_was_under_it_and_a_tab_change_fades_the_content() {
+    let _ = crate::config::init_default();
     let t = theme();
     let area = Rect::new(0, 0, 8, 4);
     let mut b = Buffer::empty(area);

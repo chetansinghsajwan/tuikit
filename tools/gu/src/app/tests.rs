@@ -105,6 +105,7 @@ impl std::ops::DerefMut for Rig {
 
 /// The screen on a repository, behind a dispatcher built the way `gu` builds its app.
 fn rig(dir: &Path) -> Rig {
+    let _ = ui::config::init_default();
     let mut app = App::new(dir).unwrap();
     let dispatcher = app::Dispatcher::new(&mut app);
     Rig { app, dispatcher }

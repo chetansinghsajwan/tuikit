@@ -9,6 +9,7 @@ use std::time::Duration;
 /// Draws rows named `text` at lines `y` of a table in `area`, noting each to the motion as a table
 /// does, and finishes the frame with `cx`.
 fn frame(cx: &Context, area: Rect, rows_at: &[(u16, &'static str)]) -> Buffer {
+    let _ = crate::config::init_default();
     let mut buf = Buffer::empty(area);
     let rows = Rows::new(area, area);
     for &(y, text) in rows_at {

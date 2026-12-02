@@ -18,6 +18,7 @@ fn paint(buf: &mut Buffer, theme: &Theme, y: u16) {
 
 #[test]
 fn a_row_that_gains_the_highlight_fades_in_and_asks_for_frames() {
+    let _ = crate::config::init_default();
     let theme = Theme::default();
     let area = Rect::new(0, 0, 6, 3);
     let mut buf = Buffer::empty(area);
@@ -43,5 +44,6 @@ fn modes_parse() {
 
 #[test]
 fn the_spinner_cycles_through_braille_frames() {
+    let _ = crate::config::init_default();
     assert!(FRAMES.contains(&spinner()));
 }

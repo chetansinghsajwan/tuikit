@@ -62,6 +62,7 @@ fn meter_ends_in_a_half_cell_and_never_hides_a_small_load() {
 
 #[test]
 fn eased_starts_at_the_old_value_and_ends_at_the_target() {
+    let _ = crate::config::init_default();
     let t0 = Instant::now();
     let mut e = Eased::new(0.0);
     e.set(1.0, t0);
@@ -75,6 +76,7 @@ fn eased_starts_at_the_old_value_and_ends_at_the_target() {
 
 #[test]
 fn eased_retargets_from_where_it_is() {
+    let _ = crate::config::init_default();
     let t0 = Instant::now();
     let mut e = Eased::new(0.0);
     e.set(1.0, t0);
@@ -87,6 +89,7 @@ fn eased_retargets_from_where_it_is() {
 
 #[test]
 fn eased_with_the_same_target_does_not_restart() {
+    let _ = crate::config::init_default();
     let t0 = Instant::now();
     let mut e = Eased::new(0.5);
     e.set(0.5, t0);

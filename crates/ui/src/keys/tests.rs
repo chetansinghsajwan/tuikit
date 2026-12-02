@@ -32,6 +32,7 @@ const GROUPS: [Group; 1] = [Group { prefix: "leader v", name: "view" }];
 
 /// A keymap over the test commands with `space` as the leader.
 fn map() -> Keymap {
+    let _ = crate::config::init_default();
     Keymap::new("space", &Commands::of(&COMMANDS, &DEFAULT_BINDINGS), &GROUPS)
 }
 

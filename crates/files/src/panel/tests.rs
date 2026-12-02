@@ -39,6 +39,7 @@ fn names(p: &Panel) -> Vec<String> {
 
 /// A panel over `d` with git, bookmarks and background pastes off, so tests are predictable.
 fn panel(d: &Path) -> Panel {
+    let _ = ui::config::init_default();
     Panel::new(
         d,
         PanelOptions {
@@ -55,6 +56,7 @@ fn panel(d: &Path) -> Panel {
 
 #[test]
 fn a_folder_with_several_kinds_of_change_shows_a_sign_for_each_in_a_fixed_order() {
+    let _ = ui::config::init_default();
     let d = std::env::temp_dir().join(format!("files-test-{}-kinds", std::process::id()));
     let _ = fs::remove_dir_all(&d);
     fs::create_dir_all(d.join("src")).unwrap();
@@ -203,6 +205,7 @@ fn reveal_expands_to_the_file_and_refresh_keeps_the_cursor() {
 
 #[test]
 fn respects_gitignore_and_shows_git_state() {
+    let _ = ui::config::init_default();
     let d = tree("git");
     let git = |args: &[&str]| {
         assert!(
@@ -456,6 +459,7 @@ fn bookmarks_save_jump_and_delete() {
 
 #[test]
 fn columns_show_size_and_time_for_files_when_wide() {
+    let _ = ui::config::init_default();
     let d = tree("columns");
     std::fs::write(d.join("README.md"), vec![b'x'; 2048]).unwrap();
     let mut p = Panel::new(
@@ -487,6 +491,7 @@ fn columns_show_size_and_time_for_files_when_wide() {
 
 #[test]
 fn linemodes_cycle_and_show_permissions_and_folder_sizes() {
+    let _ = ui::config::init_default();
     let d = tree("linemodes");
     std::fs::write(d.join("src/main.rs"), vec![b'x'; 3000]).unwrap();
     let mut p = Panel::new(
@@ -533,6 +538,7 @@ fn linemodes_cycle_and_show_permissions_and_folder_sizes() {
 
 #[test]
 fn a_big_paste_runs_in_the_background_and_reports_when_done() {
+    let _ = ui::config::init_default();
     let d = tree("bgpaste");
     std::fs::write(d.join("big.bin"), vec![7u8; 3 << 20]).unwrap();
     let mut p = Panel::new(

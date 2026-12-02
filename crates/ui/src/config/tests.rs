@@ -44,3 +44,10 @@ fn the_animation_speed_is_read_and_the_tool_file_wins() {
     let (cfg, _) = Config::read(&[shared, own]);
     assert_eq!(cfg.animation_speed, Some(0.5));
 }
+
+#[test]
+fn setting_the_config_twice_fails() {
+    let _ = init_default();
+    assert_eq!(init_default(), Err(AlreadySet));
+    assert_eq!(set(Config::default()), Err(AlreadySet));
+}

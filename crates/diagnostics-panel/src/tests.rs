@@ -49,6 +49,7 @@ fn draw(p: &mut Panel) -> Vec<String> {
 
 #[test]
 fn groups_by_file_sorted_by_path_then_line_with_counts_in_the_title() {
+    let _ = ui::config::init_default();
     let mut p = Panel::new("/ws", "space");
     p.set_items(sample());
     let l = draw(&mut p);
@@ -76,6 +77,7 @@ fn groups_by_file_sorted_by_path_then_line_with_counts_in_the_title() {
 
 #[test]
 fn navigation_skips_file_rows_and_enter_opens_the_place() {
+    let _ = ui::config::init_default();
     let mut p = Panel::new("/ws", "space");
     p.set_items(sample());
     assert_eq!(
@@ -101,6 +103,7 @@ fn navigation_skips_file_rows_and_enter_opens_the_place() {
 
 #[test]
 fn the_filter_cycles_and_the_cursor_stays_on_the_same_problem() {
+    let _ = ui::config::init_default();
     let mut p = Panel::new("/ws", "space");
     p.set_items(sample());
     // Stand on the warning in b.rs.
@@ -130,6 +133,7 @@ fn the_filter_cycles_and_the_cursor_stays_on_the_same_problem() {
 
 #[test]
 fn an_unchanged_list_keeps_state_and_a_changed_one_keeps_the_cursor_on_its_problem() {
+    let _ = ui::config::init_default();
     let mut p = Panel::new("/ws", "space");
     p.set_items(sample());
     p.handle_event(&key(KeyCode::Down));
@@ -156,6 +160,7 @@ fn an_unchanged_list_keeps_state_and_a_changed_one_keeps_the_cursor_on_its_probl
 
 #[test]
 fn long_messages_are_cut_with_an_ellipsis() {
+    let _ = ui::config::init_default();
     let mut p = Panel::new("/ws", "space");
     p.set_items(vec![item("a.rs", 1, Severity::Error, &"very long message ".repeat(20))]);
     let l = draw(&mut p);

@@ -13,6 +13,7 @@ struct Rig {
 impl Rig {
     /// Puts `grid` behind a dispatcher built the way `tb` builds its app.
     fn new(mut grid: Grid) -> Rig {
+        let _ = ui::config::init_default();
         let dispatcher = app::Dispatcher::new(&mut grid);
         Rig { grid, dispatcher }
     }

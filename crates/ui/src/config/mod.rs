@@ -139,11 +139,41 @@ impl Config {
 
 /// Load the configuration of `tool` for the rest of the process; what was wrong with the files
 /// is returned for the tool to print before it takes over the screen.
+///
+/// # Panics
+///
+/// When the configuration is already set (see [`set`]).
 pub fn init(tool: &str) -> Vec<String> {
     let (cfg, problems) = Config::read(&paths(tool));
-    let _ = CONFIG.set(cfg);
+    set(cfg).expect("a tool loads its config once, at startup");
     problems
 }
+
+/// Sets the configuration for the rest of the process. A tool does it once, at startup, through
+/// `init`; a test that needs a config sets its own (`Config::default()` is every setting unset).
+/// Fails when the configuration is already set, so a second set is never dropped without a word.
+pub fn set(config: Config) -> Result<(), AlreadySet> {
+    CONFIG.set(config).map_err(|_| AlreadySet)
+}
+
+/// Sets the default configuration (every setting unset) without reading any file: for a test, which
+/// must not depend on the config of whoever runs it. Fails like `set` when it is already set.
+pub fn init_default() -> Result<(), AlreadySet> {
+    set(Config::default())
+}
+
+/// The configuration was already set; it is set once per process.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AlreadySet;
+
+impl std::fmt::Display for AlreadySet {
+    /// Says what went wrong, for the message of the panic in `init`.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the config is already set")
+    }
+}
+
+impl std::error::Error for AlreadySet {}
 
 /// `init`, printing what was wrong as `tool: problem` on stderr. For a tool that starts without
 /// `app::main` because it runs a command that draws no app.
@@ -153,9 +183,14 @@ pub fn init_and_report(tool: &str) {
     }
 }
 
-/// The loaded configuration (empty before `init`).
+/// The loaded configuration.
+///
+/// # Panics
+///
+/// Before `init`: reading a setting early would silently use the defaults and hide a tool that
+/// forgot to load its config.
 pub fn get() -> &'static Config {
-    CONFIG.get_or_init(Config::default)
+    CONFIG.get().expect("config::get was called before config::init: load the config at startup")
 }
 
 #[cfg(test)]
