@@ -157,9 +157,17 @@ fn delimited(path: &Path, delim: Option<u8>) -> Result<Parsed, Error> {
     let mut head: Vec<String> = Vec::new();
     let mut rows: Vec<Vec<String>> = Vec::new();
     let mut total = 0usize;
+    let mut malformed = 0usize;
 
     for (i, rec) in reader.records().enumerate() {
-        let Ok(rec) = rec else { continue };
+        let rec = match rec {
+            Ok(rec) => rec,
+            Err(e) => {
+                log::warn!("{}: malformed record {}: {e}", path.display(), i + 1);
+                malformed += 1;
+                continue;
+            }
+        };
         if i == 0 {
             head = rec.iter().map(str::to_string).collect();
             continue;
@@ -182,7 +190,11 @@ fn delimited(path: &Path, delim: Option<u8>) -> Result<Parsed, Error> {
         total = total.saturating_sub(1);
     }
 
-    Ok((name.to_string(), head, rows, total, truncated, None))
+    let note = (malformed > 0).then(|| {
+        format!("{malformed} malformed row{} skipped", if malformed == 1 { "" } else { "s" })
+    });
+
+    Ok((name.to_string(), head, rows, total, truncated, note))
 }
 
 /// Read the first sheet of a spreadsheet, and note the other sheets.

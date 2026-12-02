@@ -285,6 +285,19 @@ fn diff_file_shows_staged_and_unstaged_sides() {
 }
 
 #[test]
+fn diff_file_unstaged_deleted_only_when_the_file_is_missing() {
+    let d = repo("diffgone");
+    let r = Repo::discover(&d).unwrap();
+
+    fs::remove_file(d.join("a.txt")).unwrap();
+    assert_eq!(r.diff_file(Path::new("a.txt"), Side::Unstaged).unwrap().kind, Kind::Deleted);
+
+    // Present but unreadable (a directory where the file was): an error, not a deletion.
+    fs::create_dir(d.join("a.txt")).unwrap();
+    assert!(r.diff_file(Path::new("a.txt"), Side::Unstaged).is_err());
+}
+
+#[test]
 fn stage_unstage_discard_and_commit() {
     let d = repo("writes");
     fs::write(d.join("a.txt"), "changed\n").unwrap();

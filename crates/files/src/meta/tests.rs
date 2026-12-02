@@ -84,3 +84,17 @@ fn folder_size_is_counted_in_the_background() {
     assert_eq!(s.state(), (150, true));
     assert_eq!(Meta::read(&d).unwrap().mime, "inode/directory");
 }
+
+/// A path that cannot be read shows the error in the pane instead of leaving it blank.
+#[test]
+fn an_unreadable_path_shows_the_error_in_the_pane() {
+    let err = Meta::read(Path::new("/no/such/path/for/files-meta")).err().unwrap();
+    let area = Rect::new(0, 0, 60, 3);
+    let mut buf = Buffer::empty(area);
+    render(area, &mut buf, &ui::Context::new(&Theme::default()), Some(Err(&err)), None);
+    let shown: String = (0..3)
+        .flat_map(|y| (0..60).map(move |x| (x, y)))
+        .map(|(x, y)| buf[(x, y)].symbol().to_string())
+        .collect();
+    assert!(shown.contains("cannot read:"), "{shown}");
+}

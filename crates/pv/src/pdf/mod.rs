@@ -72,12 +72,20 @@ pub fn render(path: &Path, cx: &ui::Context, opts: &Options) -> Result<Vec<Line<
     let width = usize::from(opts.width.unwrap_or(80)).saturating_sub(2).max(20);
     let limit = opts.height.map(usize::from).unwrap_or(usize::MAX);
     let mut text_pages = 0;
+    let mut failed = 0usize;
 
     for (&n, _) in pages.iter().take(PAGES as usize) {
         if out.len() >= limit {
             break;
         }
-        let Ok(text) = doc.extract_text(&[n]) else { continue };
+        let text = match doc.extract_text(&[n]) {
+            Ok(text) => text,
+            Err(e) => {
+                log::warn!("{}: no text from page {n}: {e}", path.display());
+                failed += 1;
+                continue;
+            }
+        };
         let words: Vec<(String, Style)> =
             text.split_whitespace().map(|w| (w.to_string(), fg)).collect();
         if words.is_empty() {
@@ -105,6 +113,17 @@ pub fn render(path: &Path, cx: &ui::Context, opts: &Options) -> Result<Vec<Line<
         out.push(Line::default());
         out.push(Line::from(Span::styled(
             format!("… {} more pages", pages.len() - PAGES as usize),
+            muted.add_modifier(Modifier::ITALIC),
+        )));
+    }
+
+    if failed > 0 {
+        out.push(Line::default());
+        out.push(Line::from(Span::styled(
+            format!(
+                "text could not be read from {failed} page{}",
+                if failed == 1 { "" } else { "s" }
+            ),
             muted.add_modifier(Modifier::ITALIC),
         )));
     }

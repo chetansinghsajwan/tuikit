@@ -70,7 +70,10 @@ struct Cli {
 impl Cli {
     /// The saved settings with the options given on the command line laid over them.
     fn settings(&self) -> Settings {
-        let mut settings = Settings::load();
+        let mut settings = Settings::load().unwrap_or_else(|e| {
+            eprintln!("mdexport: {e}");
+            Settings::default()
+        });
 
         if let Some(paper) = &self.paper {
             settings.paper = paper.clone();

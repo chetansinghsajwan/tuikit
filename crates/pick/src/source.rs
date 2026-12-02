@@ -117,58 +117,76 @@ pub enum GitSource {
 /// Most commits listed; keeps huge histories responsive.
 const MAX_COMMITS: usize = 5000;
 
-/// Refs, commits or stashes of the repository containing `root`.
+/// Refs, commits or stashes of the repository containing `root`. When there is no repository or a
+/// read fails, the list holds one line with the reason (and it is logged), never an empty list.
 pub fn spawn_git(inj: Injector<Candidate>, root: PathBuf, what: GitSource) {
     use crate::candidate::{GitItem, GitKind};
     use git_core::{RefKind, Repo};
     thread::spawn(move || {
-        // `Repo` is not `Send`, so it is opened on this thread.
-        let Some(repo) = Repo::discover(&root) else { return };
         let push = |c: Candidate| {
             inj.push(c, |c, cols| cols[0] = c.display.as_str().into());
         };
+        let fail = |reason: String| {
+            log::warn!("{reason}");
+            push(Candidate::plain(reason));
+        };
+
+        // `Repo` is not `Send`, so it is opened on this thread.
+        let Some(repo) = Repo::discover(&root) else {
+            fail(format!("not a git repository: {}", root.display()));
+            return;
+        };
         match what {
-            GitSource::Refs => {
-                for r in repo.refs().unwrap_or_default() {
-                    let kind = match r.kind {
-                        RefKind::Branch => GitKind::Branch,
-                        RefKind::Remote => GitKind::Remote,
-                        RefKind::Tag => GitKind::Tag,
-                    };
-                    push(Candidate::git_item(GitItem {
-                        kind,
-                        name: r.name,
-                        oid: r.oid,
-                        subject: r.subject,
-                        time: r.time,
-                        is_head: r.is_head,
-                    }));
+            GitSource::Refs => match repo.refs() {
+                Ok(refs) => {
+                    for r in refs {
+                        let kind = match r.kind {
+                            RefKind::Branch => GitKind::Branch,
+                            RefKind::Remote => GitKind::Remote,
+                            RefKind::Tag => GitKind::Tag,
+                        };
+                        push(Candidate::git_item(GitItem {
+                            kind,
+                            name: r.name,
+                            oid: r.oid,
+                            subject: r.subject,
+                            time: r.time,
+                            is_head: r.is_head,
+                        }));
+                    }
                 }
-            }
-            GitSource::Commits => {
-                for c in repo.commits(MAX_COMMITS).unwrap_or_default() {
-                    push(Candidate::git_item(GitItem {
-                        kind: GitKind::Commit,
-                        name: c.short,
-                        oid: c.oid,
-                        subject: c.subject,
-                        time: c.time,
-                        is_head: false,
-                    }));
+                Err(e) => fail(format!("cannot read the refs: {e}")),
+            },
+            GitSource::Commits => match repo.commits(MAX_COMMITS) {
+                Ok(commits) => {
+                    for c in commits {
+                        push(Candidate::git_item(GitItem {
+                            kind: GitKind::Commit,
+                            name: c.short,
+                            oid: c.oid,
+                            subject: c.subject,
+                            time: c.time,
+                            is_head: false,
+                        }));
+                    }
                 }
-            }
-            GitSource::Stashes => {
-                for s in repo.stashes().unwrap_or_default() {
-                    push(Candidate::git_item(GitItem {
-                        kind: GitKind::Stash,
-                        name: format!("stash@{{{}}}", s.index),
-                        oid: s.oid,
-                        subject: s.message,
-                        time: s.time,
-                        is_head: false,
-                    }));
+                Err(e) => fail(format!("cannot read the commits: {e}")),
+            },
+            GitSource::Stashes => match repo.stashes() {
+                Ok(stashes) => {
+                    for s in stashes {
+                        push(Candidate::git_item(GitItem {
+                            kind: GitKind::Stash,
+                            name: format!("stash@{{{}}}", s.index),
+                            oid: s.oid,
+                            subject: s.message,
+                            time: s.time,
+                            is_head: false,
+                        }));
+                    }
                 }
-            }
+                Err(e) => fail(format!("cannot read the stashes: {e}")),
+            },
         }
     });
 }

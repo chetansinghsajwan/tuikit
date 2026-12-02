@@ -45,6 +45,9 @@ pub struct Picker {
     include: Input,
     exclude: Input,
 
+    /// Why the last grep did not run (an invalid include or exclude glob), shown on the toggles line.
+    grep_error: Option<String>,
+
     /// Which line takes the typing in grep mode.
     field: Field,
     last_query: String,
@@ -115,6 +118,7 @@ impl Picker {
             grep_opts: grep::Options::default(),
             include: Input::default(),
             exclude: Input::default(),
+            grep_error: None,
             field: Field::Query,
             last_query: String::new(),
             list: ui::components::table::Table::new(),
@@ -419,13 +423,17 @@ impl Picker {
         self.nucleo.restart(true);
         self.grep_opts.include = self.include.value().to_string();
         self.grep_opts.exclude = self.exclude.value().to_string();
-        grep::spawn(
+        let started = grep::spawn(
             self.opts.root.clone(),
             self.input.value().to_string(),
             self.grep_opts.clone(),
             self.nucleo.injector(),
             self.cancel.clone(),
         );
+        self.grep_error = started.err();
+        if let Some(e) = &self.grep_error {
+            log::warn!("grep did not start: {e}");
+        }
         self.list.reset();
         self.tree_dirty = true;
     }

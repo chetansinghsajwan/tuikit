@@ -91,7 +91,14 @@ pub(crate) fn refs(repo: &gix::Repository) -> Result<Vec<RefInfo>, Error> {
     let head = repo.head_name().ok().flatten().map(|n| n.as_bstr().to_string());
     let mut out = Vec::new();
     let platform = repo.references().map_err(err)?;
-    for r in platform.all().map_err(err)?.flatten() {
+    for r in platform.all().map_err(err)? {
+        let r = match r {
+            Ok(r) => r,
+            Err(e) => {
+                log::warn!("a ref could not be read and is left out: {e}");
+                continue;
+            }
+        };
         let (kind, short) = match r.name().category_and_short_name() {
             Some((Category::LocalBranch, s)) => (RefKind::Branch, s.to_str_lossy().into_owned()),
             Some((Category::RemoteBranch, s)) => (RefKind::Remote, s.to_str_lossy().into_owned()),
@@ -102,8 +109,21 @@ pub(crate) fn refs(repo: &gix::Repository) -> Result<Vec<RefInfo>, Error> {
             continue;
         }
         let mut r = r;
-        let Ok(id) = r.peel_to_id() else { continue };
-        let Ok(commit) = repo.find_commit(id) else { continue };
+        let id = match r.peel_to_id() {
+            Ok(id) => id,
+            Err(e) => {
+                log::warn!("the ref {short} cannot be resolved and is left out: {e}");
+                continue;
+            }
+        };
+        // A tag can point at something that is not a commit; it has no row.
+        let commit = match repo.find_commit(id) {
+            Ok(commit) => commit,
+            Err(e) => {
+                log::debug!("the ref {short} does not point at a commit and is left out: {e}");
+                continue;
+            }
+        };
         let info = commit_info(&commit)?;
         out.push(RefInfo {
             is_head: head.as_deref() == Some(r.name().as_bstr().to_str_lossy().as_ref()),

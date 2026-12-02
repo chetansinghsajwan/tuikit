@@ -16,6 +16,9 @@ pub(super) struct PasteResult {
     pub(super) moved: Vec<(PathBuf, PathBuf)>,
     pub(super) done: usize,
     pub(super) failed: Vec<String>,
+
+    /// Clipboard paths that were left out because they have no file name (`/`, `..`).
+    pub(super) skipped: usize,
 }
 
 /// A paste running on its own thread.
@@ -31,7 +34,7 @@ pub(super) fn run_paste(
     cut: bool,
     progress: &Progress,
 ) -> PasteResult {
-    let mut res = PasteResult { moved: Vec::new(), done: 0, failed: Vec::new() };
+    let mut res = PasteResult { moved: Vec::new(), done: 0, failed: Vec::new(), skipped: 0 };
     for (src, dest) in pairs {
         if progress.cancel.load(Ordering::Relaxed) {
             res.failed.push("cancelled".into());
@@ -85,8 +88,13 @@ impl Panel {
 
         // Work out every destination first, so two sources with one name do not collide.
         let mut pairs: Vec<(PathBuf, PathBuf)> = Vec::new();
+        let mut skipped = 0;
         for src in &clip.paths {
-            let Some(name) = src.file_name() else { continue };
+            let Some(name) = src.file_name() else {
+                log::warn!("paste skipped {}: it has no file name", src.display());
+                skipped += 1;
+                continue;
+            };
             let dest = dir.join(name);
             if clip.cut && dest == *src {
                 continue; // cut and pasted where it already is
@@ -111,7 +119,7 @@ impl Panel {
         let cut = clip.cut;
         let work = {
             let progress = progress.clone();
-            move || run_paste(pairs, cut, &progress)
+            move || PasteResult { skipped, ..run_paste(pairs, cut, &progress) }
         };
 
         if self.opts.background_bytes.is_some_and(|min| total >= min) {
@@ -129,13 +137,21 @@ impl Panel {
         }
         self.expanded.insert(dir);
         self.refresh();
-        if result.failed.is_empty() {
+        if result.failed.is_empty() && result.skipped == 0 {
             self.show_message(
                 format!("pasted {} item{}", result.done, if result.done == 1 { "" } else { "s" }),
                 false,
             );
         } else {
-            self.show_message(result.failed.join("; "), true);
+            let mut problems = result.failed.clone();
+            if result.skipped > 0 {
+                let s = result.skipped;
+                problems.push(format!(
+                    "skipped {s} item{} without a name",
+                    if s == 1 { "" } else { "s" }
+                ));
+            }
+            self.show_message(problems.join("; "), true);
         }
         if result.moved.is_empty() { Outcome::None } else { Outcome::Moved(result.moved) }
     }
@@ -149,6 +165,7 @@ impl Panel {
                 moved: Vec::new(),
                 done: 0,
                 failed: vec!["paste crashed".into()],
+                skipped: 0,
             });
             self.redraw = true;
             let command = self.finish_paste(result, job.dir);

@@ -198,9 +198,52 @@ fn reveal_expands_to_the_file_and_refresh_keeps_the_cursor() {
     p.refresh();
     assert!(names(&p).iter().any(|n| n.contains("zzz.txt")));
     assert_eq!(p.current().unwrap(), d.join("src/deep/inner.txt"));
-    // Revealing something outside the root does nothing.
+    // Revealing something outside the root leaves the cursor and says why.
     p.reveal(Path::new("/etc/hostname"));
     assert_eq!(p.current().unwrap(), d.join("src/deep/inner.txt"));
+    assert!(
+        p.message.as_ref().is_some_and(|n| n.is_error && n.text.contains("is outside")),
+        "{:?}",
+        p.message
+    );
+}
+
+/// A clipboard path with no file name is skipped and reported, not dropped silently.
+#[test]
+fn pasting_a_path_without_a_name_reports_it_was_skipped() {
+    let d = tree("noname");
+    let mut p = panel(&d);
+    p.clip = Some(Clip { paths: vec![PathBuf::from("/"), d.join("README.md")], cut: false });
+    cursor_on(&mut p, "docs");
+    p.handle_event(&key(KeyCode::Char('p')));
+    assert!(d.join("docs/README.md").is_file());
+    assert!(
+        p.message
+            .as_ref()
+            .is_some_and(|n| n.is_error && n.text.contains("skipped 1 item without a name")),
+        "{:?}",
+        p.message
+    );
+}
+
+/// A git status that cannot be read is reported in the footer, not hidden.
+#[test]
+fn a_failing_git_status_shows_a_notice() {
+    let _ = ui::config::init_default();
+    let d = tree("badgit");
+    let git = |args: &[&str]| {
+        assert!(Command::new("git").args(args).current_dir(&d).status().unwrap().success())
+    };
+    git(&["init", "-q"]);
+
+    // A corrupt index makes the status fail.
+    fs::write(d.join(".git/index"), "not an index").unwrap();
+    let p = Panel::new(&d, PanelOptions { git: true, bookmarks: None, ..PanelOptions::default() });
+    assert!(
+        p.message.as_ref().is_some_and(|n| n.is_error && n.text.contains("git status failed")),
+        "{:?}",
+        p.message
+    );
 }
 
 #[test]

@@ -17,6 +17,7 @@ name = "lv"
 path = "src/lib.rs"
 
 [dependencies]
+log.workspace = true
 ratatui.workspace = true
 tui-input.workspace = true
 tuikit-app.workspace = true

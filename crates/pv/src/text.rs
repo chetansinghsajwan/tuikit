@@ -105,7 +105,13 @@ fn is_binary(buf: &[u8]) -> bool {
 fn line_marks(path: &Path, total: usize) -> Vec<Option<(LineKind, char)>> {
     let mut marks = vec![None; total];
     let Some(repo) = Repo::discover(path) else { return marks };
-    let Ok(changes) = repo.line_changes(path) else { return marks };
+    let changes = match repo.line_changes(path) {
+        Ok(changes) => changes,
+        Err(e) => {
+            log::warn!("cannot read the changed lines of {}: {e}", path.display());
+            return marks;
+        }
+    };
     for c in changes {
         match c.kind {
             LineKind::Deleted => {

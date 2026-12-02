@@ -51,8 +51,12 @@ impl Default for Options {
 }
 
 /// The globs of `opts` as an override set for the walker: includes whitelist, excludes start with `!`.
-/// `None` when there are none (or one does not parse: the search then is not narrowed).
-fn globs(root: &std::path::Path, opts: &Options) -> Option<ignore::overrides::Override> {
+/// `Ok(None)` when there are none; `Err` names the glob that does not parse, since a search that
+/// silently dropped its filters would list files the user excluded.
+fn globs(
+    root: &std::path::Path,
+    opts: &Options,
+) -> Result<Option<ignore::overrides::Override>, String> {
     let split = |s: &str| {
         s.split(',')
             .map(str::trim)
@@ -62,30 +66,35 @@ fn globs(root: &std::path::Path, opts: &Options) -> Option<ignore::overrides::Ov
     };
     let (inc, exc) = (split(&opts.include), split(&opts.exclude));
     if inc.is_empty() && exc.is_empty() {
-        return None;
+        return Ok(None);
     }
+
     let mut b = ignore::overrides::OverrideBuilder::new(root);
     for p in inc {
-        b.add(&p).ok()?;
+        b.add(&p).map_err(|e| format!("invalid glob {p:?}: {e}"))?;
     }
     for p in exc {
-        b.add(&format!("!{p}")).ok()?;
+        b.add(&format!("!{p}")).map_err(|e| format!("invalid glob {p:?}: {e}"))?;
     }
-    b.build().ok()
+
+    b.build().map(Some).map_err(|e| format!("invalid glob: {e}"))
 }
 
 /// Search `root` for `query` on a background thread. Set `cancel` to stop it.
 /// An invalid regex (likely mid-typing) falls back to a literal search.
+/// An invalid include or exclude glob is an `Err` and nothing is searched.
 pub fn spawn(
     root: PathBuf,
     query: String,
     opts: Options,
     inj: Injector<Candidate>,
     cancel: Arc<AtomicBool>,
-) {
+) -> Result<(), String> {
+    let overrides = globs(&root, &opts)?;
     if query.is_empty() {
-        return;
+        return Ok(());
     }
+
     thread::spawn(move || {
         let build = |fixed: bool| {
             RegexMatcherBuilder::new()
@@ -97,6 +106,7 @@ pub fn spawn(
         let Ok(matcher) =
             (if opts.regex { build(false).or_else(|_| build(true)) } else { build(true) })
         else {
+            log::warn!("cannot build the search pattern for {query:?}");
             return;
         };
         let mut searcher = SearcherBuilder::new()
@@ -107,10 +117,17 @@ pub fn spawn(
         let mut found = 0usize;
         let mut walk = ignore::WalkBuilder::new(&root);
         walk.hidden(false).filter_entry(|e| e.file_name() != ".git");
-        if let Some(ov) = globs(&root, &opts) {
+        if let Some(ov) = overrides {
             walk.overrides(ov);
         }
-        for entry in walk.build().flatten() {
+        for entry in walk.build() {
+            let entry = match entry {
+                Ok(entry) => entry,
+                Err(e) => {
+                    log::debug!("grep skipped an entry: {e}");
+                    continue;
+                }
+            };
             if cancel.load(Ordering::Relaxed) || found >= MAX_MATCHES {
                 return;
             }
@@ -121,9 +138,10 @@ pub fn spawn(
             let Some(rel_path) =
                 path.strip_prefix(&root).unwrap_or(path).to_str().map(str::to_string)
             else {
+                log::debug!("grep skipped a path that is not UTF-8: {}", path.display());
                 continue;
             };
-            let _ = searcher.search_path(
+            let searched = searcher.search_path(
                 &matcher,
                 path,
                 UTF8(|lnum, line| {
@@ -153,8 +171,13 @@ pub fn spawn(
                     Ok(true)
                 }),
             );
+            if let Err(e) = searched {
+                log::debug!("grep could not search {}: {e}", path.display());
+            }
         }
     });
+
+    Ok(())
 }
 
 /// Cut a line to `MAX_LINE` bytes, on a character boundary so the text stays valid.

@@ -1,9 +1,11 @@
 //! Recently used commands, for the command palettes: the last ones run come first, like in
 //! VS Code and Zed. One small file (`$XDG_STATE_HOME/ui/recent`, default
 //! `~/.local/state/ui/recent`), one `tool<TAB>id` line per entry, the newest last, kept short per
-//! tool. Failing to read or write it never stops a tool: the palette just has no history.
+//! tool. Failing to read or write it never stops a tool: the palette just has no history, and the
+//! failure is logged. A history that exists but cannot be read is never written over.
 
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 
 /// How many commands are remembered per tool.
@@ -20,14 +22,20 @@ pub fn path() -> Option<PathBuf> {
     Some(state.join("ui/recent"))
 }
 
-/// Read every `(tool, id)` pair from the history file; a missing file is an empty history.
-fn read(path: &Path) -> Vec<(String, String)> {
-    fs::read_to_string(path)
-        .unwrap_or_default()
+/// Read every `(tool, id)` pair from the history file; a missing file is an empty history, a file
+/// that cannot be read is an error.
+fn read(path: &Path) -> io::Result<Vec<(String, String)>> {
+    let text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(e),
+    };
+
+    Ok(text
         .lines()
         .filter_map(|l| l.split_once('\t'))
         .map(|(t, i)| (t.to_string(), i.to_string()))
-        .collect()
+        .collect())
 }
 
 /// The ids last run in `tool`, newest first.
@@ -44,12 +52,27 @@ pub fn record(tool: &str, id: &str) {
 
 /// `load` against a given file, so tests do not touch the real history.
 pub fn load_from(path: &Path, tool: &str) -> Vec<String> {
-    read(path).into_iter().rev().filter(|(t, _)| t == tool).map(|(_, i)| i).collect()
+    match read(path) {
+        Ok(entries) => {
+            entries.into_iter().rev().filter(|(t, _)| t == tool).map(|(_, i)| i).collect()
+        }
+        Err(e) => {
+            log::warn!("recent history not read from {}: {e}", path.display());
+            Vec::new()
+        }
+    }
 }
 
 /// `record` against a given file, so tests do not touch the real history.
 pub fn record_to(path: &Path, tool: &str, id: &str) {
-    let mut entries = read(path);
+    // An unreadable history is left as it is: writing a new one from nothing would erase it.
+    let mut entries = match read(path) {
+        Ok(entries) => entries,
+        Err(e) => {
+            log::warn!("recent history not saved, it cannot be read from {}: {e}", path.display());
+            return;
+        }
+    };
     entries.retain(|(t, i)| !(t == tool && i == id));
     entries.push((tool.to_string(), id.to_string()));
 
@@ -67,9 +90,13 @@ pub fn record_to(path: &Path, tool: &str, id: &str) {
     }
     keep.reverse();
 
-    if let Some(dir) = path.parent() {
-        let _ = fs::create_dir_all(dir);
+    if let Some(dir) = path.parent()
+        && let Err(e) = fs::create_dir_all(dir)
+    {
+        log::warn!("recent history not saved, {} cannot be created: {e}", dir.display());
+        return;
     }
+
     let text: String = keep.iter().map(|(t, i)| format!("{t}\t{i}\n")).collect();
     if let Err(e) = fs::write(path, text) {
         log::warn!("recent history not saved to {}: {e}", path.display());

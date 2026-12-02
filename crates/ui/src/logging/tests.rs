@@ -42,3 +42,12 @@ fn the_level_cycle_goes_quiet_to_noisy_and_around() {
     );
     assert_eq!(after(LevelFilter::Off), LevelFilter::Error);
 }
+
+#[test]
+fn a_word_that_names_no_level_is_reported() {
+    assert_eq!(parse_level("debug"), Ok(LevelFilter::Debug));
+    assert_eq!(parse_level("WARN"), Ok(LevelFilter::Warn));
+
+    let problem = parse_level("loud").unwrap_err();
+    assert!(problem.contains("`loud` is not a log level"), "{problem}");
+}

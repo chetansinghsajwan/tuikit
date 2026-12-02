@@ -48,3 +48,22 @@ fn a_missing_or_garbled_file_means_no_history() {
     fs::write(&f, "no tab here\n\tx\nfiles\tok\n").unwrap();
     assert_eq!(load_from(&f, "files"), vec!["ok"]);
 }
+
+#[test]
+fn an_unreadable_history_is_not_written_over() {
+    let f = file("unreadable");
+    // A directory where the file should be: it exists, but reading it fails.
+    fs::create_dir_all(&f).unwrap();
+
+    assert!(read(&f).is_err());
+    assert!(load_from(&f, "files").is_empty());
+
+    record_to(&f, "files", "a");
+    assert!(f.is_dir(), "the unreadable history was left alone");
+}
+
+#[test]
+fn a_missing_file_reads_as_empty() {
+    let f = file("missing");
+    assert_eq!(read(&f).unwrap(), Vec::new());
+}

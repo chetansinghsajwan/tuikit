@@ -16,8 +16,8 @@ pub struct Done<T> {
     /// What to say when the job succeeded.
     pub done_text: String,
 
-    /// What the work returned; `None` when the thread crashed.
-    pub result: Option<T>,
+    /// What the work returned, or the panic message when the thread crashed.
+    pub result: Result<T, String>,
 }
 
 impl<T: Send + 'static> Job<T> {
@@ -45,7 +45,23 @@ pub fn finished<T>(slot: &mut Option<Job<T>>) -> Option<Done<T>> {
         return None;
     }
     let job = slot.take()?;
-    Some(Done { done_text: job.done_text, result: job.thread.join().ok() })
+    let result = job.thread.join().map_err(|payload| {
+        let message = panic_message(payload.as_ref());
+        log::error!("job `{}` crashed: {message}", job.label);
+        message
+    });
+    Some(Done { done_text: job.done_text, result })
+}
+
+/// The text a panic carried (`panic!("...")` gives a `&str` or a `String`).
+fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
+    if let Some(s) = payload.downcast_ref::<&str>() {
+        (*s).to_string()
+    } else if let Some(s) = payload.downcast_ref::<String>() {
+        s.clone()
+    } else {
+        "unknown panic".to_string()
+    }
 }
 
 #[cfg(test)]

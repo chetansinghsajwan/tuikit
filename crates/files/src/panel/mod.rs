@@ -145,6 +145,9 @@ impl Panel {
             redraw: false,
         };
         p.refresh();
+        if let Some(problem) = p.bookmarks.problem() {
+            p.show_message(problem, true);
+        }
         p
     }
 
@@ -161,11 +164,19 @@ impl Panel {
 
     /// Reread the directories and the git status.
     fn rebuild(&mut self) {
-        self.git = if self.opts.git {
-            Repo::discover(&self.root).and_then(|r| r.status_deep().ok().map(|s| (r, s)))
-        } else {
-            None
-        };
+        self.git = None;
+        if self.opts.git
+            && let Some(repo) = Repo::discover(&self.root)
+        {
+            match repo.status_deep() {
+                Ok(status) => self.git = Some((repo, status)),
+                Err(e) => {
+                    log::warn!("git status of {} failed: {e}", self.root.display());
+                    self.show_message(format!("git status failed: {e}"), true);
+                }
+            }
+        }
+
         let keep = self.rows.get(self.list.cursor()).map(|r| r.path.clone());
         self.rows.clear();
         let root = self.root.clone();
@@ -241,7 +252,13 @@ impl Panel {
     /// Expand the folders down to `path` and put the cursor on it.
     pub fn reveal(&mut self, path: &Path) {
         let path = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-        let Ok(rel_path) = path.strip_prefix(&self.root) else { return };
+        let Ok(rel_path) = path.strip_prefix(&self.root) else {
+            self.show_message(
+                format!("{} is outside {}", path.display(), self.root.display()),
+                true,
+            );
+            return;
+        };
         let mut dir = self.root.clone();
         for part in rel_path.parent().into_iter().flat_map(|p| p.components()) {
             dir.push(part);

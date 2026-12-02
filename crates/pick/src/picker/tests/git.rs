@@ -157,3 +157,17 @@ fn stashes_print_their_name() {
     let mut p = picker(&d, GitSource::Stashes, "");
     assert_eq!(enter(&mut p), Action::Accept(vec!["stash@{0}".into()]));
 }
+
+#[test]
+fn outside_a_repository_the_list_says_so() {
+    let d = std::env::temp_dir().join(format!("pick-git-{}-none", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+
+    let p = picker(&d, GitSource::Refs, "");
+    let shown: Vec<String> =
+        p.nucleo.snapshot().matched_items(..).map(|i| i.data.display.clone()).collect();
+
+    assert_eq!(shown.len(), 1);
+    assert!(shown[0].starts_with("not a git repository"), "{shown:?}");
+}

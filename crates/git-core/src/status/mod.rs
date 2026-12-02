@@ -214,9 +214,27 @@ impl Status {
     /// show the changes of the files beneath it). Nested submodules are followed.
     pub(crate) fn add_submodule_changes(&mut self, root: &Path) {
         for sub in self.submodules.clone() {
-            let Ok(repo) = gix::open(root.join(&sub)) else { continue };
-            let Ok(mut inner) = compute(&repo) else { continue };
-            inner.add_submodule_changes(&root.join(&sub));
+            let dir = root.join(&sub);
+            let repo = match gix::open(&dir) {
+                Ok(repo) => repo,
+                Err(e) => {
+                    // A submodule that was never checked out has no repository: nothing to read.
+                    if dir.join(".git").exists() {
+                        log::warn!("cannot open the submodule {}: {e}", sub.display());
+                    } else {
+                        log::debug!("submodule {} is not checked out: {e}", sub.display());
+                    }
+                    continue;
+                }
+            };
+            let mut inner = match compute(&repo) {
+                Ok(inner) => inner,
+                Err(e) => {
+                    log::warn!("cannot read the status of the submodule {}: {e}", sub.display());
+                    continue;
+                }
+            };
+            inner.add_submodule_changes(&dir);
             for (path, st) in inner.files {
                 self.files.insert(sub.join(path), st);
             }

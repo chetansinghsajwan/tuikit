@@ -218,8 +218,10 @@ impl Grid {
             }
             "cell.copy" => {
                 self.copied = self.table.value(r, c);
-                let _ = ui::clipboard::copy(&self.copied);
-                self.show_message("copied", false);
+                match ui::clipboard::copy(&self.copied) {
+                    Ok(()) => self.show_message("copied", false),
+                    Err(e) => self.show_message(format!("copy failed: {e}"), true),
+                }
             }
             "cell.paste" => {
                 self.change();

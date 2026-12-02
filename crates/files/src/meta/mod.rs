@@ -48,7 +48,9 @@ impl Meta {
         let meta = fs::metadata(path).unwrap_or_else(|_| sym.clone());
         let link = is_link.then(|| {
             (
-                fs::read_link(path).map(|t| t.display().to_string()).unwrap_or_default(),
+                fs::read_link(path)
+                    .map(|t| t.display().to_string())
+                    .unwrap_or_else(|e| format!("cannot read link: {e}")),
                 fs::metadata(path).is_err(),
             )
         });
@@ -160,12 +162,13 @@ pub fn perm_spans(cx: &ui::Context, perm: &str, spaced: bool) -> Vec<Span<'stati
     spans
 }
 
-/// Draw the panel in `area` for `path` (a bordered pane titled "properties").
+/// Draw the panel in `area` for `path` (a bordered pane titled "properties"). `meta` is the
+/// result of reading the path: a failure is shown in the pane as "cannot read: {error}".
 pub fn render(
     area: Rect,
     buf: &mut Buffer,
     cx: &ui::Context,
-    meta: Option<&Meta>,
+    meta: Option<Result<&Meta, &std::io::Error>>,
     dir_size: Option<(u64, bool)>,
 ) {
     let theme = cx.theme;
@@ -174,8 +177,16 @@ pub fn render(
         pane = pane.icon(icon);
     }
     let inner = pane.draw(cx, area, buf);
-    if let Some(m) = meta {
-        Paragraph::new(m.lines(cx, dir_size)).render(inner, buf);
+    match meta {
+        Some(Ok(m)) => Paragraph::new(m.lines(cx, dir_size)).render(inner, buf),
+        Some(Err(e)) => {
+            let line = Line::styled(
+                format!("cannot read: {e}"),
+                Style::new().fg(theme.colors.error.into()),
+            );
+            Paragraph::new(line).render(inner, buf);
+        }
+        None => {}
     }
 }
 

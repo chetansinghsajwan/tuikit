@@ -3,7 +3,7 @@
 //! helix popup override them.
 
 use serde::Deserialize;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// The look of a PDF. Missing fields in the config file keep their defaults.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -44,12 +44,25 @@ impl Settings {
         Some(base.join("mdexport/config.toml"))
     }
 
-    /// The defaults, then the config file (a missing or broken file changes nothing).
-    pub fn load() -> Settings {
-        Self::path()
-            .and_then(|p| std::fs::read_to_string(p).ok())
-            .and_then(|t| toml::from_str(&t).ok())
-            .unwrap_or_default()
+    /// The defaults, then the config file. A missing file changes nothing; an unreadable or
+    /// invalid file is an error that names the file.
+    pub fn load() -> Result<Settings, String> {
+        match Self::path() {
+            Some(path) => Self::load_from(&path),
+            None => Ok(Settings::default()),
+        }
+    }
+
+    /// The config at `path`: the defaults when the file does not exist, an error when it cannot be
+    /// read or is not valid.
+    fn load_from(path: &Path) -> Result<Settings, String> {
+        let text = match std::fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Settings::default()),
+            Err(e) => return Err(format!("{}: {e}", path.display())),
+        };
+
+        toml::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
     }
 
     /// `key=value` lines, for tools that show the defaults (the helix popup).

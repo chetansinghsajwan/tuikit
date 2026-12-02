@@ -69,3 +69,14 @@ fn a_folder_created_later_is_watched() {
     assert!(watch.take());
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_folder_that_cannot_be_watched_is_noted_once() {
+    let watcher = notify::recommended_watcher(|_: notify::Result<notify::Event>| {}).unwrap();
+    let watcher = Mutex::new(watcher);
+    let mut warned = false;
+
+    watch_dir(&watcher, Path::new("/ui-watch-no-such-folder"), &mut warned);
+
+    assert!(warned);
+}

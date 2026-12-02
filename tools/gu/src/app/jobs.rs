@@ -30,9 +30,11 @@ impl App {
         }
         if let Some(done) = ui::job::finished(&mut self.job) {
             match done.result {
-                Some(Ok(())) => self.show_message(done.done_text, false),
-                Some(Err(e)) => self.show_message(e.to_string(), true),
-                None => self.show_message("the remote command crashed", true),
+                Ok(Ok(())) => self.show_message(done.done_text, false),
+                Ok(Err(e)) => self.show_message(e.to_string(), true),
+                Err(cause) => {
+                    self.show_message(format!("the remote command crashed: {cause}"), true)
+                }
             }
             self.reload_all();
             return true;

@@ -5758,6 +5758,7 @@ dependencies = [
  "ignore",
  "imagesize 0.14.0",
  "infer",
+ "log",
  "mime_guess",
  "ratatui",
  "trash",
@@ -5779,6 +5780,7 @@ dependencies = [
 name = "tuikit-git-panel"
 version = "0.1.0"
 dependencies = [
+ "log",
  "ratatui",
  "tui-input",
  "tuikit-git-core",
@@ -5806,6 +5808,7 @@ name = "tuikit-kanata-status"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "log",
  "ratatui",
  "serde",
  "serde_json",
@@ -5817,6 +5820,7 @@ dependencies = [
 name = "tuikit-lv"
 version = "0.1.0"
 dependencies = [
+ "log",
  "ratatui",
  "tui-input",
  "tuikit-app",
@@ -5907,6 +5911,7 @@ dependencies = [
  "ignore",
  "image",
  "lofty",
+ "log",
  "lopdf",
  "mp4",
  "pulldown-cmark",

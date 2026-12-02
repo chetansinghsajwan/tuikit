@@ -56,7 +56,7 @@ impl PickTool for Browse {
 
     /// Lists the stored entries, newest first.
     fn init(args: Args, notify: Arc<dyn Fn() + Send + Sync>) -> io::Result<(Picker, Browse)> {
-        let entries = store::load();
+        let entries = store::load()?;
         let mut picker = Picker::new(
             PickerOptions {
                 mode: pick::Mode::Fuzzy,

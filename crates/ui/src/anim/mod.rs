@@ -16,7 +16,7 @@ use ratatui::style::Color;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
-use std::sync::OnceLock;
+use std::sync::{Once, OnceLock};
 use std::time::{Duration, Instant};
 
 /// How much motion is shown.
@@ -59,12 +59,20 @@ fn start() -> Instant {
     *START.get_or_init(Instant::now)
 }
 
-/// How fast motion plays, from `animation_speed` in the config: 1.0 as designed (unset or not a
-/// positive number), 2.0 twice as fast, 0.5 half as fast; kept between 0.1 and 10.
+/// How fast motion plays, from `animation_speed` in the config: 1.0 as designed (unset, or not a
+/// positive number, which is logged once), 2.0 twice as fast, 0.5 half as fast; kept between 0.1
+/// and 10.
 pub fn speed() -> f32 {
+    static WARNED: Once = Once::new();
     match crate::config::get().animation_speed {
+        None => 1.0,
         Some(s) if s.is_finite() && s > 0.0 => s.clamp(0.1, 10.0),
-        _ => 1.0,
+        Some(s) => {
+            WARNED.call_once(|| {
+                log::warn!("animation_speed {s} is not a positive number, using 1.0");
+            });
+            1.0
+        }
     }
 }
 
@@ -73,9 +81,17 @@ pub fn scaled(d: Duration) -> Duration {
     d.div_f32(speed())
 }
 
-/// The motion mode from the config; `On` when unset or unreadable.
+/// The motion mode from the config; `On` when unset, or when the value is not a mode (logged
+/// once).
 fn mode() -> Mode {
-    crate::config::get().animations.as_deref().and_then(Mode::parse).unwrap_or_default()
+    static WARNED: Once = Once::new();
+    let Some(word) = crate::config::get().animations.as_deref() else { return Mode::default() };
+    Mode::parse(word).unwrap_or_else(|| {
+        WARNED.call_once(|| {
+            log::warn!("animations \"{word}\" is not a mode (on, reduced, off), using on");
+        });
+        Mode::default()
+    })
 }
 
 /// Easing curve that starts fast and settles slowly, so motion feels soft where it stops.

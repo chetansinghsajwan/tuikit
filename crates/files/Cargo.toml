@@ -23,6 +23,7 @@ chrono = { version = "0.4", default-features = false, features = [
 ignore.workspace = true
 imagesize = "0.14"
 infer = "0.19"
+log.workspace = true
 mime_guess = "2"
 ratatui.workspace = true
 trash = "5.2.9"

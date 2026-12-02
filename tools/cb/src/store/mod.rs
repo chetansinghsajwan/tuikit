@@ -2,7 +2,7 @@
 
 use std::fs;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Entries kept; the oldest go first.
@@ -29,14 +29,24 @@ fn history_path() -> PathBuf {
     base.join("cb").join("history")
 }
 
-/// Parses the history file contents (`time\ntext` entries separated by NUL), oldest first.
-pub fn parse(data: &str) -> Vec<Entry> {
-    data.split(SEP)
-        .filter_map(|rec| {
-            let (time, text) = rec.split_once('\n')?;
-            Some(Entry { time: time.parse().ok()?, text: text.to_string() })
-        })
-        .collect()
+/// Parses the history file contents (`time\ntext` entries separated by NUL), oldest first. A
+/// record that is not `time\ntext` is left out and logged, and the count of those is returned
+/// beside the entries so the caller can tell the user.
+pub fn parse(data: &str) -> (Vec<Entry>, usize) {
+    let mut entries = Vec::new();
+    let mut dropped = 0;
+
+    // The file ends with a separator, so the last piece is empty and is not a record.
+    for rec in data.split(SEP).filter(|r| !r.is_empty()) {
+        match rec.split_once('\n').and_then(|(time, text)| Some((time.parse().ok()?, text))) {
+            Some((time, text)) => entries.push(Entry { time, text: text.to_string() }),
+            None => {
+                log::warn!("dropped a malformed history record: {rec:?}");
+                dropped += 1;
+            }
+        }
+    }
+    (entries, dropped)
 }
 
 /// Writes the entries in the file format.
@@ -44,9 +54,25 @@ pub fn serialize(entries: &[Entry]) -> String {
     entries.iter().map(|e| format!("{}\n{}{SEP}", e.time, e.text)).collect()
 }
 
-/// Reads the history; a missing file is an empty history.
-pub fn load() -> Vec<Entry> {
-    fs::read_to_string(history_path()).map(|d| parse(&d)).unwrap_or_default()
+/// Reads the history. Only a missing file is an empty history; a file that cannot be read is an
+/// error, so `record` and `remove` never save over it. Malformed records are dropped (logged).
+pub fn load() -> io::Result<Vec<Entry>> {
+    load_from(&history_path())
+}
+
+/// `load` for the history file at `path`.
+fn load_from(path: &Path) -> io::Result<Vec<Entry>> {
+    match fs::read_to_string(path) {
+        Ok(data) => {
+            let (entries, dropped) = parse(&data);
+            if dropped > 0 {
+                log::warn!("dropped {dropped} malformed record(s) from {}", path.display());
+            }
+            Ok(entries)
+        }
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(e) => Err(io::Error::new(e.kind(), format!("cannot read {}: {e}", path.display()))),
+    }
 }
 
 /// Replaces the history file, creating its directory.
@@ -77,14 +103,14 @@ fn now() -> u64 {
 
 /// Records `text` as the newest entry of the history file.
 pub fn record(text: &str) -> io::Result<()> {
-    let mut entries = load();
+    let mut entries = load()?;
     push(&mut entries, text, now());
     save(&entries)
 }
 
 /// Removes every entry with this text from the history file.
 pub fn remove(text: &str) -> io::Result<()> {
-    let mut entries = load();
+    let mut entries = load()?;
     entries.retain(|e| e.text != text);
     save(&entries)
 }

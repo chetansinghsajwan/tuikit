@@ -172,9 +172,11 @@ impl App {
     pub fn tick(&mut self) -> bool {
         if let Some(done) = ui::job::finished(&mut self.job) {
             match done.result {
-                Some(Ok(())) => self.show_message(done.done_text, false),
-                Some(Err(e)) => self.show_message(e.to_string(), true),
-                None => self.show_message("the connection attempt crashed", true),
+                Ok(Ok(())) => self.show_message(done.done_text, false),
+                Ok(Err(e)) => self.show_message(e.to_string(), true),
+                Err(cause) => {
+                    self.show_message(format!("the connection attempt crashed: {cause}"), true)
+                }
             }
             self.refresh();
             return true;

@@ -28,10 +28,12 @@ impl super::keymap::Keymap {
 
 /// Let the user pick one of `rows` by name with the shared picker (`pick`, which must be
 /// on `PATH`): the command palette of `tool`. Basic rows (movement and the like) are left out, the
-/// columns have labels and a rule separates the search line from the results. `None` when
-/// cancelled or when `pick` is unavailable. Inside zellij `pick` is a floating pane over the
-/// tool, so the caller keeps its screen; elsewhere it gives the terminal to `pick` first.
-pub fn choose(tool: &str, rows: &[Row], title: &str) -> Option<&'static str> {
+/// columns have labels and a rule separates the search line from the results. `Ok(None)` when
+/// the user cancelled or picked nothing; `Err` with what to tell the user when `pick` could not
+/// run (not on `PATH`, could not be fed, ended with a failure); the cause is also logged. Inside
+/// zellij `pick` is a floating pane over the tool, so the caller keeps its screen; elsewhere it
+/// gives the terminal to `pick` first.
+pub fn choose(tool: &str, rows: &[Row], title: &str) -> Result<Option<&'static str>, String> {
     use std::io::Write;
     use std::process::{Command, Stdio};
 
@@ -70,18 +72,54 @@ pub fn choose(tool: &str, rows: &[Row], title: &str) -> Option<&'static str> {
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
         .spawn()
-        .ok()?;
+        .map_err(|e| failed(spawn_problem(&e)))?;
 
-    child.stdin.take()?.write_all(input.as_bytes()).ok()?;
-    let out = child.wait_with_output().ok()?;
-    if !out.status.success() {
-        return None;
+    let mut stdin = child.stdin.take().ok_or_else(|| failed("the picker has no input".into()))?;
+    match stdin.write_all(input.as_bytes()) {
+        Ok(()) => {}
+
+        // The picker closed its input early (cancelled at once); its exit code says which.
+        Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => {}
+        Err(e) => return Err(failed(format!("could not send the commands to `pick`: {e}"))),
+    }
+    drop(stdin);
+
+    let out =
+        child.wait_with_output().map_err(|e| failed(format!("could not wait for `pick`: {e}")))?;
+    match out.status.code() {
+        Some(code) if code == u8::from(crate::exit::Exit::Done) as i32 => {}
+        Some(code)
+            if code == u8::from(crate::exit::Exit::Cancelled) as i32
+                || code == u8::from(crate::exit::Exit::NoMatch) as i32 =>
+        {
+            return Ok(None);
+        }
+        Some(code) => return Err(failed(format!("`pick` failed (exit code {code})"))),
+        None => return Err(failed("`pick` was stopped by a signal".into())),
     }
 
     let text = String::from_utf8_lossy(&out.stdout);
-    let id = text.lines().next()?.rsplit('\t').next()?;
-    let picked = rows.iter().find(|r| r.id == id).map(|r| r.id)?;
+    let Some(line) = text.lines().next() else { return Ok(None) };
+    let id = line.rsplit('\t').next().unwrap_or(line);
+    let Some(picked) = rows.iter().find(|r| r.id == id).map(|r| r.id) else {
+        return Err(failed(format!("`pick` returned an unknown command `{id}`")));
+    };
 
     crate::recent::record(tool, picked);
-    Some(picked)
+    Ok(Some(picked))
+}
+
+/// What to tell the user when `pick` could not be started because of `e`.
+pub(super) fn spawn_problem(e: &std::io::Error) -> String {
+    if e.kind() == std::io::ErrorKind::NotFound {
+        "the command palette needs `pick` on PATH".into()
+    } else {
+        format!("could not start `pick`: {e}")
+    }
+}
+
+/// Logs `problem` as a warning and returns it, so a failure is both kept and shown.
+fn failed(problem: String) -> String {
+    log::warn!("command palette: {problem}");
+    problem
 }

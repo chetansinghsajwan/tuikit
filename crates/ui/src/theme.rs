@@ -197,10 +197,17 @@ impl Theme {
         Some(base.join("ui/theme.json"))
     }
 
-    /// Load the theme; a missing or invalid file falls back to the defaults.
+    /// Load the theme; a missing file falls back to the defaults, and so does one that cannot be
+    /// read or is invalid, with a warning in the log.
     pub fn load() -> Self {
-        let Some(text) = Self::path().and_then(|p| std::fs::read_to_string(p).ok()) else {
-            return Self::default();
+        let Some(path) = Self::path() else { return Self::default() };
+        let text = match std::fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Self::default(),
+            Err(e) => {
+                log::warn!("theme file {} cannot be read, using the defaults: {e}", path.display());
+                return Self::default();
+            }
         };
         serde_json::from_str(&text).unwrap_or_else(|e| {
             log::warn!("theme file is invalid, using the defaults: {e}");

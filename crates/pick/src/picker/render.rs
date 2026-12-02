@@ -196,10 +196,13 @@ impl Picker {
                     Span::raw(" "),
                     Span::styled(".*", on(o.regex)),
                 ];
-                spans.push(Span::styled(
-                    "   alt-c w r  ·  alt-i include  alt-e exclude",
-                    muted.add_modifier(Modifier::DIM),
-                ));
+                spans.push(match &self.grep_error {
+                    Some(e) => Span::styled(format!("   {e}"), Style::new().fg(c.error.into())),
+                    None => Span::styled(
+                        "   alt-c w r  ·  alt-i include  alt-e exclude",
+                        muted.add_modifier(Modifier::DIM),
+                    ),
+                });
                 Paragraph::new(Line::from(spans)).render(row, buf);
                 continue;
             }

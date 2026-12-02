@@ -51,7 +51,9 @@ fn size(terminal_width: bool) -> (Option<u16>, Option<u16>) {
 fn read_stdin() -> Vec<u8> {
     let mut buf = Vec::new();
     // A read error leaves what came in so far, which is still worth drawing.
-    let _ = std::io::stdin().lock().read_to_end(&mut buf);
+    if let Err(e) = std::io::stdin().lock().read_to_end(&mut buf) {
+        eprintln!("pv: reading stdin failed: {e}");
+    }
     buf
 }
 
@@ -59,7 +61,11 @@ fn read_stdin() -> Vec<u8> {
 /// usage error or when the preview fails.
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    let git = Config::load().git && !cli.no_git;
+    let config = Config::load().unwrap_or_else(|e| {
+        eprintln!("pv: {e}");
+        Config::default()
+    });
+    let git = config.git && !cli.no_git;
 
     if cli.raw {
         pv::set_raw_tables(true);

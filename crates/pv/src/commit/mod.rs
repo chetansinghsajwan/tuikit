@@ -253,10 +253,19 @@ pub fn render_range_marked(
             Some(b) => repo.patch_between(b, rev),
             None => repo.patch(rev),
         };
-        if let Ok(files) = patch {
-            let (lines, a) = diff::render(&files, cx, opts, rest);
-            anchors = a.shifted(out.len());
-            out.extend(lines);
+        match patch {
+            Ok(files) => {
+                let (lines, a) = diff::render(&files, cx, opts, rest);
+                anchors = a.shifted(out.len());
+                out.extend(lines);
+            }
+            Err(e) => {
+                log::warn!("cannot compute the patch of {rev}: {e}");
+                out.push(Line::from(Span::styled(
+                    format!("diff unavailable: {e}"),
+                    Style::new().fg(c.error.into()),
+                )));
+            }
         }
     }
     out.truncate(limit);

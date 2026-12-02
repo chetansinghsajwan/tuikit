@@ -98,8 +98,14 @@ impl Source {
             loop {
                 buf.clear();
                 match input.read_until(b'\n', &mut buf) {
-                    Ok(0) | Err(_) => return,
+                    Ok(0) => return,
                     Ok(_) => {}
+                    Err(e) => {
+                        // A read error is not the end of the input: say so in the stream.
+                        log::warn!("reading stdin failed: {e}");
+                        let _ = sender.send(format!("lv: reading stdin failed: {e}"));
+                        return;
+                    }
                 }
                 let line = String::from_utf8_lossy(trim_newline(&buf)).into_owned();
                 if sender.send(line).is_err() {

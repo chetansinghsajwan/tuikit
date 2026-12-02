@@ -114,3 +114,24 @@ fn empty_query_lists_nothing() {
     p.nucleo.tick(10);
     assert_eq!(p.nucleo.snapshot().item_count(), 0);
 }
+
+#[test]
+fn an_invalid_include_glob_shows_the_error_and_searches_nothing() {
+    let mut p = grep_picker(dir("badglob"), "needle");
+    wait_items(&mut p, 2);
+
+    // alt-i moves the typing to the include line; "[" is not a glob.
+    p.handle_event(&Event::Key(KeyEvent::new(KeyCode::Char('i'), KeyModifiers::ALT)));
+    type_str(&mut p, "[");
+
+    let shown = p.grep_error.clone().unwrap_or_default();
+    assert!(shown.contains("invalid glob"), "{shown:?}");
+    wait_items(&mut p, 0);
+    assert_eq!(p.nucleo.snapshot().item_count(), 0);
+
+    // A valid glob clears the error and the search runs again.
+    p.handle_event(&Event::Key(KeyEvent::new(KeyCode::Backspace, KeyModifiers::NONE)));
+    type_str(&mut p, "*.rs");
+    assert!(p.grep_error.is_none());
+    wait_items(&mut p, 1);
+}

@@ -39,7 +39,7 @@ pub struct FileExplorer {
     preview: Option<Preview>,
     scroll: ui::scroll::PreviewScroll,
     show_meta: bool,
-    meta: Option<(PathBuf, Option<Meta>)>,
+    meta: Option<(PathBuf, std::io::Result<Meta>)>,
     dirsize: Option<DirSize>,
 
     /// The folder-size count last drawn, to see when it moved.
@@ -456,19 +456,28 @@ impl FileExplorer {
             return area;
         }
         if self.meta.as_ref().map(|(p, _)| p.as_path()) != current {
-            self.meta = current.map(|p| (p.to_path_buf(), Meta::read(p).ok()));
+            self.meta = current.map(|p| {
+                let read = Meta::read(p);
+                if let Err(e) = &read {
+                    log::warn!("cannot read the properties of {}: {e}", p.display());
+                }
+                (p.to_path_buf(), read)
+            });
             self.dirsize = match &self.meta {
-                Some((p, Some(m))) if m.is_dir => Some(DirSize::spawn(p.clone())),
+                Some((p, Ok(m))) if m.is_dir => Some(DirSize::spawn(p.clone())),
                 _ => None,
             };
         }
-        let rows = self.meta.as_ref().and_then(|(_, m)| m.as_ref()).map_or(1, Meta::height);
+        let rows = match &self.meta {
+            Some((_, Ok(m))) => m.height(),
+            _ => 1,
+        };
         let height = (rows + 2).min(area.height / 2);
         if height < 3 {
             return area;
         }
         let split = Rect { y: area.bottom() - height, height, ..area };
-        let meta = self.meta.as_ref().and_then(|(_, m)| m.as_ref());
+        let meta = self.meta.as_ref().map(|(_, m)| m.as_ref());
         meta::render(split, buf, cx, meta, self.dirsize.as_ref().map(DirSize::state));
         Rect { height: area.height - height, ..area }
     }

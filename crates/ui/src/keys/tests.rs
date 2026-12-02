@@ -234,3 +234,12 @@ fn help_search_filters_rows_and_esc_clears_before_closing() {
     help.key(&k('z'));
     assert!(text(&mut help).contains("no match"));
 }
+
+#[test]
+fn a_palette_without_pick_says_what_is_missing() {
+    let missing = std::io::Error::from(std::io::ErrorKind::NotFound);
+    assert_eq!(palette::spawn_problem(&missing), "the command palette needs `pick` on PATH");
+
+    let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+    assert!(palette::spawn_problem(&denied).starts_with("could not start `pick`"));
+}

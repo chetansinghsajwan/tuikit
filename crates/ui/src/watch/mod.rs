@@ -38,7 +38,8 @@ pub struct Watch {
 
 impl Watch {
     /// Watch `root` and call `on_change` (from a background thread) after each burst of changes.
-    /// `None` when the system cannot watch at all; folders past its watch limit are skipped.
+    /// `None` when the system cannot watch at all (logged as a warning); folders past its watch
+    /// limit are skipped, and the first one is logged.
     pub fn new(root: &Path, on_change: impl Fn() + Send + 'static) -> Option<Watch> {
         let (tx, rx) = mpsc::channel::<Msg>();
         // The callback never takes the watcher's lock: `watch` waits for the event thread, which
@@ -57,9 +58,13 @@ impl Watch {
             }
             let _ = tx.send(Msg::Changed);
         })
+        .map_err(|e| log::warn!("file watching disabled: {e}"))
         .ok()?;
         // The root itself is watched right away (one call), the rest is found in the background.
-        inner.watch(root, RecursiveMode::NonRecursive).ok()?;
+        inner
+            .watch(root, RecursiveMode::NonRecursive)
+            .map_err(|e| log::warn!("file watching disabled, cannot watch {}: {e}", root.display()))
+            .ok()?;
         let inner = Arc::new(Mutex::new(inner));
         let flag = Arc::new(AtomicBool::new(false));
 
@@ -67,12 +72,11 @@ impl Watch {
         let seen = flag.clone();
         let root = root.to_path_buf();
         std::thread::spawn(move || {
+            // Only the first folder that cannot be watched is logged, not one line per folder.
+            let mut warned = false;
             for dir in dirs_to_watch(&root).into_iter().filter(|d| *d != root) {
                 let Some(w) = watcher.upgrade() else { return };
-                let _ = w
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .watch(&dir, RecursiveMode::NonRecursive);
+                watch_dir(&w, &dir, &mut warned);
             }
             // Ends when the watcher (and with it the sender) is dropped.
             while let Ok(msg) = rx.recv() {
@@ -84,10 +88,7 @@ impl Watch {
                         Msg::NewDir(dir) => {
                             for d in dirs_to_watch(&dir) {
                                 let Some(w) = watcher.upgrade() else { return };
-                                let _ = w
-                                    .lock()
-                                    .unwrap_or_else(|e| e.into_inner())
-                                    .watch(&d, RecursiveMode::NonRecursive);
+                                watch_dir(&w, &d, &mut warned);
                             }
                         }
                     }
@@ -105,6 +106,20 @@ impl Watch {
     /// Whether something changed since the last call (for tools that poll in their loop).
     pub fn take(&self) -> bool {
         self.flag.swap(false, Ordering::Relaxed)
+    }
+}
+
+/// Watches `dir` (just it, not what is inside). A folder that cannot be watched (the system's
+/// watch limit, a folder that just went away) is skipped; the first one is logged, which sets
+/// `warned` so the rest are not.
+fn watch_dir(watcher: &Mutex<RecommendedWatcher>, dir: &Path, warned: &mut bool) {
+    let result =
+        watcher.lock().unwrap_or_else(|e| e.into_inner()).watch(dir, RecursiveMode::NonRecursive);
+    if let Err(e) = result
+        && !*warned
+    {
+        *warned = true;
+        log::warn!("some folders are not watched, first {}: {e}", dir.display());
     }
 }
 

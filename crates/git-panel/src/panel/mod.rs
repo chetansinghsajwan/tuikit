@@ -211,7 +211,15 @@ impl Panel {
         self.branch = self.repo.branch().unwrap_or_else(|| "(detached)".into());
 
         // Deep: files changed inside a submodule are rows too; the repo routes their commands.
-        let status = self.repo.status_deep().unwrap_or_default();
+        // When the status cannot be read the list stays as it was: an empty one would say "clean".
+        let status = match self.repo.status_deep() {
+            Ok(status) => status,
+            Err(e) => {
+                log::warn!("cannot read the status: {e}");
+                self.show_message(format!("cannot read the status: {e}"), true);
+                return;
+            }
+        };
         self.all = status
             .iter()
             .filter_map(|(path, st)| {

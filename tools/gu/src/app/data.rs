@@ -10,7 +10,16 @@ impl App {
             self.repo = repo;
         }
 
-        let mut refs = self.repo.refs().unwrap_or_default();
+        // The first failed read; every list whose read failed stays as it was.
+        let mut failure: Option<String> = None;
+
+        let mut refs = match self.repo.refs() {
+            Ok(refs) => refs,
+            Err(e) => {
+                note_failure("refs", &e, &mut failure);
+                self.branches.clone()
+            }
+        };
         // Local branches first (the checked-out one on top), then remotes, then tags.
         let rank = |r: &RefInfo| match r.kind {
             RefKind::Branch => 0,
@@ -35,28 +44,46 @@ impl App {
             // Several branches: their histories together, each commit once.
             let mut all: Vec<CommitInfo> = Vec::new();
             let mut seen = std::collections::HashSet::new();
+            let mut failed = None;
             for b in &self.filter.branches {
-                for k in self.repo.commits_from(b, limit).unwrap_or_default() {
-                    if seen.insert(k.oid.clone()) {
-                        all.push(k);
+                match self.repo.commits_from(b, limit) {
+                    Ok(commits) => {
+                        for k in commits {
+                            if seen.insert(k.oid.clone()) {
+                                all.push(k);
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        failed = Some(e);
+                        break;
                     }
                 }
             }
-            all.sort_by_key(|a| std::cmp::Reverse(a.time));
-            all.truncate(limit);
-            Ok(git_core::topo_order(all))
+            match failed {
+                Some(e) => Err(e),
+                None => {
+                    all.sort_by_key(|a| std::cmp::Reverse(a.time));
+                    all.truncate(limit);
+                    Ok(git_core::topo_order(all))
+                }
+            }
         } else if self.all_branches {
             self.repo.commits_all(limit)
         } else {
             self.repo.commits(limit)
         };
 
-        let mut commits = commits.unwrap_or_default();
-        if self.filter.active() {
-            let filter = self.filter.clone();
-            commits = git_core::simplify(commits, move |c| filter.keeps(c));
+        match commits {
+            Ok(mut commits) => {
+                if self.filter.active() {
+                    let filter = self.filter.clone();
+                    commits = git_core::simplify(commits, move |c| filter.keeps(c));
+                }
+                self.commits = commits;
+            }
+            Err(e) => note_failure("commits", &e, &mut failure),
         }
-        self.commits = commits;
 
         self.graph_rows = if self.graph { git_core::graph(&self.commits) } else { Vec::new() };
         self.graph_w =
@@ -70,8 +97,14 @@ impl App {
         self.author_w = AUTHOR_COL;
         // The refs column is measured again on the next draw.
         self.refs_need = None;
-        self.stashes = self.repo.stashes().unwrap_or_default();
-        self.submodules = self.repo.submodules().unwrap_or_default();
+        match self.repo.stashes() {
+            Ok(stashes) => self.stashes = stashes,
+            Err(e) => note_failure("stashes", &e, &mut failure),
+        }
+        match self.repo.submodules() {
+            Ok(submodules) => self.submodules = submodules,
+            Err(e) => note_failure("submodules", &e, &mut failure),
+        }
         self.build_ref_rows(keep);
 
         for (i, len) in
@@ -82,6 +115,10 @@ impl App {
             self.lists[i].set_len(len);
         }
         self.preview = None;
+
+        if let Some(msg) = failure {
+            self.show_message(msg, true);
+        }
     }
 
     /// Reload the changed files and the history, after anything may have changed.
@@ -122,4 +159,10 @@ impl App {
         }
         self.reload_all();
     }
+}
+
+/// Logs a failed read of `what` and keeps the first failure as the message to show the user.
+fn note_failure(what: &str, error: &git_core::Error, failure: &mut Option<String>) {
+    log::warn!("cannot read the {what}: {error}");
+    failure.get_or_insert_with(|| format!("cannot read the {what}: {error}"));
 }

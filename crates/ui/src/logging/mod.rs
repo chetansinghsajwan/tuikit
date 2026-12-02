@@ -76,7 +76,7 @@ pub fn init(tool: &str) -> Option<&'static Path> {
 
     *LOGGER.file.lock().ok()? = Some(file);
     log::set_logger(&LOGGER).ok()?;
-    log::set_max_level(start_level());
+    log::set_max_level(start_level(tool));
 
     Some(PATH.get_or_init(|| path))
 }
@@ -112,13 +112,32 @@ fn after(level: LevelFilter) -> LevelFilter {
 }
 
 /// The level the log starts at: `$UI_LOG`, else the config, else `info`. A word that names no
-/// level is skipped.
-fn start_level() -> LevelFilter {
-    std::env::var("UI_LOG")
-        .ok()
-        .and_then(|word| word.trim().parse().ok())
-        .or_else(|| crate::config::get().log_level.as_deref().and_then(|word| word.parse().ok()))
-        .unwrap_or(DEFAULT_LEVEL)
+/// level is reported on stderr as `tool: ...` (the log is not open yet, and the screen is not
+/// taken over yet) and skipped.
+fn start_level(tool: &str) -> LevelFilter {
+    let env = std::env::var("UI_LOG").ok().and_then(|word| level_of(tool, "$UI_LOG", word.trim()));
+    let config = || {
+        let word = crate::config::get().log_level.as_deref()?;
+        level_of(tool, "log_level", word)
+    };
+    env.or_else(config).unwrap_or(DEFAULT_LEVEL)
+}
+
+/// The level `word` names, or `None` after printing that `source` holds something else.
+fn level_of(tool: &str, source: &str, word: &str) -> Option<LevelFilter> {
+    match parse_level(word) {
+        Ok(level) => Some(level),
+        Err(problem) => {
+            eprintln!("{tool}: {source}: {problem}");
+            None
+        }
+    }
+}
+
+/// The level `word` names (`off`, `error`, `warn`, `info`, `debug`, `trace`), or what is wrong.
+fn parse_level(word: &str) -> Result<LevelFilter, String> {
+    word.parse()
+        .map_err(|_| format!("`{word}` is not a log level (off, error, warn, info, debug, trace)"))
 }
 
 /// `$XDG_STATE_HOME`, else `~/.local/state`.

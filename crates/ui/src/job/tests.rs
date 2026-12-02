@@ -20,7 +20,7 @@ fn a_job_hands_back_its_result_and_empties_the_slot() {
     let mut slot = Some(Job::spawn("working", "worked", || 7));
     assert_eq!(slot.as_ref().map(Job::label), Some("working"));
     let done = wait(&mut slot);
-    assert_eq!((done.result, done.done_text.as_str()), (Some(7), "worked"));
+    assert_eq!((done.result, done.done_text.as_str()), (Ok(7), "worked"));
     assert!(slot.is_none());
 }
 
@@ -28,13 +28,20 @@ fn a_job_hands_back_its_result_and_empties_the_slot() {
 /// test process ("failed to initiate panic, error 5"), so the test runs everywhere else.
 #[test]
 #[cfg_attr(target_os = "macos", ignore = "a panic aborts the process in the macOS CI build")]
-fn a_crashed_job_has_no_result() {
+fn a_crashed_job_reports_why() {
     let mut slot: Option<Job<()>> = Some(Job::spawn("x", "y", || panic!("boom")));
-    assert!(wait(&mut slot).result.is_none());
+    assert_eq!(wait(&mut slot).result, Err("boom".to_string()));
 }
 
 #[test]
 fn an_empty_slot_has_nothing_to_collect() {
     let mut slot: Option<Job<()>> = None;
     assert!(finished(&mut slot).is_none());
+}
+
+#[test]
+fn a_panic_message_is_read_from_a_str_or_a_string() {
+    assert_eq!(panic_message(&"plain"), "plain");
+    assert_eq!(panic_message(&"owned".to_string()), "owned");
+    assert_eq!(panic_message(&42), "unknown panic");
 }

@@ -600,10 +600,14 @@ fn event_loop<S: App>(
             Request::Help => help = Some(Help::default()),
             Request::Palette => {
                 let rows = dispatcher.palette_rows(app.context());
-                if let Some(id) = with_overlay(term, || choose(tool, &rows, "Commands"))?
-                    && dispatcher.run_command(app, id, term) == Request::Quit
-                {
-                    return Ok(());
+                match with_overlay(term, || choose(tool, &rows, "Commands"))? {
+                    Ok(Some(id)) => {
+                        if dispatcher.run_command(app, id, term) == Request::Quit {
+                            return Ok(());
+                        }
+                    }
+                    Ok(None) => {}
+                    Err(problem) => dispatcher.say(Notice::new(problem, true)),
                 }
             }
             Request::None => {}

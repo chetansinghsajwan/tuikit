@@ -7,7 +7,8 @@ use super::*;
 fn history_round_trips() {
     let entries =
         vec![Entry { time: 1, text: "one".into() }, Entry { time: 2, text: "two\nlines".into() }];
-    let back = parse(&serialize(&entries));
+    let (back, dropped) = parse(&serialize(&entries));
+    assert_eq!(dropped, 0);
     assert_eq!(back.len(), 2);
     assert_eq!(back[1].text, "two\nlines");
     assert_eq!(back[1].time, 2);
@@ -41,4 +42,32 @@ fn push_caps_the_history() {
     }
     assert_eq!(e.len(), MAX_ENTRIES);
     assert_eq!(e[0].text, "5");
+}
+
+/// Malformed records are dropped and counted, the good ones around them are kept.
+#[test]
+fn parse_counts_malformed_records() {
+    let (entries, dropped) = parse("1\none\0no newline\0x\ntext\x003\nthree\0");
+    let texts: Vec<_> = entries.iter().map(|e| e.text.as_str()).collect();
+    assert_eq!(texts, ["one", "three"]);
+    assert_eq!(dropped, 2);
+}
+
+/// A fresh per-test folder under the temp dir.
+fn dir(name: &str) -> PathBuf {
+    let d = std::env::temp_dir().join(format!("cb-store-{}-{name}", std::process::id()));
+    let _ = fs::remove_dir_all(&d);
+    fs::create_dir_all(&d).unwrap();
+    d
+}
+
+/// A missing history file is empty; one that exists but cannot be read is an error.
+#[test]
+fn only_a_missing_file_is_an_empty_history() {
+    let d = dir("load");
+    assert!(load_from(&d.join("none")).unwrap().is_empty());
+
+    // A directory where the file should be: reading it fails with something other than NotFound.
+    let err = load_from(&d).err().expect("an unreadable history must be an error");
+    assert!(err.to_string().contains("cannot read"), "{err}");
 }

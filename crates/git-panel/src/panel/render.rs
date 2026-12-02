@@ -143,15 +143,23 @@ impl Panel {
         let theme = cx.theme;
         let path = rel_path.to_string_lossy();
         let mut text = String::new();
-        if let Some(s) = self.repo.submodules().unwrap_or_default().iter().find(|s| s.path == path)
-        {
-            text.push_str(&format!(
-                "url     {}\ncommit  {}\nstate   {:?}{}\n\n",
-                s.url,
-                s.oid,
-                s.state,
-                if s.dirty { ", uncommitted changes inside" } else { "" }
-            ));
+        match self.repo.submodules() {
+            Ok(submodules) => {
+                if let Some(s) = submodules.iter().find(|s| s.path == path) {
+                    text.push_str(&format!(
+                        "url     {}\ncommit  {}\nstate   {:?}{}\n\n",
+                        s.url,
+                        s.oid,
+                        s.state,
+                        if s.dirty { ", uncommitted changes inside" } else { "" }
+                    ));
+                }
+            }
+            Err(e) => {
+                // Drawing has no message line: the preview itself says what is missing.
+                log::warn!("cannot read the submodules: {e}");
+                text.push_str(&format!("cannot read the submodules: {e}\n\n"));
+            }
         }
         match self.repo.submodule_summary(&path) {
             Ok(s) => text.push_str(&s),

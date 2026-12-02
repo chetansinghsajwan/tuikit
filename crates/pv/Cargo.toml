@@ -27,6 +27,7 @@ image = { version = "0.25", default-features = false, features = [
   "bmp",
 ] }
 lofty = "0.22"
+log.workspace = true
 lopdf = { version = "0.47", default-features = false }
 mp4 = "0.14"
 pulldown-cmark.workspace = true
