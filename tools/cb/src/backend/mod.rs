@@ -16,6 +16,12 @@ pub trait Backend {
 
     /// Puts `text` on the clipboard.
     fn write(&self, text: &str) -> io::Result<()>;
+
+    /// Whether `cb watch` can poll this clipboard. A backend that is slow to read says no, and
+    /// copies are then recorded only by `cb copy`.
+    fn can_poll(&self) -> bool {
+        true
+    }
 }
 
 /// A tool and its arguments.
@@ -76,6 +82,71 @@ impl Backend for Tools {
     }
 }
 
+/// The Windows clipboard, reached from WSL without WSLg. Plain ASCII goes through `clip.exe`, which
+/// is fast. Anything else goes through PowerShell, because `clip.exe` reads the legacy code page
+/// and garbles it (its UTF-16 mode would store a byte order mark in the clipboard), and takes about
+/// 0.3 s. PowerShell is given the UTF-8 bytes as they are.
+pub struct Wsl;
+
+/// PowerShell reads its stdin as bytes, decodes them as UTF-8 and sets the clipboard.
+const SET_CLIPBOARD: &str = "$bytes = New-Object IO.MemoryStream; \
+    [Console]::OpenStandardInput().CopyTo($bytes); \
+    Set-Clipboard -Value ([Text.Encoding]::UTF8.GetString($bytes.ToArray()))";
+
+/// PowerShell prints the clipboard text as UTF-8, without a byte order mark or a final newline.
+const GET_CLIPBOARD: &str = "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); \
+    [Console]::Out.Write((Get-Clipboard -Raw))";
+
+/// `powershell.exe` with the flags every call uses, running `script`.
+fn powershell(script: &'static str) -> Command {
+    let mut cmd = Command::new("powershell.exe");
+    cmd.args(["-NoProfile", "-NonInteractive", "-Command", script]);
+    cmd
+}
+
+/// The text PowerShell printed, with the `\r` of Windows line ends dropped.
+fn from_windows(out: &[u8]) -> Option<String> {
+    let text = String::from_utf8(out.to_vec()).ok()?.replace('\r', "");
+    (!text.is_empty()).then_some(text)
+}
+
+impl Backend for Wsl {
+    fn read(&self) -> Result<Option<String>, String> {
+        let out = powershell(GET_CLIPBOARD)
+            .stdin(Stdio::null())
+            .output()
+            .map_err(|e| format!("powershell.exe: {e}"))?;
+        if !out.status.success() {
+            let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            return Err(format!("powershell.exe: {} {stderr}", out.status));
+        }
+        Ok(from_windows(&out.stdout))
+    }
+
+    fn write(&self, text: &str) -> io::Result<()> {
+        let mut cmd =
+            if text.is_ascii() { Command::new("clip.exe") } else { powershell(SET_CLIPBOARD) };
+        let program = cmd.get_program().to_string_lossy().into_owned();
+        let mut child = cmd
+            .stdin(Stdio::piped())
+            .spawn()
+            .map_err(|e| io::Error::new(e.kind(), format!("{program}: {e}")))?;
+        if let Some(mut stdin) = child.stdin.take() {
+            stdin.write_all(text.as_bytes())?;
+        }
+        let status = child.wait()?;
+        if !status.success() {
+            return Err(io::Error::other(format!("{program} exited with {status}")));
+        }
+        Ok(())
+    }
+
+    /// Each read starts PowerShell (about 0.3 s), too slow to poll.
+    fn can_poll(&self) -> bool {
+        false
+    }
+}
+
 /// The last resort: ask the terminal to set the clipboard (OSC 52). It can write but never read,
 /// so it cannot record history.
 pub struct Osc52;
@@ -94,6 +165,9 @@ impl Backend for Osc52 {
 /// The kinds of clipboard `cb` knows.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Kind {
+    /// WSL: the Windows clipboard through `clip.exe` and PowerShell.
+    Wsl,
+
     /// macOS: `pbpaste` and `pbcopy`.
     MacOs,
 
@@ -109,6 +183,9 @@ pub enum Kind {
 
 /// What the environment offers, gathered in one place so the choice is a pure function.
 pub struct Env {
+    /// Running under WSL, whose kernel names Microsoft.
+    pub wsl: bool,
+
     /// Running on macOS.
     pub macos: bool,
 
@@ -128,7 +205,10 @@ impl Env {
         let var = |name: &str| std::env::var(name).ok().filter(|v| !v.is_empty());
         let socket =
             var("XDG_RUNTIME_DIR").is_some_and(|dir| Path::new(&dir).join("wayland-0").exists());
+        let wsl = std::fs::read_to_string("/proc/version")
+            .is_ok_and(|v| v.to_lowercase().contains("microsoft"));
         Self {
+            wsl,
             macos: cfg!(target_os = "macos"),
             wayland_display: var("WAYLAND_DISPLAY"),
             x11: var("DISPLAY").is_some(),
@@ -137,10 +217,13 @@ impl Env {
     }
 }
 
-/// Picks the clipboard kind. A Wayland session whose display variable is missing (a systemd user
+/// Picks the clipboard kind. WSL comes first: the Windows clipboard is the one every Windows app
+/// shares, and it keeps working when WSLg's does not. A Wayland session whose display variable is missing (a systemd user
 /// service on WSLg does not inherit it) still counts when the default socket exists.
 pub fn choose(env: &Env) -> Kind {
-    if env.macos {
+    if env.wsl {
+        Kind::Wsl
+    } else if env.macos {
         Kind::MacOs
     } else if let Some(display) = &env.wayland_display {
         Kind::Wayland(display.clone())
@@ -156,6 +239,7 @@ pub fn choose(env: &Env) -> Kind {
 /// The backend for a kind.
 pub fn build(kind: Kind) -> Box<dyn Backend> {
     match kind {
+        Kind::Wsl => Box::new(Wsl),
         Kind::MacOs => {
             Box::new(Tools { read: ("pbpaste", &[]), write: ("pbcopy", &[]), env: Vec::new() })
         }

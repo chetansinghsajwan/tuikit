@@ -1,4 +1,5 @@
-//! The `cb` binary: a clipboard history. `cb watch` records every text copy, `cb` browses the
+//! The `cb` binary: the clipboard command and its history. `cb copy` and `cb paste` are the
+//! clipboard for the editor and the shell, `cb watch` records every text copy, `cb` browses the
 //! history and puts the chosen entry back on the clipboard. It is its own tool, with its own
 //! store, so it works wherever a clipboard backend does (Wayland, WSLg, X11, macOS) and does not
 //! depend on a desktop session starting a recorder.
@@ -32,6 +33,16 @@ enum Cmd {
 
     /// Record the text on stdin as the newest entry.
     Store,
+
+    /// Copy the text on stdin to the clipboard and record it in the history.
+    Copy {
+        /// Do not record the text (for secrets).
+        #[arg(long)]
+        no_record: bool,
+    },
+
+    /// Print the clipboard text.
+    Paste,
 }
 
 /// Parses the command line and runs the chosen command.
@@ -41,6 +52,8 @@ fn main() -> ExitCode {
     let result = match cli.command {
         Some(Cmd::Watch) => record::watch(backend),
         Some(Cmd::Store) => record::store(),
+        Some(Cmd::Copy { no_record }) => record::copy(&*backend, !no_record),
+        Some(Cmd::Paste) => record::paste(&*backend).map_err(std::io::Error::other),
         None => {
             let args = browse::Args { query: cli.query, backend: backend.into() };
             return app::main::<PickApp<browse::Browse>>("cb", args);
