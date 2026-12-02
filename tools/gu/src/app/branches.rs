@@ -61,12 +61,11 @@ impl App {
             self.build_ref_rows(keep);
             return;
         }
-        let Some(b) = self.current_ref().cloned() else {
-            if id == "branch.new" {
-                self.mode = Mode::Prompt(PromptKind::NewBranch, Input::default());
-            }
+        if id == "branch.new" {
+            self.mode = Mode::Prompt(PromptKind::NewBranch, Input::new(self.new_branch_prefix()));
             return;
-        };
+        }
+        let Some(b) = self.current_ref().cloned() else { return };
         match id {
             "branch.checkout" => {
                 if b.is_head {
@@ -78,7 +77,6 @@ impl App {
                     });
                 }
             }
-            "branch.new" => self.mode = Mode::Prompt(PromptKind::NewBranch, Input::default()),
             "branch.delete" | "branch.force_delete" => match b.kind {
                 RefKind::Tag => self.mode = Mode::Confirm(Confirm::DeleteTag(b.name)),
                 RefKind::Remote => self.mode = Mode::Confirm(Confirm::DeleteRemote(b.name)),

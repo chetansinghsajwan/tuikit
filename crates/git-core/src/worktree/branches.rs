@@ -19,12 +19,13 @@ impl Repo {
         self.git(&["switch", "--detach", oid], &[]).map(|_| ())
     }
 
-    /// Create a branch at HEAD and switch to it.
+    /// Create a branch at HEAD and stay on the current branch: making a branch is a quick
+    /// bookmark, switching to it is a separate step.
     pub fn create_branch(&self, name: &str) -> Result<(), Error> {
         if name.trim().is_empty() {
             return Err(Error("empty branch name".into()));
         }
-        self.git(&["switch", "-c", name], &[]).map(|_| ())
+        self.git(&["branch", name], &[]).map(|_| ())
     }
 
     /// Create a branch at `oid` and switch to it.

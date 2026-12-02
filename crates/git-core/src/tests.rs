@@ -405,6 +405,10 @@ fn branches_and_stashes_through_the_git_cli() {
     let d = repo("ops");
     let r = Repo::discover(&d).unwrap();
     r.create_branch("feature").unwrap();
+
+    // Creating a branch does not switch to it.
+    assert_eq!(Repo::discover(&d).unwrap().branch().as_deref(), Some("main"));
+    r.checkout_ref("feature", RefKind::Branch).unwrap();
     assert_eq!(Repo::discover(&d).unwrap().branch().as_deref(), Some("feature"));
     assert!(r.create_branch(" ").is_err());
     fs::write(d.join("b.txt"), "feature\n").unwrap();
@@ -416,6 +420,7 @@ fn branches_and_stashes_through_the_git_cli() {
     assert!(Repo::discover(&d).unwrap().refs().unwrap().iter().all(|x| x.name != "feature"));
     // An unmerged branch needs force.
     r.create_branch("wip").unwrap();
+    r.checkout_ref("wip", RefKind::Branch).unwrap();
     fs::write(d.join("b.txt"), "wip\n").unwrap();
     git(&d, &["commit", "-qam", "wip"]);
     r.checkout_ref("main", RefKind::Branch).unwrap();
@@ -514,6 +519,7 @@ fn commit_operations_tags_and_amend() {
     // Rebase a feature branch onto main, which has moved on.
     r.checkout_ref("main", RefKind::Branch).unwrap();
     r.create_branch("feat").unwrap();
+    r.checkout_ref("feat", RefKind::Branch).unwrap();
     fs::write(d.join("f.txt"), "f\n").unwrap();
     git(&d, &["add", "f.txt"]);
     git(&d, &["commit", "-qm", "feature"]);

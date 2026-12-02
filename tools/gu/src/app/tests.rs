@@ -570,20 +570,21 @@ fn branches_checkout_create_and_delete() {
     press(&mut app, "j");
     app.handle_event(&key(KeyCode::Enter));
     assert_eq!(head(&d), "other");
-    // New branch through the prompt.
+    // New branch through the prompt: it is made, and the checkout stays where it was.
     press(&mut app, "n");
     press(&mut app, "topic");
     app.handle_event(&key(KeyCode::Enter));
-    assert_eq!(head(&d), "topic");
-    // Delete `other` (not checked out) with a confirmation.
-    let row = ref_row(&app, "other");
+    assert_eq!(head(&d), "other");
+    assert!(app.branches.iter().any(|b| b.name == "topic"), "{:?}", app.branches);
+    // Delete `topic` (not checked out) with a confirmation.
+    let row = ref_row(&app, "topic");
     app.lists[0].set_cursor(row);
     press(&mut app, "d");
     assert!(matches!(app.mode, Mode::Confirm(_)));
     press(&mut app, "y");
-    assert!(app.branches.iter().all(|b| b.name != "other"), "{:?}", app.branches);
+    assert!(app.branches.iter().all(|b| b.name != "topic"), "{:?}", app.branches);
     // The checked-out branch cannot be deleted.
-    let row = ref_row(&app, "topic");
+    let row = ref_row(&app, "other");
     app.lists[0].set_cursor(row);
     press(&mut app, "d");
     assert!(
@@ -593,6 +594,27 @@ fn branches_checkout_create_and_delete() {
                 .as_ref()
                 .is_some_and(|ui::components::footer::Notice { text: _, is_error: e }| *e)
     );
+}
+
+#[test]
+fn the_new_branch_prompt_starts_with_the_folder_under_the_cursor() {
+    let d = repo("newprefix");
+    git(&d, &["branch", "feature/login"]);
+    let mut app = rig(&d);
+    press(&mut app, "3");
+
+    // On a branch in a folder the prompt holds the folder, on a top-level branch nothing.
+    let row = ref_row(&app, "feature/login");
+    app.lists[0].set_cursor(row);
+    press(&mut app, "n");
+    assert!(matches!(&app.mode, Mode::Prompt(PromptKind::NewBranch, i) if i.value() == "feature/"));
+    app.handle_event(&key(KeyCode::Esc));
+
+    let row = ref_row(&app, "other");
+    app.lists[0].set_cursor(row);
+    press(&mut app, "n");
+    assert!(matches!(&app.mode, Mode::Prompt(PromptKind::NewBranch, i) if i.value().is_empty()));
+    app.handle_event(&key(KeyCode::Esc));
 }
 
 #[test]

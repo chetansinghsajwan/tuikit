@@ -13,6 +13,36 @@ impl App {
         }
     }
 
+    /// What the new branch prompt starts with: the folder of the branch or folder under the cursor
+    /// (`feature/` on `feature/login`), so a branch made next to it is named alongside it. A remote
+    /// branch gives its folder without the remote's name; tags, sections and the top level give nothing.
+    pub(super) fn new_branch_prefix(&self) -> String {
+        let (kind, path) = match self.ref_rows.get(self.lists[0].cursor()) {
+            Some(RefRow::Item { index, .. }) => {
+                let Some(r) = self.branches.get(*index) else { return String::new() };
+                let folder = r.name.rsplit_once('/').map(|(f, _)| f).unwrap_or("");
+                (r.kind, folder.to_string())
+            }
+            Some(RefRow::Folder { key, .. }) => {
+                let (section, path) = key.split_once('/').unwrap_or(("", key));
+                let kind = match section {
+                    "b" => RefKind::Branch,
+                    "r" => RefKind::Remote,
+                    _ => RefKind::Tag,
+                };
+                (kind, path.to_string())
+            }
+            _ => return String::new(),
+        };
+
+        let folder = match kind {
+            RefKind::Branch => path,
+            RefKind::Remote => path.split_once('/').map(|(_, f)| f.to_string()).unwrap_or_default(),
+            RefKind::Tag => String::new(),
+        };
+        if folder.is_empty() { folder } else { format!("{folder}/") }
+    }
+
     /// The ref under the cursor of the Refs pane (`None` on a section or a folder).
     pub(super) fn current_ref(&self) -> Option<&RefInfo> {
         match self.ref_rows.get(self.lists[0].cursor())? {
