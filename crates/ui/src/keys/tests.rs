@@ -53,13 +53,11 @@ fn single_keys_and_aliases_run_and_unbound_keys_are_the_callers() {
 #[test]
 fn rebinding_takes_the_key_from_another_command_and_an_empty_list_unbinds() {
     let mut m = map();
-    m.rebind("nav.down", &["."]);
+    assert_eq!(m.rebind("nav.down", &["."]), Ok(()));
     assert_eq!(m.feed(&k('.')), Feed::Run("nav.down"));
     assert_eq!(m.feed(&k('j')), Feed::Unbound);
-    m.rebind("find", &[]);
+    assert_eq!(m.rebind("find", &[]), Ok(()));
     assert_eq!(m.feed(&k('/')), Feed::Unbound);
-    m.rebind("no.such.command", &["z"]);
-    assert_eq!(m.feed(&k('z')), Feed::Unbound);
 }
 
 #[test]
@@ -105,14 +103,40 @@ fn the_menu_lists_what_can_follow_with_group_names() {
 }
 
 #[test]
-fn rebind_replaces_keys_and_ignores_unknown_ids() {
+fn rebind_replaces_keys() {
     let mut m = map();
-    m.rebind("nav.down", &["n"]);
+    assert_eq!(m.rebind("nav.down", &["n"]), Ok(()));
     assert_eq!(m.feed(&k('n')), Feed::Run("nav.down"));
     assert_eq!(m.feed(&k('j')), Feed::Unbound);
-    m.rebind("nope", &["x"]);
-    assert_eq!(m.feed(&k('x')), Feed::Unbound);
     assert_eq!(m.keys_of("view.hidden"), ". / space v h");
+}
+
+#[test]
+fn rebind_fails_on_an_unknown_command_or_an_unparsable_key_and_changes_nothing() {
+    let mut m = map();
+    assert_eq!(m.rebind("nope", &["x"]), Err(RebindError::UnknownCommand("nope".into())));
+    assert_eq!(m.feed(&k('x')), Feed::Unbound);
+
+    let bad = RebindError::UnparsableKey { id: "nav.down".into(), key: "ctrl-".into() };
+    assert_eq!(m.rebind("nav.down", &["n", "ctrl-"]), Err(bad));
+    assert_eq!(m.feed(&k('j')), Feed::Run("nav.down"), "the old keys stay");
+    assert_eq!(m.feed(&k('n')), Feed::Unbound, "no key of a failed rebind is applied");
+}
+
+#[test]
+#[should_panic(expected = "which is not a command")]
+fn a_default_binding_for_no_command_panics() {
+    let bindings = [DefaultBinding { id: "nope", keys: &["x"] }];
+    let _ = crate::config::init_default();
+    Keymap::new("space", &Commands::of(&COMMANDS, &bindings), &GROUPS);
+}
+
+#[test]
+#[should_panic(expected = "is not a key")]
+fn a_default_key_that_does_not_parse_panics() {
+    let bindings = [DefaultBinding { id: "nav.down", keys: &["ctrl-"] }];
+    let _ = crate::config::init_default();
+    Keymap::new("space", &Commands::of(&COMMANDS, &bindings), &GROUPS);
 }
 
 #[test]

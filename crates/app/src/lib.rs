@@ -359,9 +359,23 @@ impl Dispatcher {
                 }
                 Keymap::new(leader, &all, &groups)
             })
-            .collect();
+            .collect::<Vec<Keymap>>();
 
-        Dispatcher { keymaps, nav, tabs, preview, notice: None }
+        // Every context reads the same config, so its problems repeat from keymap to keymap.
+        let mut problems: Vec<&str> =
+            keymaps.iter().flat_map(|k| k.problems()).map(String::as_str).collect();
+        problems.dedup();
+        let notice = problems.first().map(|first| {
+            let more = problems.len() - 1;
+            let text = if more == 0 {
+                format!("config: {first}")
+            } else {
+                format!("config: {first} (and {more} more, see the log)")
+            };
+            (Notice::new(text, true), Instant::now())
+        });
+
+        Dispatcher { keymaps, nav, tabs, preview, notice }
     }
 
     /// Handles one event: an app that claims it gets it as is, else keys go through the keymap.

@@ -21,7 +21,7 @@ mod palette;
 pub use chord::{Chord, pressed};
 pub use commands::{Command, Commands, DefaultBinding, Group};
 pub use help::Help;
-pub use keymap::{Feed, Keymap};
+pub use keymap::{Feed, Keymap, RebindError};
 pub use menu::{MENU_TITLE, MENU_WIDTH, Menu, MenuEntry, menu_height, render_menu};
 pub use palette::{Row, choose};
 
