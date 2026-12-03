@@ -56,9 +56,23 @@ pub(crate) struct Reference {
     pub(crate) name: String,
 
     pub(crate) cardinality: Cardinality,
+
+    /// The path the name was written with, without the name: `["ui", "symbol"]` for
+    /// `ui::symbol::Kind`, `["graph"]` for `graph::Grid`. Empty for a bare name.
+    pub(crate) qualifier: Vec<String>,
 }
 
-/// A field of a struct or a variant of an enum: the row of the diagram.
+/// Whether an item of a trait must be written by whoever implements the trait.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Requirement {
+    /// No default: every `impl` has to provide it.
+    Required,
+
+    /// Has a default body or value: an `impl` may leave it out.
+    Provided,
+}
+
+/// A field of a struct or a variant of an enum, or an item of a trait: the row of the diagram.
 #[derive(Clone, Debug)]
 pub(crate) struct Member {
     /// The field name (a tuple field is its position) or the variant name.
@@ -70,6 +84,9 @@ pub(crate) struct Member {
 
     /// The types named inside `ty`.
     pub(crate) references: Vec<Reference>,
+
+    /// For an item of a trait, whether an `impl` must provide it; `None` for everything else.
+    pub(crate) requirement: Option<Requirement>,
 }
 
 /// A struct, an enum, a trait or a type alias with its members: the box of the diagram.
@@ -98,6 +115,9 @@ pub(crate) struct Impl {
     /// The trait, without its path (`Navigable`, `From`).
     pub(crate) trait_name: String,
 
+    /// The path the trait was written with, without its name (`["app"]` for `impl app::App for`).
+    pub(crate) trait_qualifier: Vec<String>,
+
     /// The type it is implemented for, without its path.
     pub(crate) self_name: String,
 
@@ -105,12 +125,46 @@ pub(crate) struct Impl {
     pub(crate) args: Vec<Reference>,
 }
 
+/// A `use` declaration, flattened to one path: `use ui::{Theme, keys::Command as Cmd}` is two.
+#[derive(Clone, Debug)]
+pub(crate) struct Use {
+    /// The path, from its first segment: `["ui", "keys", "Command"]`. For a glob, the folder it
+    /// opens.
+    pub(crate) path: Vec<String>,
+
+    /// The name it is bound to when that is not the last segment (`use x as y`).
+    pub(crate) alias: Option<String>,
+
+    /// Whether it is `use path::*`.
+    pub(crate) glob: bool,
+}
+
+impl Use {
+    /// The name this declaration makes available, or `None` for a glob.
+    pub(crate) fn binding(&self) -> Option<&str> {
+        if self.glob {
+            return None;
+        }
+
+        self.alias.as_deref().or_else(|| self.path.last().map(String::as_str))
+    }
+}
+
 /// A library crate and what it declares.
 #[derive(Clone, Debug)]
 pub(crate) struct Crate {
+    /// The name the diagram is drawn under: the package name without `tuikit-`.
     pub(crate) name: String,
+
+    /// The name code uses to reach the crate (`use ui::...`).
+    pub(crate) lib_name: String,
+
+    /// The `lib_name` of every workspace library this one depends on.
+    pub(crate) dependencies: Vec<String>,
 
     pub(crate) nodes: Vec<Node>,
 
     pub(crate) impls: Vec<Impl>,
+
+    pub(crate) uses: Vec<Use>,
 }

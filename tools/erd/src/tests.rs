@@ -2,8 +2,8 @@
 
 use crate::discover;
 use crate::dot;
-use crate::link::{self, Edge, EdgeKind};
-use crate::model::{Cardinality, Crate, Kind};
+use crate::link::{self, Edge, EdgeKind, End, Links};
+use crate::model::{Cardinality, Crate, Kind, Requirement};
 use crate::scan::items_in;
 use crate::types;
 use std::fs;
@@ -15,17 +15,74 @@ fn nodes(source: &str) -> Vec<crate::model::Node> {
 
 /// A crate of what `source` declares.
 fn krate(source: &str) -> Crate {
-    let items = items_in(source, &[], false).unwrap();
-    Crate { name: "sample".into(), nodes: items.nodes, impls: items.impls }
+    workspace(&[("sample", &[], source)]).remove(0)
+}
+
+/// Crates from `(name, the crates it depends on, source)`; the name is also how code reaches the
+/// crate (`use ui::...`).
+fn workspace(parts: &[(&str, &[&str], &str)]) -> Vec<Crate> {
+    parts
+        .iter()
+        .map(|(name, dependencies, source)| {
+            let items = items_in(source, &[], false).unwrap();
+
+            Crate {
+                name: name.to_string(),
+                lib_name: name.to_string(),
+                dependencies: dependencies.iter().map(ToString::to_string).collect(),
+                nodes: items.nodes,
+                impls: items.impls,
+                uses: items.uses,
+            }
+        })
+        .collect()
+}
+
+/// The arrows of a single crate.
+fn links_of(krate: &Crate) -> Links {
+    link::link_all(std::slice::from_ref(krate)).remove(0)
+}
+
+/// What an end of an arrow of crate `index` is called: `Name` for a box of the crate, `crate::Name`
+/// for a stub.
+fn end_name(crates: &[Crate], links: &Links, end: End) -> String {
+    match end {
+        End::Node(node) => crates[0].nodes[node].name.clone(),
+        End::Foreign(stub) => {
+            format!("{}::{}", links.foreign[stub].crate_name, links.foreign[stub].name)
+        }
+    }
 }
 
 /// The names of the boxes an arrow of `krate` goes from and to, for the arrows `keep` takes.
 fn arrows(krate: &Crate, keep: impl Fn(&EdgeKind) -> bool) -> Vec<(String, String)> {
-    link::link(krate)
+    let links = links_of(krate);
+    let crates = std::slice::from_ref(krate);
+
+    links
         .edges
         .iter()
         .filter(|edge| keep(&edge.kind))
-        .map(|edge| (krate.nodes[edge.from].name.clone(), krate.nodes[edge.to].name.clone()))
+        .map(|edge| (end_name(crates, &links, edge.from), end_name(crates, &links, edge.to)))
+        .collect()
+}
+
+/// The arrows of crate `index` of `crates`, as `from -> to` for the arrows `keep` takes.
+fn arrows_in(crates: &[Crate], index: usize, keep: impl Fn(&EdgeKind) -> bool) -> Vec<String> {
+    let all = link::link_all(crates);
+    let links = &all[index];
+    let name = |end: End| match end {
+        End::Node(node) => crates[index].nodes[node].name.clone(),
+        End::Foreign(stub) => {
+            format!("{}::{}", links.foreign[stub].crate_name, links.foreign[stub].name)
+        }
+    };
+
+    links
+        .edges
+        .iter()
+        .filter(|edge| keep(&edge.kind))
+        .map(|edge| format!("{} -> {}", name(edge.from), name(edge.to)))
         .collect()
 }
 
@@ -121,14 +178,14 @@ fn cardinality_follows_the_wrappers() {
 #[test]
 fn a_field_links_to_the_type_it_holds() {
     let krate = krate("pub struct Pane { pub rows: Vec<Row>, pub title: String } pub struct Row;");
-    let links = link::link(&krate);
+    let links = links_of(&krate);
 
     // `nodes` are in source order: Pane is 0, Row is 1.
     assert_eq!(
         links.edges,
         [Edge {
-            from: 0,
-            to: 1,
+            from: End::Node(0),
+            to: End::Node(1),
             kind: EdgeKind::Holds { member: 0, cardinality: Cardinality::Many }
         }]
     );
@@ -139,14 +196,14 @@ fn a_field_links_to_the_type_it_holds() {
 fn names_of_other_crates_are_not_linked() {
     let krate = krate("pub struct Pane { pub rows: Vec<String>, pub style: Style }");
 
-    assert!(link::link(&krate).edges.is_empty());
+    assert!(links_of(&krate).edges.is_empty());
 }
 
 #[test]
 fn a_type_may_hold_itself() {
     let krate = krate("pub struct Tree { pub children: Vec<Tree> }");
 
-    assert_eq!(link::link(&krate).edges.len(), 1);
+    assert_eq!(links_of(&krate).edges.len(), 1);
 }
 
 #[test]
@@ -155,11 +212,12 @@ fn a_shared_name_goes_to_the_closest_module() {
         pub mod a { pub struct State; pub struct Holder { pub state: State } }
         pub mod b { pub struct State; }";
     let krate = krate(source);
-    let links = link::link(&krate);
+    let links = links_of(&krate);
 
     let holder = krate.nodes.iter().position(|n| n.name == "Holder").unwrap();
-    let edge = links.edges.iter().find(|e| e.from == holder).unwrap();
-    assert_eq!(krate.nodes[edge.to].module, ["a"]);
+    let edge = links.edges.iter().find(|e| e.from == End::Node(holder)).unwrap();
+    let End::Node(target) = edge.to else { panic!("expected a box of the crate") };
+    assert_eq!(krate.nodes[target].module, ["a"]);
 }
 
 #[test]
@@ -167,7 +225,7 @@ fn an_unresolvable_shared_name_links_to_all_and_warns() {
     let source = "pub struct User { pub state: State }
         pub mod a { pub struct State; }
         pub mod b { pub struct State; }";
-    let links = link::link(&krate(source));
+    let links = links_of(&krate(source));
 
     assert_eq!(links.edges.len(), 2);
     assert_eq!(links.warnings.len(), 1);
@@ -176,7 +234,7 @@ fn an_unresolvable_shared_name_links_to_all_and_warns() {
 #[test]
 fn the_graph_has_a_port_per_member_and_an_arrow_from_it() {
     let krate = krate("pub struct Pane { pub row: Option<Row> } pub struct Row;");
-    let text = dot::render(&krate, &link::link(&krate));
+    let text = dot::render(&krate, &links_of(&krate));
 
     assert!(text.contains("port=\"m0\""));
     assert!(text.contains("n0:m0:e -> n1 [headlabel=\"0..1\"];"));
@@ -185,7 +243,7 @@ fn the_graph_has_a_port_per_member_and_an_arrow_from_it() {
 #[test]
 fn names_are_escaped_in_labels() {
     let krate = krate("pub struct Cell { pub f: fn(&str) -> Vec<u8> }");
-    let text = dot::render(&krate, &link::link(&krate));
+    let text = dot::render(&krate, &links_of(&krate));
 
     assert!(text.contains("Vec&lt;u8&gt;"));
 }
@@ -256,7 +314,7 @@ fn an_inherent_impl_draws_nothing() {
     let krate =
         krate("pub trait Navigable {} pub struct List; impl List { fn len(&self) -> usize { 0 } }");
 
-    assert!(link::link(&krate).edges.is_empty());
+    assert!(links_of(&krate).edges.is_empty());
 }
 
 #[test]
@@ -307,7 +365,7 @@ fn impls_in_test_code_are_ignored() {
 fn modules_become_clusters_in_the_graph() {
     let krate =
         krate("pub struct Top; pub mod tree { pub struct Row; pub mod deep { pub struct Leaf; } }");
-    let text = dot::render(&krate, &link::link(&krate));
+    let text = dot::render(&krate, &links_of(&krate));
 
     assert!(text.contains("subgraph cluster_m_tree {"));
     assert!(text.contains("subgraph cluster_m_tree_deep {"));
@@ -319,8 +377,147 @@ fn implements_and_conversion_arrows_have_their_own_styles() {
     let krate = krate(
         "pub trait T {} pub struct A; pub struct B; impl T for A {} impl From<A> for B { fn from(_: A) -> B { B } }",
     );
-    let text = dot::render(&krate, &link::link(&krate));
+    let text = dot::render(&krate, &links_of(&krate));
 
     assert!(text.contains("style=dashed, arrowhead=onormal"));
     assert!(text.contains("style=dotted"));
+}
+
+#[test]
+fn trait_items_say_whether_an_impl_must_provide_them() {
+    let found = nodes(
+        "pub trait Backend { type Error; type Output = u8; const NAME: &'static str; const SIZE: usize = 4; fn draw(&self); fn flush(&mut self) {} }",
+    );
+
+    let rows: Vec<_> = found[0].members.iter().map(|m| (m.name.as_str(), m.requirement)).collect();
+    assert_eq!(
+        rows,
+        [
+            ("type Error", Some(Requirement::Required)),
+            ("type Output", Some(Requirement::Provided)),
+            ("const NAME", Some(Requirement::Required)),
+            ("const SIZE", Some(Requirement::Provided)),
+            ("draw()", Some(Requirement::Required)),
+            ("flush()", Some(Requirement::Provided)),
+        ]
+    );
+}
+
+#[test]
+fn only_trait_rows_carry_a_requirement_mark_in_the_graph() {
+    let krate = krate("pub trait T { fn a(&self); fn b(&self) {} } pub struct S { pub x: u8 }");
+    let text = dot::render(&krate, &links_of(&krate));
+
+    assert!(text.contains("●"));
+    assert!(text.contains("○"));
+    assert_eq!(text.matches('●').count(), 1);
+}
+
+#[test]
+fn a_type_imported_from_a_dependency_is_drawn_as_a_stub() {
+    let crates = workspace(&[
+        ("ui", &[], "pub struct Theme;"),
+        ("pv", &["ui"], "use ui::Theme; pub struct View { pub theme: Theme }"),
+    ]);
+
+    assert_eq!(arrows_in(&crates, 1, |_| true), ["View -> ui::Theme"]);
+}
+
+#[test]
+fn a_path_through_the_dependency_needs_no_import() {
+    let crates = workspace(&[
+        ("ui", &[], "pub struct Theme;"),
+        ("pv", &["ui"], "pub struct View { pub theme: ui::Theme }"),
+    ]);
+
+    assert_eq!(arrows_in(&crates, 1, |_| true), ["View -> ui::Theme"]);
+}
+
+#[test]
+fn a_module_imported_from_a_dependency_qualifies_its_types() {
+    let crates = workspace(&[
+        ("ui", &[], "pub mod graph { pub struct Grid; }"),
+        ("pv", &["ui"], "use ui::graph; pub struct View { pub grid: graph::Grid }"),
+    ]);
+
+    assert_eq!(arrows_in(&crates, 1, |_| true), ["View -> ui::Grid"]);
+}
+
+#[test]
+fn a_glob_import_and_a_rename_are_followed() {
+    let crates = workspace(&[
+        ("ui", &[], "pub struct Theme; pub struct Pane;"),
+        ("a", &["ui"], "use ui::*; pub struct View { pub theme: Theme }"),
+        ("b", &["ui"], "use ui::Pane as Frame; pub struct View { pub frame: Frame }"),
+    ]);
+
+    assert_eq!(arrows_in(&crates, 1, |_| true), ["View -> ui::Theme"]);
+    assert_eq!(arrows_in(&crates, 2, |_| true), ["View -> ui::Pane"]);
+}
+
+#[test]
+fn a_name_that_was_not_imported_is_not_linked() {
+    let crates = workspace(&[
+        ("ui", &[], "pub struct Theme;"),
+        ("pv", &["ui"], "pub struct View { pub theme: Theme }"),
+    ]);
+
+    assert!(arrows_in(&crates, 1, |_| true).is_empty());
+}
+
+#[test]
+fn a_crate_that_is_not_a_dependency_is_not_linked() {
+    let crates = workspace(&[
+        ("ui", &[], "pub struct Theme;"),
+        ("pv", &[], "use ui::Theme; pub struct View { pub theme: Theme }"),
+    ]);
+
+    assert!(arrows_in(&crates, 1, |_| true).is_empty());
+}
+
+#[test]
+fn the_folder_of_a_use_picks_between_boxes_of_one_name() {
+    let crates = workspace(&[
+        ("ui", &[], "pub mod symbol { pub enum Kind {} } pub mod list { pub enum Kind {} }"),
+        ("pv", &["ui"], "use ui::symbol::Kind; pub struct Row { pub kind: Kind }"),
+    ]);
+    let all = link::link_all(&crates);
+
+    assert_eq!(all[1].foreign.len(), 1);
+    assert_eq!(crates[0].nodes[all[1].foreign[0].node_index].module, ["symbol"]);
+    assert!(all[1].warnings.is_empty());
+}
+
+#[test]
+fn a_trait_implemented_in_another_crate_shows_at_the_trait_too() {
+    let crates = workspace(&[
+        ("app", &[], "pub trait App {}"),
+        ("pv", &["app"], "use app::App; pub struct Viewer; impl App for Viewer {}"),
+    ]);
+    let implements = |kind: &EdgeKind| *kind == EdgeKind::Implements;
+
+    assert_eq!(arrows_in(&crates, 1, implements), ["Viewer -> app::App"]);
+    assert_eq!(arrows_in(&crates, 0, implements), ["pv::Viewer -> App"]);
+}
+
+#[test]
+fn a_conversion_from_another_crates_type_is_drawn() {
+    let crates = workspace(&[
+        ("ui", &[], "pub struct Color;"),
+        ("pv", &["ui"], "use ui::Color; pub struct Tint; impl From<Color> for Tint {}"),
+    ]);
+
+    assert_eq!(arrows_in(&crates, 1, |kind| *kind == EdgeKind::Converts), ["ui::Color -> Tint"]);
+}
+
+#[test]
+fn a_stub_links_to_the_diagram_of_its_crate() {
+    let crates = workspace(&[
+        ("ui", &[], "pub struct Theme;"),
+        ("pv", &["ui"], "use ui::Theme; pub struct View { pub theme: Theme }"),
+    ]);
+    let all = link::link_all(&crates);
+    let text = dot::render(&crates[1], &all[1]);
+
+    assert!(text.contains("URL=\"index.html#ui\""));
 }

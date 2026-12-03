@@ -55,37 +55,47 @@ fn main() -> ExitCode {
     }
 }
 
-/// Draws every library found under the paths and writes the page that lists them.
+/// Draws every library found under the paths and writes the page that lists them. Every crate is
+/// read first, so a crate's types can point at the types of the crates it depends on.
 fn run(cli: Cli) -> Result<(), Error> {
     fs::create_dir_all(&cli.out).map_err(|source| Error::io(&cli.out, source))?;
 
-    let mut entries = Vec::new();
+    let mut libraries = Vec::new();
 
     for root in &cli.paths {
-        for library in discover::libraries(root)? {
-            let krate = scan::scan_crate(&library.dir, &library.name, cli.all)?;
+        libraries.extend(discover::libraries(root)?);
+    }
 
-            if krate.nodes.is_empty() {
-                eprintln!("erd: {} has no types to draw, skipped", krate.name);
-                continue;
-            }
+    let crates = libraries
+        .iter()
+        .map(|library| {
+            let dependencies = discover::dependency_lib_names(library, &libraries);
+            scan::scan_crate(library, dependencies, cli.all)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
 
-            let links = link::link(&krate);
+    let links = link::link_all(&crates);
+    let mut entries = Vec::new();
 
-            for warning in &links.warnings {
-                eprintln!("erd: {}: {warning}", krate.name);
-            }
-
-            let text = dot::render(&krate, &links);
-            let picture = render::write(&cli.out, &krate.name, &text, cli.format)?;
-
-            entries.push(page::Entry {
-                name: krate.name.clone(),
-                file: file_name(&picture),
-                type_count: krate.nodes.len(),
-                arrow_count: links.edges.len(),
-            });
+    for (krate, links) in crates.iter().zip(&links) {
+        if krate.nodes.is_empty() {
+            eprintln!("erd: {} has no types to draw, skipped", krate.name);
+            continue;
         }
+
+        for warning in &links.warnings {
+            eprintln!("erd: {}: {warning}", krate.name);
+        }
+
+        let text = dot::render(krate, links);
+        let picture = render::write(&cli.out, &krate.name, &text, cli.format)?;
+
+        entries.push(page::Entry {
+            name: krate.name.clone(),
+            file: file_name(&picture),
+            type_count: krate.nodes.len(),
+            arrow_count: links.edges.len(),
+        });
     }
 
     if cli.format == Format::Svg {

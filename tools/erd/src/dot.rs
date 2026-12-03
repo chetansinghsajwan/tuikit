@@ -2,8 +2,8 @@
 //! row per member, and arrows for what a row holds, what a type implements and what converts into
 //! what.
 
-use crate::link::{Edge, EdgeKind, Links};
-use crate::model::{Crate, Kind, Node};
+use crate::link::{Edge, EdgeKind, End, Foreign, Links};
+use crate::model::{Crate, Kind, Node, Requirement};
 use std::collections::BTreeMap;
 
 /// The colours of the boxes and the lines: the palette of `docs/rustdoc.css`, so the diagrams sit
@@ -49,6 +49,14 @@ pub(crate) fn render(krate: &Crate, links: &Links) -> String {
     ));
 
     write_group(&mut out, krate, &groups(krate), "m", 1);
+
+    for (index, foreign) in links.foreign.iter().enumerate() {
+        out.push_str(&format!(
+            "  f{index} [label=<{}>, URL=\"index.html#{}\", target=\"_top\"];\n",
+            stub(foreign),
+            escape_quoted(&foreign.crate_name)
+        ));
+    }
 
     for edge in &links.edges {
         out.push_str(&format!("  {};\n", edge_line(edge)));
@@ -99,8 +107,18 @@ fn write_group(out: &mut String, krate: &Crate, group: &Group, id: &str, depth: 
     }
 }
 
+/// The name of an end in the graph: `n<index>` for a box, `f<index>` for a stub.
+fn id(end: End) -> String {
+    match end {
+        End::Node(index) => format!("n{index}"),
+        End::Foreign(index) => format!("f{index}"),
+    }
+}
+
 /// One arrow. A held type starts at the row that holds it; the rest start at the box.
 fn edge_line(edge: &Edge) -> String {
+    let (from, to) = (id(edge.from), id(edge.to));
+
     match &edge.kind {
         EdgeKind::Holds { member, cardinality } => {
             let label = cardinality
@@ -108,18 +126,29 @@ fn edge_line(edge: &Edge) -> String {
                 .map(|label| format!(" [headlabel=\"{label}\"]"))
                 .unwrap_or_default();
 
-            format!("n{}:m{member}:e -> n{}{label}", edge.from, edge.to)
+            format!("{from}:m{member}:e -> {to}{label}")
         }
         EdgeKind::Implements => format!(
-            "n{} -> n{} [style=dashed, arrowhead=onormal, color=\"{}\"]",
-            edge.from,
-            edge.to,
+            "{from} -> {to} [style=dashed, arrowhead=onormal, color=\"{}\"]",
             palette::TRAIT
         ),
         EdgeKind::Converts => {
-            format!("n{} -> n{} [style=dotted, color=\"{}\"]", edge.from, edge.to, palette::ALIAS)
+            format!("{from} -> {to} [style=dotted, color=\"{}\"]", palette::ALIAS)
         }
     }
+}
+
+/// The small dashed box of a type of another crate: its crate and name, linking to that crate's
+/// diagram.
+fn stub(foreign: &Foreign) -> String {
+    format!(
+        "<table border=\"1\" style=\"rounded,dashed\" color=\"{}\" cellborder=\"0\" cellspacing=\"0\" cellpadding=\"4\"><tr><td><font color=\"{}\">{}::</font><font color=\"{}\"><b>{}</b></font></td></tr></table>",
+        palette::MUTED,
+        palette::MUTED,
+        escape_html(&foreign.crate_name),
+        palette::TEXT,
+        escape_html(&foreign.name)
+    )
 }
 
 /// The colour of a box's kind word.
@@ -152,8 +181,11 @@ fn table(node: &Node) -> String {
         )
     };
 
+    // A trait's rows start with a mark for whether an `impl` has to provide the item.
+    let columns = if node.kind == Kind::Trait { 3 } else { 2 };
+
     html.push_str(&format!(
-        "<tr><td colspan=\"2\"><font color=\"{}\" point-size=\"9\">{}</font> <font color=\"{}\"><b>{}</b></font>{bounds}</td></tr>",
+        "<tr><td colspan=\"{columns}\"><font color=\"{}\" point-size=\"9\">{}</font> <font color=\"{}\"><b>{}</b></font>{bounds}</td></tr>",
         accent(node.kind),
         node.kind.word(),
         palette::TEXT,
@@ -172,8 +204,18 @@ fn table(node: &Node) -> String {
             format!("<font color=\"{}\">{}</font>", palette::MUTED, escape_html(&member.ty))
         };
 
+        let mark = match member.requirement {
+            Some(Requirement::Required) => {
+                format!("<td><font color=\"{}\">●</font></td>", palette::TRAIT)
+            }
+            Some(Requirement::Provided) => {
+                format!("<td><font color=\"{}\">○</font></td>", palette::MUTED)
+            }
+            None => String::new(),
+        };
+
         html.push_str(&format!(
-            "<tr><td align=\"left\"><font color=\"{}\">{}</font></td><td port=\"m{index}\" align=\"left\">{ty}</td></tr>",
+            "<tr>{mark}<td align=\"left\"><font color=\"{}\">{}</font></td><td port=\"m{index}\" align=\"left\">{ty}</td></tr>",
             palette::TEXT,
             escape_html(&member.name)
         ));

@@ -13,6 +13,9 @@ pub(crate) enum Error {
     /// A source file is not valid Rust.
     Parse { path: PathBuf, source: syn::Error },
 
+    /// A `Cargo.toml` is not valid TOML.
+    Manifest { path: PathBuf, source: toml::de::Error },
+
     /// Graphviz (`dot`) could not be started.
     DotMissing(io::Error),
 
@@ -32,6 +35,7 @@ impl fmt::Display for Error {
         match self {
             Error::Io { path, source } => write!(f, "{}: {source}", path.display()),
             Error::Parse { path, source } => write!(f, "{}: {source}", path.display()),
+            Error::Manifest { path, source } => write!(f, "{}: {source}", path.display()),
             Error::DotMissing(source) => {
                 write!(f, "cannot run Graphviz (`dot`), is it installed? {source}")
             }

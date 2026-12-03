@@ -107,10 +107,19 @@ fn walk(ty: &Type, held: Cardinality, found: &mut Vec<Reference>) {
 
 /// Collects the names along a path and inside the generics of each segment.
 fn walk_path(path: &Path, held: Cardinality, found: &mut Vec<Reference>) {
-    for segment in &path.segments {
+    let last = path.segments.len().saturating_sub(1);
+    let qualifier: Vec<String> =
+        path.segments.iter().take(last).map(|segment| segment.ident.to_string()).collect();
+
+    for (position, segment) in path.segments.iter().enumerate() {
         let name = segment.ident.to_string();
         let inner = held.max(wrapper(&name));
-        found.push(Reference { name, cardinality: held });
+
+        found.push(Reference {
+            name,
+            cardinality: held,
+            qualifier: if position == last { qualifier.clone() } else { Vec::new() },
+        });
 
         match &segment.arguments {
             PathArguments::AngleBracketed(angle) => {

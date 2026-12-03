@@ -1,14 +1,15 @@
 //! Finding what a crate declares: reading its source files and collecting its structs, enums,
 //! traits, type aliases and the trait impls that tie them together.
 
+use crate::discover::Library;
 use crate::error::Error;
-use crate::model::{Crate, Impl, Kind, Member, Node, Reference};
+use crate::model::{Crate, Impl, Kind, Member, Node, Reference, Requirement, Use};
 use crate::types;
 use std::fs;
 use std::path::{Path, PathBuf};
 use syn::{
-    Attribute, Fields, Item, ItemEnum, ItemImpl, ItemStruct, ItemTrait, ItemType, TraitItem, Type,
-    TypeParamBound, Visibility,
+    Attribute, Fields, Item, ItemEnum, ItemImpl, ItemStruct, ItemTrait, ItemType, ItemUse,
+    TraitItem, Type, TypeParamBound, UseTree, Visibility,
 };
 
 /// What one source file declares.
@@ -17,15 +18,22 @@ pub(crate) struct Items {
     pub(crate) nodes: Vec<Node>,
 
     pub(crate) impls: Vec<Impl>,
+
+    pub(crate) uses: Vec<Use>,
 }
 
-/// The library at `dir`, named `name`. Only the `pub` types are drawn unless `include_private` is
-/// set. Every `.rs` file under `src/` is read, so code behind a `cfg` for another platform is
-/// drawn too; test code is not.
-pub(crate) fn scan_crate(dir: &Path, name: &str, include_private: bool) -> Result<Crate, Error> {
-    let src = dir.join("src");
+/// The library `library`, which depends on the libraries named `dependencies` (by `lib_name`).
+/// Only the `pub` types are drawn unless `include_private` is set. Every `.rs` file under `src/`
+/// is read, so code behind a `cfg` for another platform is drawn too; test code is not.
+pub(crate) fn scan_crate(
+    library: &Library,
+    dependencies: Vec<String>,
+    include_private: bool,
+) -> Result<Crate, Error> {
+    let src = library.dir.join("src");
     let mut nodes = Vec::new();
     let mut impls = Vec::new();
+    let mut uses = Vec::new();
 
     for file in source_files(&src)? {
         let text = fs::read_to_string(&file).map_err(|source| Error::io(&file, source))?;
@@ -34,10 +42,19 @@ pub(crate) fn scan_crate(dir: &Path, name: &str, include_private: bool) -> Resul
             .map_err(|source| Error::Parse { path: file.clone(), source })?;
         nodes.extend(found.nodes);
         impls.extend(found.impls);
+        uses.extend(found.uses);
     }
 
     nodes.sort_by(|a, b| (&a.module, &a.name).cmp(&(&b.module, &b.name)));
-    Ok(Crate { name: name.to_string(), nodes, impls })
+
+    Ok(Crate {
+        name: library.name.clone(),
+        lib_name: library.lib_name.clone(),
+        dependencies,
+        nodes,
+        impls,
+        uses,
+    })
 }
 
 /// The `.rs` files below `dir`, in a stable order, without the tests.
@@ -111,6 +128,7 @@ fn collect(items: &[Item], module: &mut Vec<String>, include_private: bool, foun
             Item::Impl(item) if !is_test_only(&item.attrs) => {
                 found.impls.extend(impl_of(item, module));
             }
+            Item::Use(item) if !is_test_only(&item.attrs) => found.uses.extend(uses_of(item)),
             Item::Mod(item) if !is_test_only(&item.attrs) => {
                 if let Some((_, inner)) = &item.content {
                     module.push(item.ident.to_string());
@@ -150,6 +168,7 @@ fn struct_node(item: &ItemStruct, module: &[String]) -> Node {
                     name,
                     ty: types::clip(types::display(&field.ty)),
                     references: types::references(&field.ty),
+                    requirement: None,
                 }
             })
             .collect(),
@@ -182,7 +201,12 @@ fn enum_node(item: &ItemEnum, module: &[String]) -> Node {
             let references: Vec<Reference> =
                 variant.fields.iter().flat_map(|field| types::references(&field.ty)).collect();
 
-            Member { name: variant.ident.to_string(), ty: types::clip(ty), references }
+            Member {
+                name: variant.ident.to_string(),
+                ty: types::clip(ty),
+                references,
+                requirement: None,
+            }
         })
         .collect();
 
@@ -206,17 +230,20 @@ fn trait_node(item: &ItemTrait, module: &[String]) -> Node {
                     name: format!("{}()", method.sig.ident),
                     ty: types::clip(ty),
                     references: Vec::new(),
+                    requirement: Some(requirement(method.default.is_none())),
                 })
             }
             TraitItem::Type(assoc) => Some(Member {
                 name: format!("type {}", assoc.ident),
                 ty: String::new(),
                 references: Vec::new(),
+                requirement: Some(requirement(assoc.default.is_none())),
             }),
             TraitItem::Const(constant) => Some(Member {
                 name: format!("const {}", constant.ident),
                 ty: types::clip(types::display(&constant.ty)),
                 references: Vec::new(),
+                requirement: Some(requirement(constant.default.is_none())),
             }),
             _ => None,
         })
@@ -236,12 +263,18 @@ fn trait_node(item: &ItemTrait, module: &[String]) -> Node {
     Node { bounds, ..node(&item.ident, Kind::Trait, module, members) }
 }
 
+/// Whether an item of a trait is required, from whether it lacks a default.
+fn requirement(lacks_default: bool) -> Requirement {
+    if lacks_default { Requirement::Required } else { Requirement::Provided }
+}
+
 /// The box for a type alias: one row, `=` and the type it names.
 fn alias_node(item: &ItemType, module: &[String]) -> Node {
     let member = Member {
         name: "=".to_string(),
         ty: types::clip(types::display(&item.ty)),
         references: types::references(&item.ty),
+        requirement: None,
     };
 
     node(&item.ident, Kind::Alias, module, vec![member])
@@ -269,7 +302,20 @@ fn impl_of(item: &ItemImpl, module: &[String]) -> Option<Impl> {
         }
     }
 
-    Some(Impl { module: module.to_vec(), trait_name: segment.ident.to_string(), self_name, args })
+    let trait_qualifier: Vec<String> = path
+        .segments
+        .iter()
+        .take(path.segments.len() - 1)
+        .map(|segment| segment.ident.to_string())
+        .collect();
+
+    Some(Impl {
+        module: module.to_vec(),
+        trait_name: segment.ident.to_string(),
+        trait_qualifier,
+        self_name,
+        args,
+    })
 }
 
 /// The name of a type that is a plain path, through references: `&mut Row` is `Row`.
@@ -280,5 +326,40 @@ fn type_name(ty: &Type) -> Option<String> {
         Type::Paren(paren) => type_name(&paren.elem),
         Type::Group(group) => type_name(&group.elem),
         _ => None,
+    }
+}
+
+/// The paths a `use` declaration brings in, one `Use` each.
+fn uses_of(item: &ItemUse) -> Vec<Use> {
+    let mut found = Vec::new();
+    flatten(&item.tree, &mut Vec::new(), &mut found);
+    found
+}
+
+/// Walks a `use` tree, adding a `Use` for each name, rename and glob below `prefix`. `self` in a
+/// group (`use ui::{self, Theme}`) names the folder itself and is left out: the folder's name is
+/// not a type.
+fn flatten(tree: &UseTree, prefix: &mut Vec<String>, found: &mut Vec<Use>) {
+    match tree {
+        UseTree::Path(path) => {
+            prefix.push(path.ident.to_string());
+            flatten(&path.tree, prefix, found);
+            prefix.pop();
+        }
+        UseTree::Name(name) if name.ident != "self" => {
+            let mut path = prefix.clone();
+            path.push(name.ident.to_string());
+            found.push(Use { path, alias: None, glob: false });
+        }
+        UseTree::Rename(rename) => {
+            let mut path = prefix.clone();
+            path.push(rename.ident.to_string());
+            found.push(Use { path, alias: Some(rename.rename.to_string()), glob: false });
+        }
+        UseTree::Glob(_) => found.push(Use { path: prefix.clone(), alias: None, glob: true }),
+        UseTree::Group(group) => {
+            group.items.iter().for_each(|item| flatten(item, prefix, found));
+        }
+        UseTree::Name(_) => {}
     }
 }
