@@ -39,7 +39,8 @@ tasks:
   doc:
     desc: Build the API docs of every library into target/doc. A broken link fails the build.
     env:
-      RUSTDOCFLAGS: -D warnings
+      # `docs/rustdoc.css` gives the pages the toolkit's palette; the dark theme is the default.
+      RUSTDOCFLAGS: -D warnings --extend-css docs/rustdoc.css --default-theme=dark
     cmds:
       # Libraries only: a tool's binary has the name of its library and would overwrite its pages.
       - cargo doc --workspace --lib --no-deps --locked

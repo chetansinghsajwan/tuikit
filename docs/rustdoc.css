@@ -1,0 +1,163 @@
+/* The look of the API docs: the toolkit's own palette (docs/ui-design.md; the values are the default
+   theme, `~/.config/ui/theme.json`) over rustdoc's, so the docs read like the tools do. It is added
+   by `task doc` (`--extend-css`) and overrides rustdoc's colour variables; rustdoc's own layout,
+   search and keyboard shortcuts are untouched. */
+
+/* One look for both dark themes rustdoc offers (`dark`, `ayu`); `light` stays rustdoc's. */
+:root[data-theme="dark"],
+:root[data-theme="ayu"] {
+  --tk-bg: #0b0e14;
+  --tk-surface: #11151c;
+  --tk-raised: #1a1f29;
+  --tk-fg: #e6e1cf;
+  --tk-muted: #7b8794;
+  --tk-border: #252b37;
+  --tk-accent: #59c2ff;
+  --tk-keyword: #d2a6ff;
+  --tk-string: #aad94c;
+  --tk-number: #ff8f40;
+  --tk-type: #ffb454;
+  --tk-error: #f07178;
+  --tk-info: #95e6cb;
+
+  --main-background-color: var(--tk-bg);
+  --main-color: var(--tk-fg);
+  --sidebar-background-color: var(--tk-surface);
+  --sidebar-background-color-hover: var(--tk-raised);
+  --sidebar-border-color: var(--tk-border);
+  --sidebar-link-color: var(--tk-fg);
+  --sidebar-current-link-background-color: var(--tk-raised);
+  --code-block-background-color: var(--tk-surface);
+  --headings-border-bottom-color: var(--tk-border);
+  --border-color: var(--tk-border);
+  --right-side-color: var(--tk-muted);
+  --code-attribute-color: var(--tk-muted);
+  --toggles-color: var(--tk-muted);
+  --button-background-color: var(--tk-raised);
+  --settings-button-color: var(--tk-fg);
+  --settings-input-color: var(--tk-accent);
+  --settings-button-border-focus: var(--tk-accent);
+  --search-input-focused-border-color: var(--tk-accent);
+  --search-color: var(--tk-fg);
+  --search-result-link-focus-background-color: var(--tk-raised);
+  --search-result-border-color: var(--tk-border);
+  --search-error-code-background-color: var(--tk-raised);
+  --search-results-grey-color: var(--tk-muted);
+  --search-tab-button-not-selected-border-top-color: var(--tk-surface);
+  --search-tab-button-not-selected-background: var(--tk-surface);
+  --search-tab-button-selected-border-top-color: var(--tk-accent);
+  --search-tab-button-selected-background: var(--tk-bg);
+  --src-sidebar-background-selected: var(--tk-raised);
+  --src-sidebar-background-hover: var(--tk-raised);
+  --table-alt-row-background-color: var(--tk-surface);
+  --codeblock-link-background: var(--tk-raised);
+  --target-background-color: #1d2a3a;
+  --target-border-color: var(--tk-accent);
+  --stab-background-color: var(--tk-raised);
+  --stab-code-color: var(--tk-fg);
+  --scrollbar-track-background-color: var(--tk-surface);
+  --scrollbar-thumb-background-color: var(--tk-border);
+  --scrollbar-color: var(--tk-border) var(--tk-surface);
+  --sidebar-resizer-hover: var(--tk-accent);
+  --sidebar-resizer-active: var(--tk-accent);
+
+  /* Links by kind: the same roles the tools give them (types, traits, functions). */
+  --link-color: var(--tk-accent);
+  --mod-link-color: var(--tk-accent);
+  --type-link-color: var(--tk-type);
+  --trait-link-color: var(--tk-keyword);
+  --function-link-color: var(--tk-accent);
+  --assoc-item-link-color: var(--tk-accent);
+  --macro-link-color: var(--tk-info);
+  --keyword-link-color: var(--tk-keyword);
+  --attribute-link-color: var(--tk-muted);
+
+  /* Code: the syntax set `pv` and the helix theme use. */
+  --code-highlight-kw-color: var(--tk-keyword);
+  --code-highlight-kw-2-color: var(--tk-keyword);
+  --code-highlight-lifetime-color: var(--tk-number);
+  --code-highlight-prelude-color: var(--tk-type);
+  --code-highlight-prelude-val-color: var(--tk-number);
+  --code-highlight-number-color: var(--tk-number);
+  --code-highlight-string-color: var(--tk-string);
+  --code-highlight-literal-color: var(--tk-number);
+  --code-highlight-attribute-color: var(--tk-muted);
+  --code-highlight-self-color: var(--tk-error);
+  --code-highlight-macro-color: var(--tk-info);
+  --code-highlight-question-mark-color: var(--tk-info);
+  --code-highlight-comment-color: #5c6773;
+  --code-highlight-doc-comment-color: #6f7c8a;
+  --src-line-numbers-span-color: var(--tk-muted);
+  --src-line-number-highlighted-background-color: var(--tk-raised);
+}
+
+/* Shape: the rounded, quiet look of the tools' panes. */
+:root[data-theme="dark"],
+:root[data-theme="ayu"] {
+  --tk-radius: 8px;
+}
+
+:root[data-theme="dark"] pre,
+:root[data-theme="ayu"] pre,
+:root[data-theme="dark"] .example-wrap,
+:root[data-theme="ayu"] .example-wrap {
+  border: 1px solid var(--tk-border);
+  border-radius: var(--tk-radius);
+}
+
+:root[data-theme="dark"] .item-table dt a,
+:root[data-theme="ayu"] .item-table dt a {
+  font-weight: 500;
+}
+
+:root[data-theme="dark"] .sidebar,
+:root[data-theme="ayu"] .sidebar {
+  border-right: 1px solid var(--tk-border);
+}
+
+:root[data-theme="dark"] .search-input,
+:root[data-theme="ayu"] .search-input,
+:root[data-theme="dark"] #settings-menu > a,
+:root[data-theme="ayu"] #settings-menu > a,
+:root[data-theme="dark"] #help-button > a,
+:root[data-theme="ayu"] #help-button > a {
+  background: var(--tk-surface);
+  border: 1px solid var(--tk-border);
+  border-radius: var(--tk-radius);
+}
+
+:root[data-theme="dark"] .search-input:focus,
+:root[data-theme="ayu"] .search-input:focus {
+  border-color: var(--tk-accent);
+}
+
+:root[data-theme="dark"] .stab,
+:root[data-theme="ayu"] .stab {
+  border: 1px solid var(--tk-border);
+  border-radius: 4px;
+}
+
+:root[data-theme="dark"] h1,
+:root[data-theme="ayu"] h1,
+:root[data-theme="dark"] h2,
+:root[data-theme="ayu"] h2,
+:root[data-theme="dark"] h3,
+:root[data-theme="ayu"] h3,
+:root[data-theme="dark"] h4,
+:root[data-theme="ayu"] h4 {
+  color: var(--tk-fg);
+}
+
+/* Inline code in prose sits on the same tint the tools use for it. */
+:root[data-theme="dark"] :not(pre) > code,
+:root[data-theme="ayu"] :not(pre) > code {
+  background: var(--tk-raised);
+  border-radius: 4px;
+  padding: 0 0.3em;
+}
+
+/* A little more room for reading. */
+:root[data-theme="dark"] .content,
+:root[data-theme="ayu"] .content {
+  line-height: 1.6;
+}
