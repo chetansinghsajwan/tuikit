@@ -171,6 +171,9 @@
             zizmor
             typos
 
+            # API docs: `erd` draws its type diagrams with Graphviz.
+            graphviz
+
             # Tests and vulnerability scanners.
             cargo-nextest
             cargo-deny

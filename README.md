@@ -31,6 +31,10 @@ A terminal UI toolkit in Rust (on [ratatui](https://ratatui.rs)) and the tools b
 
 Libraries live in `crates/`, the panels (`tuikit-*-panel`) in `crates/panels/`, the tools (`tuikit-<tool>` packages, binaries with the short names above) in `tools/`. In code the libraries keep their short names (`use ui::...`, `use pv::...`).
 
+## API docs
+
+`task doc` builds the API docs of every library and, next to them, a type diagram per library (`tools/erd`): the public structs and enums, with an arrow from each field or variant to the type it holds. Open `target/doc/index.html`. The pages are published to GitHub Pages on every push to `main`; the diagrams need Graphviz, which the dev shell has.
+
 ## Build
 
 ```sh

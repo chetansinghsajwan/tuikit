@@ -1,0 +1,20 @@
+[package]
+name = "tuikit-erd"
+description = "erd: entity-relationship diagrams of the types in the toolkit's crates"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "erd"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+quote = "1"
+syn = { version = "2", features = ["full"] }

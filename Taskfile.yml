@@ -37,13 +37,16 @@ tasks:
     cmds:
       - cargo clippy --workspace --all-targets --locked -- -D warnings
   doc:
-    desc: Build the API docs of every library into target/doc. A broken link fails the build.
+    desc: Build the API docs of every library and the type diagrams into target/doc. A broken link fails the build.
     env:
       # `docs/rustdoc.css` gives the pages the toolkit's palette; the dark theme is the default.
       RUSTDOCFLAGS: -D warnings --extend-css docs/rustdoc.css --default-theme=dark
     cmds:
       # Libraries only: a tool's binary has the name of its library and would overwrite its pages.
       - cargo doc --workspace --lib --no-deps --locked
+      # The type diagrams (`erd`) go next to rustdoc's pages, with a front page that links both.
+      - cargo run --locked --quiet -p tuikit-erd -- crates tools --out target/doc/erd
+      - cp docs/index.html target/doc/index.html
   check:
     desc: Check formatting and lint. CI and pre-push call this.
     cmds:
