@@ -17,7 +17,7 @@ name = "pv"
 doc-scrape-examples = true
 
 [dependencies]
-calamine = "0.38"
+calamine = "0.39"
 csv = "1"
 ignore.workspace = true
 image = { version = "0.25", default-features = false, features = [
