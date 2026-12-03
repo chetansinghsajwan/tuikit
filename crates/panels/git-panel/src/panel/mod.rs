@@ -27,7 +27,7 @@ pub enum Outcome {
     Close,
 
     /// The user asked for the command palette: the host lists `commands()` with
-    /// `ui::keys::choose` and runs the pick with `run`.
+    /// `ui::keys::choose` and runs the chosen command with `run`.
     Palette,
 
     /// The user asked for the keys help: the host shows `ui::keys::Help`.

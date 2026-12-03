@@ -1,6 +1,5 @@
 //! `git`: the one place git logic lives. Repo discovery, per-file status
-//! and per-line changes, on `gix`. Used by `pv`, `pick`, the files panel and
-//! `git-panel` so none of them talk to git themselves.
+//! and per-line changes, on `gix`, so no other crate talks to git itself.
 
 /// The commit graph drawing and the history ordering helpers.
 mod graph;

@@ -1,5 +1,5 @@
-//! The one-line text prompt (`label value` with a block cursor), shared by
-//! pick's query line and the explorer's new/rename/open-with prompts.
+//! The one-line text prompt (`label value` with a block cursor), shared by every query line and
+//! name prompt (new, rename, open with).
 
 use crate::components::Context;
 use ratatui::buffer::Buffer;

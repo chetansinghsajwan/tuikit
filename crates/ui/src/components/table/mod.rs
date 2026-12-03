@@ -1,4 +1,4 @@
-//! `Table`: the one component for every scrolling set of rows (a file list, a process list, refs, pick
+//! `Table`: the one component for every scrolling set of rows (a file list, a process list, refs, search
 //! results, a CSV grid). A list is a table with one flexible column (`Column::list`) and no header.
 //!
 //! A tool keeps a `Table` between frames (the cursor, the scroll, the sort, the widths measured so far)

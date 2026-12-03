@@ -1,9 +1,9 @@
-//! The log every tool keeps: what it did and what went wrong, written to a file the tool's own
-//! log viewer (`lv`) can open from inside the tool. `app::main` starts it, so a tool only calls
+//! The log every tool keeps: what it did and what went wrong, written to a file a log viewer
+//! can open from inside the tool. `app::main` starts it, so a tool only calls
 //! `log::info!` and friends.
 //!
 //! The file is `$XDG_STATE_HOME/<tool>/<tool>.log` (default `~/.local/state`). One line is
-//! `2026-11-30 12:34:56.789 INFO  target: message`, which `lv` colors by level. The level starts
+//! `2026-11-30 12:34:56.789 INFO  target: message`, which a viewer can color by level. The level starts
 //! as `$UI_LOG`, else `log_level` of the config, else `info`, and changes while the tool runs.
 
 use log::{LevelFilter, Log, Metadata, Record};

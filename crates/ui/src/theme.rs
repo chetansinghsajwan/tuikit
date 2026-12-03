@@ -216,7 +216,7 @@ impl Theme {
     }
 }
 
-/// Roles for syntax highlighting (mapped to scopes by consumers such as `pv`).
+/// Roles for syntax highlighting (mapped to scopes by whatever highlights text).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]
 pub struct SyntaxColors {

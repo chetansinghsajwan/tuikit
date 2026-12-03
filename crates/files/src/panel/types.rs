@@ -99,11 +99,11 @@ pub enum Outcome {
     /// Files were trashed or deleted.
     Deleted(Vec<PathBuf>),
 
-    /// The user asked to search: the host runs `pick` and calls `reveal` with the result.
+    /// The user asked to search: the host runs a picker and calls `reveal` with the result.
     Search(Search),
 
     /// The user asked for the command palette: the host lists `commands()` with `ui::keys::choose`
-    /// and runs the pick with `run`.
+    /// and runs the chosen command with `run`.
     Palette,
 
     /// The user asked for the keys help: the host shows `ui::keys::Help`.
