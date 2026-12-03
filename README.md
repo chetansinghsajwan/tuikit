@@ -33,7 +33,7 @@ Libraries live in `crates/`, the panels (`tuikit-*-panel`) in `crates/panels/`, 
 
 ## API docs
 
-`task doc` builds the API docs of every library and, next to them, a type diagram per library (`tools/erd`): the public structs and enums, with an arrow from each field or variant to the type it holds. Open `target/doc/index.html`. The pages are published to GitHub Pages on every push to `main`; the diagrams need Graphviz, which the dev shell has.
+`task doc` builds the API docs of every library and, next to them, a type diagram per library (`tools/erd`): the public structs, enums, traits and type aliases, grouped by module, with arrows for what a field or variant holds, what a type implements and what converts into what. Open `target/doc/index.html`. The pages are published to GitHub Pages on every push to `main`; the diagrams need Graphviz, which the dev shell has.
 
 ## Build
 

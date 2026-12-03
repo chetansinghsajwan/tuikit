@@ -25,11 +25,17 @@ impl Cardinality {
     }
 }
 
-/// A struct or an enum.
+/// What a box of the diagram is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
     Struct,
     Enum,
+
+    /// A trait: its rows are its methods, associated types and constants.
+    Trait,
+
+    /// A type alias: its one row is what it names.
+    Alias,
 }
 
 impl Kind {
@@ -38,6 +44,8 @@ impl Kind {
         match self {
             Kind::Struct => "struct",
             Kind::Enum => "enum",
+            Kind::Trait => "trait",
+            Kind::Alias => "type",
         }
     }
 }
@@ -64,7 +72,7 @@ pub(crate) struct Member {
     pub(crate) references: Vec<Reference>,
 }
 
-/// A struct or an enum with its members: the box of the diagram.
+/// A struct, an enum, a trait or a type alias with its members: the box of the diagram.
 #[derive(Clone, Debug)]
 pub(crate) struct Node {
     pub(crate) name: String,
@@ -75,12 +83,34 @@ pub(crate) struct Node {
     pub(crate) module: Vec<String>,
 
     pub(crate) members: Vec<Member>,
+
+    /// For a trait, the names of its supertraits (`Backend: Send + Sync`); empty for the rest.
+    pub(crate) bounds: Vec<String>,
 }
 
-/// A library crate and the types it declares.
+/// An `impl Trait for Type` block, by name: what the diagram needs to draw "implements" and
+/// conversion arrows.
+#[derive(Clone, Debug)]
+pub(crate) struct Impl {
+    /// The module the block is written in.
+    pub(crate) module: Vec<String>,
+
+    /// The trait, without its path (`Navigable`, `From`).
+    pub(crate) trait_name: String,
+
+    /// The type it is implemented for, without its path.
+    pub(crate) self_name: String,
+
+    /// The types named in the trait's generics: `X` in `impl From<X> for Y`.
+    pub(crate) args: Vec<Reference>,
+}
+
+/// A library crate and what it declares.
 #[derive(Clone, Debug)]
 pub(crate) struct Crate {
     pub(crate) name: String,
 
     pub(crate) nodes: Vec<Node>,
+
+    pub(crate) impls: Vec<Impl>,
 }

@@ -29,7 +29,18 @@ h2 small, .note { color: #7b8794; font-weight: normal; }
 nav { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 1rem 0; }
 .diagram { overflow: auto; background: #0b0e14; border: 1px solid #252b37; border-radius: 8px; padding: 1rem; }
 .diagram img { display: block; max-width: none; }
+.legend { list-style: none; margin: 1rem 0 0; padding: 0; color: #7b8794; font-size: .9rem; }
+.legend li { display: flex; align-items: center; gap: .75rem; margin: .3rem 0; }
 code { background: #1a1f29; border-radius: 4px; padding: 0 .3em; }
+";
+
+/// What the arrows mean, drawn with the same line styles as the diagrams.
+const LEGEND: &str = "\
+<ul class=\"legend\">
+<li><svg width=\"44\" height=\"12\"><line x1=\"0\" y1=\"6\" x2=\"38\" y2=\"6\" stroke=\"#59c2ff\" stroke-width=\"1.5\"/><path d=\"M32 2 L40 6 L32 10\" fill=\"none\" stroke=\"#59c2ff\"/></svg>a field or variant holds the type; <code>*</code> any number, <code>0..1</code> optional</li>
+<li><svg width=\"44\" height=\"12\"><line x1=\"0\" y1=\"6\" x2=\"32\" y2=\"6\" stroke=\"#95e6cb\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\"/><path d=\"M32 2 L40 6 L32 10 Z\" fill=\"none\" stroke=\"#95e6cb\"/></svg>the type implements the trait, or the trait extends another</li>
+<li><svg width=\"44\" height=\"12\"><line x1=\"0\" y1=\"6\" x2=\"38\" y2=\"6\" stroke=\"#ffb454\" stroke-width=\"1.5\" stroke-dasharray=\"1.5 3\"/></svg>the type converts into the other: <code>impl From&lt;Source&gt; for Target</code></li>
+</ul>
 ";
 
 /// Writes `index.html` in `out_dir`, with a section per crate.
@@ -40,7 +51,8 @@ pub(crate) fn write_index(out_dir: &Path, entries: &[Entry]) -> Result<(), Error
     html.push_str("<title>Type diagrams</title>\n");
     html.push_str(&format!("<style>\n{STYLE}</style>\n</head>\n<body>\n<main>\n"));
     html.push_str("<h1>Type diagrams</h1>\n");
-    html.push_str("<p class=\"note\">The public structs and enums of each library. A row is a field or a variant; an arrow runs from it to the type it holds, marked <code>*</code> for any number and <code>0..1</code> for an optional one. Types of other crates are not drawn.</p>\n");
+    html.push_str("<p class=\"note\">The public structs, enums, traits and type aliases of each library, grouped by module. A row is a field, a variant or a method.</p>\n");
+    html.push_str(LEGEND);
 
     html.push_str("<nav>\n");
     for entry in entries {

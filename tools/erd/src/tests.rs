@@ -1,21 +1,32 @@
-//! Tests for reading types, linking them and drawing the graph.
+//! Tests for reading types, traits and impls, linking them and drawing the graph.
 
 use crate::discover;
 use crate::dot;
-use crate::link::{self, Edge};
+use crate::link::{self, Edge, EdgeKind};
 use crate::model::{Cardinality, Crate, Kind};
-use crate::scan::nodes_in;
+use crate::scan::items_in;
 use crate::types;
 use std::fs;
 
-/// The nodes in `source` the way the generator reads a crate's root module.
+/// The boxes in `source` the way the generator reads a crate's root module.
 fn nodes(source: &str) -> Vec<crate::model::Node> {
-    nodes_in(source, &[], false).unwrap()
+    items_in(source, &[], false).unwrap().nodes
 }
 
-/// A crate of the types in `source`.
+/// A crate of what `source` declares.
 fn krate(source: &str) -> Crate {
-    Crate { name: "sample".into(), nodes: nodes(source) }
+    let items = items_in(source, &[], false).unwrap();
+    Crate { name: "sample".into(), nodes: items.nodes, impls: items.impls }
+}
+
+/// The names of the boxes an arrow of `krate` goes from and to, for the arrows `keep` takes.
+fn arrows(krate: &Crate, keep: impl Fn(&EdgeKind) -> bool) -> Vec<(String, String)> {
+    link::link(krate)
+        .edges
+        .iter()
+        .filter(|edge| keep(&edge.kind))
+        .map(|edge| (krate.nodes[edge.from].name.clone(), krate.nodes[edge.to].name.clone()))
+        .collect()
 }
 
 #[test]
@@ -52,8 +63,8 @@ fn an_enum_has_a_row_per_variant_with_its_payload() {
 fn private_types_are_left_out_unless_asked_for() {
     let source = "pub struct Open; struct Hidden; pub(crate) enum Inner {}";
 
-    assert_eq!(nodes_in(source, &[], false).unwrap().len(), 1);
-    assert_eq!(nodes_in(source, &[], true).unwrap().len(), 3);
+    assert_eq!(items_in(source, &[], false).unwrap().nodes.len(), 1);
+    assert_eq!(items_in(source, &[], true).unwrap().nodes.len(), 3);
 }
 
 #[test]
@@ -113,7 +124,14 @@ fn a_field_links_to_the_type_it_holds() {
     let links = link::link(&krate);
 
     // `nodes` are in source order: Pane is 0, Row is 1.
-    assert_eq!(links.edges, [Edge { from: 0, member: 0, to: 1, cardinality: Cardinality::Many }]);
+    assert_eq!(
+        links.edges,
+        [Edge {
+            from: 0,
+            to: 1,
+            kind: EdgeKind::Holds { member: 0, cardinality: Cardinality::Many }
+        }]
+    );
     assert!(links.warnings.is_empty());
 }
 
@@ -189,4 +207,120 @@ fn libraries_are_found_below_a_folder_and_named_without_the_prefix() {
 
     let names: Vec<_> = found.iter().map(|l| l.name.as_str()).collect();
     assert_eq!(names, ["ui"]);
+}
+
+#[test]
+fn a_trait_has_a_row_per_method_and_its_supertraits() {
+    let found = nodes(
+        "pub trait Backend: Send + Sync { type Error; const NAME: &'static str; fn draw(&self, row: Row) -> Line; fn flush(&mut self); }",
+    );
+
+    assert_eq!(found[0].kind, Kind::Trait);
+    assert_eq!(found[0].bounds, ["Send", "Sync"]);
+    let rows: Vec<_> = found[0].members.iter().map(|m| (m.name.as_str(), m.ty.as_str())).collect();
+    assert_eq!(
+        rows,
+        [
+            ("type Error", ""),
+            ("const NAME", "&'static str"),
+            ("draw()", "-> Line"),
+            ("flush()", ""),
+        ]
+    );
+}
+
+#[test]
+fn a_type_alias_is_a_box_with_one_row() {
+    let found = nodes("pub type Rows = Vec<Row>; pub struct Row;");
+
+    let alias = found.iter().find(|n| n.name == "Rows").unwrap();
+    assert_eq!(alias.kind, Kind::Alias);
+    assert_eq!((alias.members[0].name.as_str(), alias.members[0].ty.as_str()), ("=", "Vec<Row>"));
+}
+
+#[test]
+fn a_type_implements_a_trait_of_the_crate() {
+    let krate = krate(
+        "pub trait Navigable {} pub struct List; impl Navigable for List {} impl Default for List { fn default() -> Self { List } }",
+    );
+
+    // `Default` is not a trait of the crate, so only `Navigable` is drawn.
+    assert_eq!(
+        arrows(&krate, |kind| *kind == EdgeKind::Implements),
+        [("List".to_string(), "Navigable".to_string())]
+    );
+}
+
+#[test]
+fn an_inherent_impl_draws_nothing() {
+    let krate =
+        krate("pub trait Navigable {} pub struct List; impl List { fn len(&self) -> usize { 0 } }");
+
+    assert!(link::link(&krate).edges.is_empty());
+}
+
+#[test]
+fn a_trait_extends_its_supertraits_of_the_crate() {
+    let krate = krate("pub trait Base {} pub trait Backend: Base + Send {}");
+
+    assert_eq!(
+        arrows(&krate, |kind| *kind == EdgeKind::Implements),
+        [("Backend".to_string(), "Base".to_string())]
+    );
+}
+
+#[test]
+fn a_boxed_trait_object_field_points_at_the_trait() {
+    let krate = krate("pub trait Backend {} pub struct App { pub backend: Box<dyn Backend> }");
+
+    assert_eq!(
+        arrows(&krate, |kind| matches!(kind, EdgeKind::Holds { .. })),
+        [("App".to_string(), "Backend".to_string())]
+    );
+}
+
+#[test]
+fn from_draws_a_conversion_from_the_source_to_the_target() {
+    let krate = krate(
+        "pub struct Row; pub struct Line; impl From<Row> for Line { fn from(_: Row) -> Line { Line } } impl From<String> for Line { fn from(_: String) -> Line { Line } }",
+    );
+
+    assert_eq!(
+        arrows(&krate, |kind| *kind == EdgeKind::Converts),
+        [("Row".to_string(), "Line".to_string())]
+    );
+}
+
+#[test]
+fn impls_in_test_code_are_ignored() {
+    let items = items_in(
+        "pub struct A; pub trait T {} #[cfg(test)] mod tests { impl T for A {} }",
+        &[],
+        false,
+    )
+    .unwrap();
+
+    assert!(items.impls.is_empty());
+}
+
+#[test]
+fn modules_become_clusters_in_the_graph() {
+    let krate =
+        krate("pub struct Top; pub mod tree { pub struct Row; pub mod deep { pub struct Leaf; } }");
+    let text = dot::render(&krate, &link::link(&krate));
+
+    assert!(text.contains("subgraph cluster_m_tree {"));
+    assert!(text.contains("subgraph cluster_m_tree_deep {"));
+    assert!(text.contains("label=\"tree\""));
+}
+
+#[test]
+fn implements_and_conversion_arrows_have_their_own_styles() {
+    let krate = krate(
+        "pub trait T {} pub struct A; pub struct B; impl T for A {} impl From<A> for B { fn from(_: A) -> B { B } }",
+    );
+    let text = dot::render(&krate, &link::link(&krate));
+
+    assert!(text.contains("style=dashed, arrowhead=onormal"));
+    assert!(text.contains("style=dotted"));
 }

@@ -1,29 +1,43 @@
-//! Finding the types of a crate: reading its source files and collecting its structs and enums.
+//! Finding what a crate declares: reading its source files and collecting its structs, enums,
+//! traits, type aliases and the trait impls that tie them together.
 
 use crate::error::Error;
-use crate::model::{Crate, Kind, Member, Node, Reference};
+use crate::model::{Crate, Impl, Kind, Member, Node, Reference};
 use crate::types;
 use std::fs;
 use std::path::{Path, PathBuf};
-use syn::{Attribute, Fields, Item, ItemEnum, ItemStruct, Visibility};
+use syn::{
+    Attribute, Fields, Item, ItemEnum, ItemImpl, ItemStruct, ItemTrait, ItemType, TraitItem, Type,
+    TypeParamBound, Visibility,
+};
 
-/// The types of the library at `dir`, named `name`. Only the `pub` ones unless `include_private`
-/// is set. Every `.rs` file under `src/` is read, so code behind a `cfg` for another platform is
+/// What one source file declares.
+#[derive(Debug, Default)]
+pub(crate) struct Items {
+    pub(crate) nodes: Vec<Node>,
+
+    pub(crate) impls: Vec<Impl>,
+}
+
+/// The library at `dir`, named `name`. Only the `pub` types are drawn unless `include_private` is
+/// set. Every `.rs` file under `src/` is read, so code behind a `cfg` for another platform is
 /// drawn too; test code is not.
 pub(crate) fn scan_crate(dir: &Path, name: &str, include_private: bool) -> Result<Crate, Error> {
     let src = dir.join("src");
     let mut nodes = Vec::new();
+    let mut impls = Vec::new();
 
     for file in source_files(&src)? {
         let text = fs::read_to_string(&file).map_err(|source| Error::io(&file, source))?;
         let module = module_of(&src, &file);
-        let found = nodes_in(&text, &module, include_private)
+        let found = items_in(&text, &module, include_private)
             .map_err(|source| Error::Parse { path: file.clone(), source })?;
-        nodes.extend(found);
+        nodes.extend(found.nodes);
+        impls.extend(found.impls);
     }
 
     nodes.sort_by(|a, b| (&a.module, &a.name).cmp(&(&b.module, &b.name)));
-    Ok(Crate { name: name.to_string(), nodes })
+    Ok(Crate { name: name.to_string(), nodes, impls })
 }
 
 /// The `.rs` files below `dir`, in a stable order, without the tests.
@@ -66,33 +80,41 @@ fn module_of(src: &Path, file: &Path) -> Vec<String> {
     module
 }
 
-/// The structs and enums in `source`, with the ones in inline modules, as found in the module
-/// `module`.
-pub(crate) fn nodes_in(
+/// What `source` declares, with the items in inline modules, as found in the module `module`.
+pub(crate) fn items_in(
     source: &str,
     module: &[String],
     include_private: bool,
-) -> Result<Vec<Node>, syn::Error> {
+) -> Result<Items, syn::Error> {
     let file = syn::parse_file(source)?;
-    let mut nodes = Vec::new();
-    collect(&file.items, &mut module.to_vec(), include_private, &mut nodes);
-    Ok(nodes)
+    let mut items = Items::default();
+    collect(&file.items, &mut module.to_vec(), include_private, &mut items);
+    Ok(items)
 }
 
-/// Adds the structs and enums of `items` to `nodes`, going into inline modules.
-fn collect(items: &[Item], module: &mut Vec<String>, include_private: bool, nodes: &mut Vec<Node>) {
+/// Adds what `items` declare to `found`, going into inline modules.
+fn collect(items: &[Item], module: &mut Vec<String>, include_private: bool, found: &mut Items) {
     for item in items {
         match item {
             Item::Struct(item) if is_shown(&item.vis, &item.attrs, include_private) => {
-                nodes.push(struct_node(item, module));
+                found.nodes.push(struct_node(item, module));
             }
             Item::Enum(item) if is_shown(&item.vis, &item.attrs, include_private) => {
-                nodes.push(enum_node(item, module));
+                found.nodes.push(enum_node(item, module));
+            }
+            Item::Trait(item) if is_shown(&item.vis, &item.attrs, include_private) => {
+                found.nodes.push(trait_node(item, module));
+            }
+            Item::Type(item) if is_shown(&item.vis, &item.attrs, include_private) => {
+                found.nodes.push(alias_node(item, module));
+            }
+            Item::Impl(item) if !is_test_only(&item.attrs) => {
+                found.impls.extend(impl_of(item, module));
             }
             Item::Mod(item) if !is_test_only(&item.attrs) => {
                 if let Some((_, inner)) = &item.content {
                     module.push(item.ident.to_string());
-                    collect(inner, module, include_private, nodes);
+                    collect(inner, module, include_private, found);
                     module.pop();
                 }
             }
@@ -133,7 +155,7 @@ fn struct_node(item: &ItemStruct, module: &[String]) -> Node {
             .collect(),
     };
 
-    Node { name: item.ident.to_string(), kind: Kind::Struct, module: module.to_vec(), members }
+    node(&item.ident, Kind::Struct, module, members)
 }
 
 /// The box for an enum: one row per variant, with what the variant carries.
@@ -164,5 +186,99 @@ fn enum_node(item: &ItemEnum, module: &[String]) -> Node {
         })
         .collect();
 
-    Node { name: item.ident.to_string(), kind: Kind::Enum, module: module.to_vec(), members }
+    node(&item.ident, Kind::Enum, module, members)
+}
+
+/// The box for a trait: one row per method (`draw()` with its return type), associated type and
+/// constant, and the names of its supertraits.
+fn trait_node(item: &ItemTrait, module: &[String]) -> Node {
+    let members = item
+        .items
+        .iter()
+        .filter_map(|member| match member {
+            TraitItem::Fn(method) => {
+                let ty = match &method.sig.output {
+                    syn::ReturnType::Default => String::new(),
+                    syn::ReturnType::Type(_, ty) => format!("-> {}", types::display(ty)),
+                };
+
+                Some(Member {
+                    name: format!("{}()", method.sig.ident),
+                    ty: types::clip(ty),
+                    references: Vec::new(),
+                })
+            }
+            TraitItem::Type(assoc) => Some(Member {
+                name: format!("type {}", assoc.ident),
+                ty: String::new(),
+                references: Vec::new(),
+            }),
+            TraitItem::Const(constant) => Some(Member {
+                name: format!("const {}", constant.ident),
+                ty: types::clip(types::display(&constant.ty)),
+                references: Vec::new(),
+            }),
+            _ => None,
+        })
+        .collect();
+
+    let bounds = item
+        .supertraits
+        .iter()
+        .filter_map(|bound| match bound {
+            TypeParamBound::Trait(bound) => {
+                bound.path.segments.last().map(|segment| segment.ident.to_string())
+            }
+            _ => None,
+        })
+        .collect();
+
+    Node { bounds, ..node(&item.ident, Kind::Trait, module, members) }
+}
+
+/// The box for a type alias: one row, `=` and the type it names.
+fn alias_node(item: &ItemType, module: &[String]) -> Node {
+    let member = Member {
+        name: "=".to_string(),
+        ty: types::clip(types::display(&item.ty)),
+        references: types::references(&item.ty),
+    };
+
+    node(&item.ident, Kind::Alias, module, vec![member])
+}
+
+/// A box with no supertraits.
+fn node(name: &syn::Ident, kind: Kind, module: &[String], members: Vec<Member>) -> Node {
+    Node { name: name.to_string(), kind, module: module.to_vec(), members, bounds: Vec::new() }
+}
+
+/// The `impl Trait for Type` block `item`, or `None` for an inherent `impl Type` or a block for a
+/// type that is not a plain name (`impl Trait for &[T]`).
+fn impl_of(item: &ItemImpl, module: &[String]) -> Option<Impl> {
+    let (_, path, _) = item.trait_.as_ref()?;
+    let segment = path.segments.last()?;
+    let self_name = type_name(&item.self_ty)?;
+
+    let mut args = Vec::new();
+
+    if let syn::PathArguments::AngleBracketed(angle) = &segment.arguments {
+        for argument in &angle.args {
+            if let syn::GenericArgument::Type(ty) = argument {
+                args.extend(types::references(ty));
+            }
+        }
+    }
+
+    Some(Impl { module: module.to_vec(), trait_name: segment.ident.to_string(), self_name, args })
+}
+
+/// The name of a type that is a plain path, through references: `&mut Row` is `Row`.
+fn type_name(ty: &Type) -> Option<String> {
+    match ty {
+        Type::Path(path) => path.path.segments.last().map(|segment| segment.ident.to_string()),
+        Type::Reference(reference) => type_name(&reference.elem),
+        Type::Paren(paren) => type_name(&paren.elem),
+        Type::Group(group) => type_name(&group.elem),
+        _ => None,
+    }
 }

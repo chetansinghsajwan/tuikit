@@ -1,7 +1,8 @@
 //! The `erd` binary: entity-relationship diagrams of the types in the toolkit's libraries. It
-//! reads each crate's source (no compiling, so it runs on stable Rust), takes every public struct
-//! and enum, and draws an arrow from each field or variant to the type of the same crate it
-//! holds. The API docs publish the pictures next to rustdoc's pages (`task doc`).
+//! reads each crate's source (no compiling, so it runs on stable Rust), takes every public struct,
+//! enum, trait and type alias, and draws arrows for what a field or variant holds, what a type
+//! implements, what a trait extends and what converts into what, all within the same crate. The
+//! API docs publish the pictures next to rustdoc's pages (`task doc`).
 
 mod discover;
 mod dot;
