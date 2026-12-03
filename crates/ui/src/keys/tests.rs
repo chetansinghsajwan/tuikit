@@ -123,20 +123,26 @@ fn rebind_fails_on_an_unknown_command_or_an_unparsable_key_and_changes_nothing()
     assert_eq!(m.feed(&k('n')), Feed::Unbound, "no key of a failed rebind is applied");
 }
 
-#[test]
-#[should_panic(expected = "which is not a command")]
-fn a_default_binding_for_no_command_panics() {
-    let bindings = [DefaultBinding { id: "nope", keys: &["x"] }];
+/// What `Keymap::try_new` says about `bindings`, which a test cannot get from `new`'s panic on a
+/// platform where a panic does not unwind (the macOS runners abort instead).
+fn mistake_in(bindings: &[DefaultBinding]) -> String {
     let _ = crate::config::init_default();
-    Keymap::new("space", &Commands::of(&COMMANDS, &bindings), &GROUPS);
+    match Keymap::try_new("space", &Commands::of(&COMMANDS, bindings), &GROUPS) {
+        Ok(_) => String::new(),
+        Err(mistake) => mistake,
+    }
 }
 
 #[test]
-#[should_panic(expected = "is not a key")]
-fn a_default_key_that_does_not_parse_panics() {
-    let bindings = [DefaultBinding { id: "nav.down", keys: &["ctrl-"] }];
-    let _ = crate::config::init_default();
-    Keymap::new("space", &Commands::of(&COMMANDS, &bindings), &GROUPS);
+fn a_default_binding_for_no_command_is_a_mistake() {
+    let mistake = mistake_in(&[DefaultBinding { id: "nope", keys: &["x"] }]);
+    assert!(mistake.contains("which is not a command"), "{mistake}");
+}
+
+#[test]
+fn a_default_key_that_does_not_parse_is_a_mistake() {
+    let mistake = mistake_in(&[DefaultBinding { id: "nav.down", keys: &["ctrl-"] }]);
+    assert!(mistake.contains("is not a key"), "{mistake}");
 }
 
 #[test]

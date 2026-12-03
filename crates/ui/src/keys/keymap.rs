@@ -70,8 +70,18 @@ impl Keymap {
     /// not parse, or a default binding for a command that is not in `commands`. They are mistakes
     /// in the code, and `Commands::problems` finds them in the tool's tests.
     pub fn new(leader: &str, commands: &Commands, groups: &[Group]) -> Keymap {
+        Self::try_new(leader, commands, groups).unwrap_or_else(|mistake| panic!("{mistake}"))
+    }
+
+    /// `new` that reports a mistake in the tool's own tables instead of panicking, so a test can
+    /// check the message without depending on unwinding.
+    pub(crate) fn try_new(
+        leader: &str,
+        commands: &Commands,
+        groups: &[Group],
+    ) -> Result<Keymap, String> {
         let tool_leader =
-            Chord::parse(leader).unwrap_or_else(|| panic!("the leader {leader} is not a key"));
+            Chord::parse(leader).ok_or_else(|| format!("the leader {leader} is not a key"))?;
         let mut problems = Vec::new();
         let leader = match crate::config::get().leader.as_deref() {
             Some(word) => Chord::parse(word).unwrap_or_else(|| {
@@ -94,21 +104,19 @@ impl Keymap {
         for g in groups {
             let seq = map
                 .sequence(g.prefix)
-                .unwrap_or_else(|| panic!("the group prefix {} is not a key sequence", g.prefix));
+                .ok_or_else(|| format!("the group prefix {} is not a key sequence", g.prefix))?;
             map.groups.push((seq, g.name));
         }
 
         for b in &commands.default_bindings {
-            assert!(
-                map.commands.iter().any(|a| a.id == b.id),
-                "a default binding for {}, which is not a command",
-                b.id
-            );
+            if !map.commands.iter().any(|a| a.id == b.id) {
+                return Err(format!("a default binding for {}, which is not a command", b.id));
+            }
 
             for k in b.keys {
-                let seq = map.sequence(k).unwrap_or_else(|| {
-                    panic!("{} has the default key {k}, which is not a key", b.id)
-                });
+                let seq = map.sequence(k).ok_or_else(|| {
+                    format!("{} has the default key {k}, which is not a key", b.id)
+                })?;
                 map.bindings.push((seq, b.id));
             }
         }
@@ -117,7 +125,7 @@ impl Keymap {
         for problem in &map.problems {
             log::warn!("config: {problem}");
         }
-        map
+        Ok(map)
     }
 
     /// What in the user's configuration could not be applied (an unparsable key or leader), one
