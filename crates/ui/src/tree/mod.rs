@@ -281,7 +281,7 @@ pub fn line_counts(
     }
 }
 
-/// What a tool passes to [`file_row`]: the content of one row of a file tree and which optional
+/// What a tool passes to [`file_row_line`]: the content of one row of a file tree and which optional
 /// parts it wants. The structure and the drawing are the toolkit's; a tool never draws this row
 /// itself. A part left at its default is simply not shown.
 #[derive(Default)]

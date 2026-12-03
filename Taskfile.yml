@@ -36,11 +36,19 @@ tasks:
     desc: Lint the Rust code. Runs on every platform because some code is platform-specific.
     cmds:
       - cargo clippy --workspace --all-targets --locked -- -D warnings
+  doc:
+    desc: Build the API docs of every library into target/doc. A broken link fails the build.
+    env:
+      RUSTDOCFLAGS: -D warnings
+    cmds:
+      # Libraries only: a tool's binary has the name of its library and would overwrite its pages.
+      - cargo doc --workspace --lib --no-deps --locked
   check:
     desc: Check formatting and lint. CI and pre-push call this.
     cmds:
       - treefmt --fail-on-change
       - task: clippy
+      - task: doc
       - statix check .
       - deadnix --fail .
       - taplo lint

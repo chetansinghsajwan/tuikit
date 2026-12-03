@@ -1,0 +1,48 @@
+name: Docs
+# The API docs of every library, published to GitHub Pages on each push to main.
+on:
+  push:
+    branches: [main]
+env:
+  CARGO_TERM_COLOR: always
+# The jobs only read the repository. The deploy job asks for the Pages permissions itself.
+permissions:
+  contents: read
+# Pages takes one deploy at a time; a newer one replaces a waiting older one, but a running deploy
+# is never cut short.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    name: build docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Build
+        run: nix develop --command task doc
+      # rustdoc's pages sit under `target/doc`; its root has no index, so redirect to the first crate.
+      - name: Add an index
+        run: echo '<meta http-equiv="refresh" content="0; url=ui/index.html">' > target/doc/index.html
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: target/doc
+  deploy:
+    name: deploy to pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
