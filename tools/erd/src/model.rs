@@ -150,9 +150,52 @@ impl Use {
     }
 }
 
+/// Where a crate sits in the workspace, which is how the docs group it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Category {
+    /// A shared building block (`crates/`).
+    Library,
+
+    /// An editor panel (`crates/panels/`).
+    Panel,
+
+    /// A tool: its library part (`tools/`).
+    Tool,
+}
+
+impl Category {
+    /// Every category, in the order the docs list them.
+    pub(crate) const ALL: [Category; 3] = [Category::Library, Category::Panel, Category::Tool];
+
+    /// The heading of the group.
+    pub(crate) fn title(self) -> &'static str {
+        match self {
+            Category::Library => "Libraries",
+            Category::Panel => "Panels",
+            Category::Tool => "Tools",
+        }
+    }
+
+    /// One line on what the group is.
+    pub(crate) fn blurb(self) -> &'static str {
+        match self {
+            Category::Library => {
+                "The shared building blocks every tool and the editor are made of."
+            }
+            Category::Panel => "Panels the editor embeds, each independent of any one editor.",
+            Category::Tool => "The programs. What a tool exposes as a library is documented here.",
+        }
+    }
+}
+
 /// A library crate and what it declares.
 #[derive(Clone, Debug)]
 pub(crate) struct Crate {
+    pub(crate) category: Category,
+
+    /// The first sentence of the crate's own docs, or empty when it has none.
+    pub(crate) summary: String,
+
     /// The name the diagram is drawn under: the package name without `tuikit-`.
     pub(crate) name: String,
 

@@ -1,12 +1,16 @@
-//! The page that shows every crate's diagram.
+//! The page that shows every crate's diagram, grouped like the rest of the docs.
 
 use crate::error::Error;
+use crate::model::Category;
+use crate::style;
 use std::fs;
 use std::path::Path;
 
 /// One crate's diagram on the page.
 pub(crate) struct Entry {
     pub(crate) name: String,
+
+    pub(crate) category: Category,
 
     /// The picture's file name, next to the page.
     pub(crate) file: String,
@@ -16,27 +20,17 @@ pub(crate) struct Entry {
     pub(crate) arrow_count: usize,
 }
 
-/// The look of the page: the palette and fonts of `docs/rustdoc.css` (`task fonts` writes the
-/// files to `fonts/`, next to this page's folder).
+/// What this page adds to the shared style: the groups, the diagrams and the legend.
 const STYLE: &str = "\
-@font-face { font-family: 'Poppins'; font-weight: 400; font-display: swap; src: url('../fonts/Poppins-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'Poppins'; font-weight: 600; font-display: swap; src: url('../fonts/Poppins-SemiBold.woff2') format('woff2'); }
-@font-face { font-family: 'JetBrainsMono Nerd Font'; font-weight: 400; font-display: swap; src: url('../fonts/JetBrainsMonoNerdFont-Regular.woff2') format('woff2'); }
-:root { color-scheme: dark; }
-body { margin: 0; background: #0b0e14; color: #e6e1cf; font: 16px/1.6 'Poppins', system-ui, sans-serif; }
-main { max-width: 1200px; margin: 0 auto; padding: 2rem 1rem 4rem; }
-a { color: #59c2ff; text-decoration: none; }
-a:hover { text-decoration: underline; }
-h1 { font-size: 1.6rem; font-weight: 600; margin: 0 0 .25rem; }
-h2 { font-size: 1.2rem; font-weight: 600; margin: 2.5rem 0 .75rem; padding-bottom: .4rem; border-bottom: 1px solid #252b37; }
-h2 small, .note { color: #7b8794; font-weight: normal; }
-nav { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 1rem 0; }
+nav { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 1rem 0; align-items: baseline; }
+nav strong { color: #7b8794; font-weight: 600; }
+h3 { font-size: 1.05rem; font-weight: 600; margin: 2rem 0 .75rem; }
+h3 small { color: #7b8794; font-weight: normal; }
 .diagram { overflow: auto; background: #0b0e14; border: 1px solid #252b37; border-radius: 8px; padding: 1rem; }
 .diagram svg { display: block; max-width: none; height: auto; }
 .legend { list-style: none; margin: 1rem 0 0; padding: 0; color: #7b8794; font-size: .9rem; }
 .legend .mark { width: 44px; text-align: center; }
 .legend li { display: flex; align-items: center; gap: .75rem; margin: .3rem 0; }
-code { font-family: 'JetBrainsMono Nerd Font', ui-monospace, monospace; background: #1a1f29; border-radius: 4px; padding: 0 .3em; font-size: .9em; }
 ";
 
 /// What the arrows mean, drawn with the same line styles as the diagrams.
@@ -50,37 +44,44 @@ const LEGEND: &str = "\
 </ul>
 ";
 
-/// Writes `index.html` in `out_dir`, with a section per crate.
+/// Writes `index.html` in `out_dir`: the legend, then a group per category with a section per
+/// crate and its diagram inline.
 pub(crate) fn write_index(out_dir: &Path, entries: &[Entry]) -> Result<(), Error> {
-    let mut html = String::from("<!doctype html>\n<html lang=\"en\">\n<head>\n");
-    html.push_str("<meta charset=\"utf-8\">\n");
-    html.push_str("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n");
-    html.push_str("<title>Type diagrams</title>\n");
-    html.push_str(&format!("<style>\n{STYLE}</style>\n</head>\n<body>\n<main>\n"));
+    let mut html = style::head("Type diagrams", "..", STYLE);
+
     html.push_str("<h1>Type diagrams</h1>\n");
     html.push_str("<p class=\"note\">The public structs, enums, traits and type aliases of each library, grouped by module. A row is a field, a variant or a method.</p>\n");
     html.push_str(LEGEND);
 
-    html.push_str("<nav>\n");
-    for entry in entries {
-        html.push_str(&format!("<a href=\"#{0}\">{0}</a>\n", entry.name));
+    for category in Category::ALL {
+        let group: Vec<&Entry> =
+            entries.iter().filter(|entry| entry.category == category).collect();
+
+        if group.is_empty() {
+            continue;
+        }
+
+        html.push_str(&format!("<h2 id=\"{0}\">{0}</h2>\n<nav>\n", category.title()));
+        for entry in &group {
+            html.push_str(&format!("<a href=\"#{0}\">{0}</a>\n", entry.name));
+        }
+        html.push_str("</nav>\n");
+
+        for entry in group {
+            let path = out_dir.join(&entry.file);
+            let svg = fs::read_to_string(&path).map_err(|source| Error::io(&path, source))?;
+
+            html.push_str(&format!(
+                "<section id=\"{name}\">\n<h3>{name} <small>{types} types, {arrows} arrows</small></h3>\n<div class=\"diagram\">{svg}</div>\n</section>\n",
+                name = entry.name,
+                types = entry.type_count,
+                arrows = entry.arrow_count,
+                svg = markup(&svg)
+            ));
+        }
     }
-    html.push_str("</nav>\n");
 
-    for entry in entries {
-        let path = out_dir.join(&entry.file);
-        let svg = fs::read_to_string(&path).map_err(|source| Error::io(&path, source))?;
-
-        html.push_str(&format!(
-            "<section id=\"{name}\">\n<h2>{name} <small>{types} types, {arrows} arrows</small></h2>\n<div class=\"diagram\">{svg}</div>\n</section>\n",
-            name = entry.name,
-            types = entry.type_count,
-            arrows = entry.arrow_count,
-            svg = markup(&svg)
-        ));
-    }
-
-    html.push_str("</main>\n</body>\n</html>\n");
+    html.push_str(style::FOOT);
 
     let path = out_dir.join("index.html");
     fs::write(&path, html).map_err(|source| Error::io(&path, source))

@@ -1,6 +1,7 @@
 //! Finding the library crates below a folder, so the task passes `crates` and does not list them.
 
 use crate::error::Error;
+use crate::model::Category;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -17,6 +18,8 @@ pub(crate) struct Library {
     pub(crate) lib_name: String,
 
     pub(crate) dir: PathBuf,
+
+    pub(crate) category: Category,
 
     /// The packages it depends on.
     pub(crate) dependencies: Vec<String>,
@@ -91,5 +94,27 @@ fn read_library(dir: &Path, manifest: &Path) -> Result<Library, Error> {
         .unwrap_or_default();
 
     let name = package.strip_prefix("tuikit-").unwrap_or(&package).to_string();
-    Ok(Library { name, package, lib_name, dir: dir.to_path_buf(), dependencies })
+
+    Ok(Library {
+        name,
+        package,
+        lib_name,
+        dir: dir.to_path_buf(),
+        category: category_of(dir),
+        dependencies,
+    })
+}
+
+/// The group a crate belongs to, from where it sits: below `tools` it is a tool, below `panels` a
+/// panel, anywhere else a library.
+pub(crate) fn category_of(dir: &Path) -> Category {
+    let below = |name: &str| dir.components().any(|part| part.as_os_str() == name);
+
+    if below("tools") {
+        Category::Tool
+    } else if below("panels") {
+        Category::Panel
+    } else {
+        Category::Library
+    }
 }

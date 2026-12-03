@@ -7,11 +7,13 @@
 mod discover;
 mod dot;
 mod error;
+mod front;
 mod link;
 mod model;
 mod page;
 mod render;
 mod scan;
+mod style;
 mod types;
 
 #[cfg(test)]
@@ -35,6 +37,11 @@ struct Cli {
     /// Where the diagrams and `index.html` go.
     #[arg(long, short, default_value = "target/doc/erd")]
     out: PathBuf,
+
+    /// Also write the front page of the docs here: every crate grouped as libraries, panels and
+    /// tools, with links to its API and its diagram.
+    #[arg(long)]
+    front_page: Option<PathBuf>,
 
     /// What to write. `svg` and `png` need Graphviz (`dot`).
     #[arg(long, short, value_enum, default_value = "svg")]
@@ -92,6 +99,7 @@ fn run(cli: Cli) -> Result<(), Error> {
 
         entries.push(page::Entry {
             name: krate.name.clone(),
+            category: krate.category,
             file: file_name(&picture),
             type_count: krate.nodes.len(),
             arrow_count: links.edges.len(),
@@ -100,6 +108,11 @@ fn run(cli: Cli) -> Result<(), Error> {
 
     if cli.format == Format::Svg {
         page::write_index(&cli.out, &entries)?;
+    }
+
+    if let Some(front_page) = &cli.front_page {
+        let drawn = entries.iter().map(|entry| entry.name.clone()).collect();
+        front::write(front_page, &crates, &drawn)?;
     }
 
     println!("erd: drew {} crates into {}", entries.len(), cli.out.display());

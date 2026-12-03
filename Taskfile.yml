@@ -50,10 +50,10 @@ tasks:
       # toolchain accepts with `RUSTC_BOOTSTRAP=1`; only the docs are built this way, never the code
       # that ships.
       - env RUSTC_BOOTSTRAP=1 cargo doc --workspace --lib --no-deps --locked -Zunstable-options -Zrustdoc-scrape-examples
-      # The type diagrams (`erd`) go next to rustdoc's pages, with a front page that links both.
-      - cargo run --locked --quiet -p tuikit-erd -- crates tools --out target/doc/erd
+      # The type diagrams (`erd`) go next to rustdoc's pages, and so does the front page, which
+      # groups the crates (libraries, panels, tools) and links their API and diagram.
+      - cargo run --locked --quiet -p tuikit-erd -- crates tools --out target/doc/erd --front-page target/doc/index.html
       - task: fonts
-      - cp docs/index.html target/doc/index.html
   fonts:
     desc: Copy the fonts of the docs (Poppins, JetBrains Mono Nerd Font) into target/doc/fonts as WOFF2.
     cmds:

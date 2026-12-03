@@ -3,10 +3,10 @@
 use crate::discover;
 use crate::dot;
 use crate::link::{self, Edge, EdgeKind, End, Links};
-use crate::model::{Cardinality, Crate, Kind, Requirement};
+use crate::model::{Cardinality, Category, Crate, Kind, Requirement};
 use crate::scan::items_in;
 use crate::types;
-use crate::{page, render};
+use crate::{front, page, render, style};
 use std::fs;
 
 /// The boxes in `source` the way the generator reads a crate's root module.
@@ -28,6 +28,8 @@ fn workspace(parts: &[(&str, &[&str], &str)]) -> Vec<Crate> {
             let items = items_in(source, &[], false).unwrap();
 
             Crate {
+                category: Category::Library,
+                summary: String::new(),
                 name: name.to_string(),
                 lib_name: name.to_string(),
                 dependencies: dependencies.iter().map(ToString::to_string).collect(),
@@ -544,4 +546,85 @@ fn the_svg_text_is_drawn_in_the_page_font() {
 
     assert!(text.contains("JetBrainsMono Nerd Font"));
     assert!(!text.contains("Courier"));
+}
+
+#[test]
+fn a_crate_is_grouped_by_where_it_sits() {
+    use std::path::Path;
+
+    let category = |dir: &str| discover::category_of(Path::new(dir));
+
+    assert_eq!(category("crates/ui"), Category::Library);
+    assert_eq!(category("crates/panels/git-panel"), Category::Panel);
+    assert_eq!(category("tools/gu"), Category::Tool);
+    assert_eq!(category("tools/nu/core"), Category::Tool);
+}
+
+#[test]
+fn the_summary_is_the_first_sentence_of_the_crate_docs() {
+    let source = "//! The app runner: the terminal and the loop. A tool implements `App`.\n//!\n//! More.\n\npub struct A;";
+
+    assert_eq!(
+        crate::scan::summary_of(source).unwrap(),
+        "The app runner: the terminal and the loop."
+    );
+}
+
+#[test]
+fn a_summary_spans_the_lines_of_its_paragraph_and_may_be_missing() {
+    let two_lines = "//! One sentence that\n//! goes on.\n";
+
+    assert_eq!(crate::scan::summary_of(two_lines).unwrap(), "One sentence that goes on.");
+    assert_eq!(crate::scan::summary_of("pub struct A;").unwrap(), "");
+}
+
+#[test]
+fn a_long_summary_is_cut() {
+    let source = format!("//! {}\n", "word ".repeat(80));
+    let summary = crate::scan::summary_of(&source).unwrap();
+
+    assert_eq!(summary.chars().count(), 200);
+    assert!(summary.ends_with('…'));
+}
+
+#[test]
+fn backticks_become_code_and_everything_is_escaped() {
+    assert_eq!(
+        style::inline_code("use `App<T>` & more"),
+        "use <code>App&lt;T&gt;</code> &amp; more"
+    );
+}
+
+#[test]
+fn the_front_page_groups_crates_and_links_diagrams_only_for_drawn_ones() {
+    let mut crates = workspace(&[("ui", &[], ""), ("gu", &[], ""), ("git_panel", &[], "")]);
+    crates[0].summary = "Shared design.".into();
+    crates[1].category = Category::Tool;
+    crates[2].category = Category::Panel;
+    let drawn = std::iter::once("ui".to_string()).collect();
+
+    let dir = std::env::temp_dir().join(format!("erd-front-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("index.html");
+    front::write(&path, &crates, &drawn).unwrap();
+    let html = fs::read_to_string(&path).unwrap();
+    fs::remove_dir_all(&dir).unwrap();
+
+    let libraries = html.find("<h2>Libraries</h2>").unwrap();
+    let panels = html.find("<h2>Panels</h2>").unwrap();
+    let tools = html.find("<h2>Tools</h2>").unwrap();
+    assert!(libraries < panels && panels < tools);
+    assert!(html.contains("Shared design."));
+    assert!(html.contains("href=\"erd/index.html#ui\""));
+    assert!(!html.contains("erd/index.html#gu"));
+    assert!(html.contains("href=\"gu/index.html\""));
+}
+
+#[test]
+fn a_summary_that_starts_with_the_crate_name_drops_it() {
+    use crate::scan::without_own_name;
+
+    assert_eq!(without_own_name("`ui`: shared design.", &["ui"]), "Shared design.");
+    assert_eq!(without_own_name("The app runner.", &["app"]), "The app runner.");
+    assert_eq!(without_own_name("`git_panel`: a panel.", &["git-panel", "git_panel"]), "A panel.");
 }

@@ -48,6 +48,8 @@ pub(crate) fn scan_crate(
     nodes.sort_by(|a, b| (&a.module, &a.name).cmp(&(&b.module, &b.name)));
 
     Ok(Crate {
+        category: library.category,
+        summary: crate_summary(&src.join("lib.rs"), &[&library.name, &library.lib_name])?,
         name: library.name.clone(),
         lib_name: library.lib_name.clone(),
         dependencies,
@@ -55,6 +57,29 @@ pub(crate) fn scan_crate(
         impls,
         uses,
     })
+}
+
+/// The first sentence of the crate docs (`//!`) at the top of `lib_rs`, or empty when there are none.
+/// `names` are what the crate is called; a sentence that starts by naming the crate (`` `ui`: ``)
+/// is shortened to what follows, since the page shows the name beside it.
+fn crate_summary(lib_rs: &Path, names: &[&str]) -> Result<String, Error> {
+    let text = fs::read_to_string(lib_rs).map_err(|source| Error::io(lib_rs, source))?;
+    let summary =
+        summary_of(&text).map_err(|source| Error::Parse { path: lib_rs.to_path_buf(), source })?;
+
+    Ok(without_own_name(&summary, names))
+}
+
+/// `summary` without a leading `` `name`: `` for one of `names`, starting with a capital again.
+pub(crate) fn without_own_name(summary: &str, names: &[&str]) -> String {
+    let rest = names.iter().find_map(|name| summary.strip_prefix(&format!("`{name}`: ")));
+
+    let Some(rest) = rest else {
+        return summary.to_string();
+    };
+
+    let mut chars = rest.chars();
+    chars.next().map_or_else(String::new, |first| first.to_uppercase().chain(chars).collect())
 }
 
 /// The `.rs` files below `dir`, in a stable order, without the tests.
@@ -362,4 +387,45 @@ fn flatten(tree: &UseTree, prefix: &mut Vec<String>, found: &mut Vec<Use>) {
         }
         UseTree::Name(_) => {}
     }
+}
+
+/// The longest a summary is shown; a longer one ends in `…`.
+const MAX_SUMMARY_WIDTH: usize = 200;
+
+/// The first sentence of the first paragraph of the crate docs in `source`, on one line.
+pub(crate) fn summary_of(source: &str) -> Result<String, syn::Error> {
+    let file = syn::parse_file(source)?;
+    let mut paragraph: Vec<String> = Vec::new();
+
+    for attr in file.attrs.iter().filter(|attr| attr.path().is_ident("doc")) {
+        let syn::Meta::NameValue(pair) = &attr.meta else { continue };
+        let syn::Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(line), .. }) = &pair.value else {
+            continue;
+        };
+
+        let line = line.value();
+        let line = line.trim();
+
+        if line.is_empty() && !paragraph.is_empty() {
+            break;
+        }
+
+        if !line.is_empty() {
+            paragraph.push(line.to_string());
+        }
+    }
+
+    let text = paragraph.join(" ");
+    let sentence = match text.find(". ") {
+        Some(end) => &text[..=end],
+        None => &text,
+    };
+
+    if sentence.chars().count() <= MAX_SUMMARY_WIDTH {
+        return Ok(sentence.to_string());
+    }
+
+    let mut short: String = sentence.chars().take(MAX_SUMMARY_WIDTH - 1).collect();
+    short.push('…');
+    Ok(short)
 }
