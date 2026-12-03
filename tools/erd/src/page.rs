@@ -47,7 +47,7 @@ const LEGEND: &str = "\
 /// Writes `index.html` in `out_dir`: the legend, then a group per category with a section per
 /// crate and its diagram inline.
 pub(crate) fn write_index(out_dir: &Path, entries: &[Entry]) -> Result<(), Error> {
-    let mut html = style::head("Type diagrams", "..", STYLE);
+    let mut html = style::head("Type diagrams", STYLE);
 
     html.push_str("<h1>Type diagrams</h1>\n");
     html.push_str("<p class=\"note\">The public structs, enums, traits and type aliases of each library, grouped by module. A row is a field, a variant or a method.</p>\n");
@@ -88,8 +88,8 @@ pub(crate) fn write_index(out_dir: &Path, entries: &[Entry]) -> Result<(), Error
 }
 
 /// The `<svg>` element of a Graphviz file, without the XML prolog and doctype that come before it,
-/// so it can sit inside the page. Inline, the page's web fonts apply to it and its links work;
-/// in an `<img>` neither would.
+/// so it can sit inside the page. Inline, its links (to the crate of a stub) work; in an `<img>`
+/// they would not.
 pub(crate) fn markup(svg: &str) -> &str {
     svg.find("<svg").map_or(svg, |start| &svg[start..])
 }

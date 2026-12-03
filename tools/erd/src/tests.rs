@@ -6,7 +6,7 @@ use crate::link::{self, Edge, EdgeKind, End, Links};
 use crate::model::{Cardinality, Category, Crate, Kind, Requirement};
 use crate::scan::items_in;
 use crate::types;
-use crate::{front, page, render, style};
+use crate::{front, page, style};
 use std::fs;
 
 /// The boxes in `source` the way the generator reads a crate's root module.
@@ -531,21 +531,6 @@ fn the_svg_is_inlined_without_its_prolog() {
         "<?xml version=\"1.0\"?>\n<!DOCTYPE svg PUBLIC \"x\" \"y\">\n<svg width=\"1\"></svg>\n";
 
     assert_eq!(page::markup(file), "<svg width=\"1\"></svg>\n");
-}
-
-#[test]
-fn the_svg_text_is_drawn_in_the_page_font() {
-    let dir = std::env::temp_dir().join(format!("erd-font-{}", std::process::id()));
-    fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("a.svg");
-    fs::write(&path, "<text font-family=\"Courier,monospace\">x</text>").unwrap();
-
-    render::use_page_font(&path).unwrap();
-    let text = fs::read_to_string(&path).unwrap();
-    fs::remove_dir_all(&dir).unwrap();
-
-    assert!(text.contains("JetBrainsMono Nerd Font"));
-    assert!(!text.contains("Courier"));
 }
 
 #[test]

@@ -53,20 +53,6 @@ tasks:
       # The type diagrams (`erd`) go next to rustdoc's pages, and so does the front page, which
       # groups the crates (libraries, panels, tools) and links their API and diagram.
       - cargo run --locked --quiet -p tuikit-erd -- crates tools --out target/doc/erd --front-page target/doc/index.html
-      - task: fonts
-  fonts:
-    desc: Copy the fonts of the docs (Poppins, JetBrains Mono Nerd Font) into target/doc/fonts as WOFF2.
-    cmds:
-      - mkdir -p target/doc/fonts
-      - |
-        set -e
-        for font in "$POPPINS_DIR/Poppins-Regular.ttf" "$POPPINS_DIR/Poppins-Medium.ttf" "$POPPINS_DIR/Poppins-SemiBold.ttf" "$JETBRAINS_NERD_DIR/JetBrainsMonoNerdFont-Regular.ttf" "$JETBRAINS_NERD_DIR/JetBrainsMonoNerdFont-Bold.ttf"; do
-          copy="target/doc/fonts/$(basename "$font")"
-          cp -f "$font" "$copy"
-          chmod u+w "$copy"
-          woff2_compress "$copy"
-          rm "$copy"
-        done
   check:
     desc: Check formatting and lint. CI and pre-push call this.
     cmds:
