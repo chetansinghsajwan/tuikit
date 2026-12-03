@@ -20,8 +20,8 @@ mod palette {
     pub(super) const ALIAS: &str = "#ffb454";
 }
 
-/// The font of every label. Graphviz knows the width of `Courier`, so its boxes fit the text, and
-/// a browser draws it in its monospace font.
+/// The font Graphviz measures every label with. It knows the width of `Courier`, so its boxes fit
+/// the text; `render` swaps in the page's font (JetBrains Mono Nerd Font, as wide) afterwards.
 const FONT: &str = "Courier";
 
 /// The boxes of one module and, nested, of the modules below it.

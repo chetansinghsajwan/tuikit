@@ -63,5 +63,22 @@ pub(crate) fn write(
 
     // The text was only the input of `dot`; the picture is what is published.
     fs::remove_file(&dot_path).map_err(|source| Error::io(&dot_path, source))?;
+
+    if format == Format::Svg {
+        use_page_font(&picture)?;
+    }
+
     Ok(picture)
+}
+
+/// The font Graphviz measures the labels with (`Courier`, which it knows) and the one the page
+/// draws them in. Both are 0.6 em wide per character, so the boxes still fit the text.
+const MEASURED_FONT: &str = "font-family=\"Courier,monospace\"";
+const PAGE_FONT: &str = "font-family=\"JetBrainsMono Nerd Font,ui-monospace,monospace\"";
+
+/// Rewrites the font of the labels in the SVG at `path` to the page's code font.
+pub(crate) fn use_page_font(path: &Path) -> Result<(), Error> {
+    let text = fs::read_to_string(path).map_err(|source| Error::io(path, source))?;
+    fs::write(path, text.replace(MEASURED_FONT, PAGE_FONT))
+        .map_err(|source| Error::io(path, source))
 }

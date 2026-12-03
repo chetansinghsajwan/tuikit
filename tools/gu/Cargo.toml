@@ -12,10 +12,12 @@ workspace = true
 
 [lib]
 name = "gu"
+doc-scrape-examples = true
 path = "src/lib.rs"
 
 [[bin]]
 name = "gu"
+doc-scrape-examples = true
 path = "src/main.rs"
 
 [dependencies]

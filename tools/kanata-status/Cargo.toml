@@ -12,10 +12,12 @@ workspace = true
 
 [lib]
 name = "kanata_status"
+doc-scrape-examples = true
 path = "src/lib.rs"
 
 [[bin]]
 name = "kanata-status"
+doc-scrape-examples = true
 path = "src/main.rs"
 
 [dependencies]

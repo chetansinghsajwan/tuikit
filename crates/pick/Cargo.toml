@@ -14,6 +14,7 @@ workspace = true
 
 [lib]
 name = "pick"
+doc-scrape-examples = true
 
 [features]
 default = ["dev-tty"]

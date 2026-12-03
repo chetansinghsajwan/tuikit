@@ -3,6 +3,78 @@
    by `task doc` (`--extend-css`) and overrides rustdoc's colour variables; rustdoc's own layout,
    search and keyboard shortcuts are untouched. */
 
+/* Fonts: Poppins for text, JetBrains Mono Nerd Font for code (both SIL OFL). `task fonts` writes
+   the files to `fonts/` next to this stylesheet. */
+@font-face {
+  font-family: "Poppins";
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/Poppins-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Poppins";
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/Poppins-Medium.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Poppins";
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/Poppins-SemiBold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrainsMono Nerd Font";
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/JetBrainsMonoNerdFont-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrainsMono Nerd Font";
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/JetBrainsMonoNerdFont-Bold.woff2") format("woff2");
+}
+
+/* rustdoc reads its text and code fonts from these two variables; its serif/sans choice sets the
+   first, so both selectors are listed. */
+:root,
+:root.sans-serif-fonts {
+  --font-family: "Poppins", system-ui, sans-serif;
+  --font-family-code: "JetBrainsMono Nerd Font", ui-monospace, monospace;
+}
+
+/* The parts rustdoc sets in its own sans font by name (copied from its stylesheet). */
+#crate-search,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.sidebar,
+rustdoc-topbar,
+.search-input,
+.search-results .result-name,
+.item-table dt > a,
+.out-of-band,
+.sub-heading,
+span.since,
+a.src,
+rustdoc-toolbar,
+summary.hideme,
+.scraped-example-list,
+.rustdoc-breadcrumbs,
+.search-switcher,
+ul.all-items,
+.deprecated-count {
+  font-family: var(--font-family);
+}
+
 /* One look for both dark themes rustdoc offers (`dark`, `ayu`); `light` stays rustdoc's. */
 :root[data-theme="dark"],
 :root[data-theme="ayu"] {

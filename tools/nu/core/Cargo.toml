@@ -11,6 +11,7 @@ readme.workspace = true
 
 [lib]
 name = "nu_core"
+doc-scrape-examples = true
 
 [lints]
 workspace = true

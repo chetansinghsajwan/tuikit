@@ -12,10 +12,12 @@ workspace = true
 
 [[bin]]
 name = "mdexport"
+doc-scrape-examples = true
 path = "src/main.rs"
 
 [lib]
 name = "mdexport"
+doc-scrape-examples = true
 path = "src/lib.rs"
 
 [dependencies]

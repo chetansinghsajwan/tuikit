@@ -14,6 +14,7 @@ workspace = true
 
 [lib]
 name = "files"
+doc-scrape-examples = true
 
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = [

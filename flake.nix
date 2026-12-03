@@ -144,6 +144,10 @@
         pkgs = nixpkgs.legacyPackages.${sys};
       in {
         default = pkgs.mkShell {
+          # Where `task fonts` finds the fonts of the docs.
+          POPPINS_DIR = "${pkgs.poppins}/share/fonts/truetype";
+          JETBRAINS_NERD_DIR = "${pkgs.nerd-fonts.jetbrains-mono}/share/fonts/truetype/NerdFonts/JetBrainsMono";
+
           packages = with pkgs; [
             cargo
             rustc
@@ -171,8 +175,12 @@
             zizmor
             typos
 
-            # API docs: `erd` draws its type diagrams with Graphviz.
+            # API docs: `erd` draws its type diagrams with Graphviz, and the pages use these fonts
+            # (`task fonts` turns them into WOFF2).
             graphviz
+            poppins
+            nerd-fonts.jetbrains-mono
+            woff2
 
             # Tests and vulnerability scanners.
             cargo-nextest

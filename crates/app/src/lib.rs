@@ -254,6 +254,39 @@ use commands::{DYNAMIC_TABS, LOG_GROUP, LOGS, NAV, RUNNER, TAB_GROUP, TABS};
 /// whole of a tool's `main`. It loads the shared config of `tool` (printing what is wrong with
 /// it), calls `App::init`, runs the app until it quits, and returns what `App::finish` says. A
 /// failure at any step is printed as `tool: message` and exits with 2.
+///
+/// # Example
+///
+/// A tool is an `App` and a `main` that hands it to this function. This one draws nothing and
+/// quits on its first command:
+///
+/// ```no_run
+/// use app::{App, Host, Request};
+/// use ratatui::buffer::Buffer;
+/// use ratatui::layout::Rect;
+/// use ui::Context;
+///
+/// struct Hello;
+///
+/// impl App for Hello {
+///     type Args = ();
+///     type Error = std::convert::Infallible;
+///
+///     fn init(_args: ()) -> Result<Self, Self::Error> {
+///         Ok(Hello)
+///     }
+///
+///     fn render(&mut self, _cx: &Context, _area: Rect, _buf: &mut Buffer) {}
+///
+///     fn run_command(&mut self, _id: &'static str, _host: &mut dyn Host) -> Request {
+///         Request::Quit
+///     }
+/// }
+///
+/// fn main() -> std::process::ExitCode {
+///     app::main::<Hello>("hello", ())
+/// }
+/// ```
 pub fn main<A: App>(tool: &'static str, args: A::Args) -> std::process::ExitCode {
     let problems = ui::config::init(tool);
     for problem in &problems {
@@ -279,7 +312,8 @@ pub fn main<A: App>(tool: &'static str, args: A::Args) -> std::process::ExitCode
 }
 
 /// Runs `app` on the terminal until it quits and always restores the terminal afterwards. `main`
-/// calls it; call it yourself only to run another app after the first, as `cb` does after a delete.
+/// calls it; call it yourself only to run another app after the first (to show a list again after
+/// an entry was deleted, say).
 pub fn run<A: App>(tool: &'static str, app: &mut A) -> io::Result<()> {
     let mut dispatcher = Dispatcher::new(app);
     let mut term = open()?;

@@ -12,6 +12,7 @@ workspace = true
 
 [[bin]]
 name = "fe"
+doc-scrape-examples = true
 path = "src/main.rs"
 
 [dependencies]

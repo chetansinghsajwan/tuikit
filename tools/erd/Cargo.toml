@@ -12,6 +12,7 @@ workspace = true
 
 [[bin]]
 name = "erd"
+doc-scrape-examples = true
 path = "src/main.rs"
 
 [dependencies]

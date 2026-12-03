@@ -22,6 +22,8 @@ tasks:
       # A git hook (pre-push) exports GIT_DIR and friends; the tests run git in temporary repos, and
       # with those set their `git init` and commits would land in this repo instead.
       - env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_PREFIX cargo nextest run --workspace --locked --no-tests=pass
+      # nextest does not run doctests, so the examples in the docs are built (and run, unless `no_run`) here.
+      - env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_PREFIX cargo test --doc --workspace --locked
   scan:
     desc: Run the vulnerability scanners.
     cmds:
@@ -43,10 +45,28 @@ tasks:
       RUSTDOCFLAGS: -D warnings --extend-css docs/rustdoc.css --default-theme=dark
     cmds:
       # Libraries only: a tool's binary has the name of its library and would overwrite its pages.
-      - cargo doc --workspace --lib --no-deps --locked
+      # Scraped examples add "Examples found in repository" (the calls to an item, from every library
+      # and binary) to its page. rustdoc still has that behind unstable flags, which the stable
+      # toolchain accepts with `RUSTC_BOOTSTRAP=1`; only the docs are built this way, never the code
+      # that ships.
+      - env RUSTC_BOOTSTRAP=1 cargo doc --workspace --lib --no-deps --locked -Zunstable-options -Zrustdoc-scrape-examples
       # The type diagrams (`erd`) go next to rustdoc's pages, with a front page that links both.
       - cargo run --locked --quiet -p tuikit-erd -- crates tools --out target/doc/erd
+      - task: fonts
       - cp docs/index.html target/doc/index.html
+  fonts:
+    desc: Copy the fonts of the docs (Poppins, JetBrains Mono Nerd Font) into target/doc/fonts as WOFF2.
+    cmds:
+      - mkdir -p target/doc/fonts
+      - |
+        set -e
+        for font in "$POPPINS_DIR/Poppins-Regular.ttf" "$POPPINS_DIR/Poppins-Medium.ttf" "$POPPINS_DIR/Poppins-SemiBold.ttf" "$JETBRAINS_NERD_DIR/JetBrainsMonoNerdFont-Regular.ttf" "$JETBRAINS_NERD_DIR/JetBrainsMonoNerdFont-Bold.ttf"; do
+          copy="target/doc/fonts/$(basename "$font")"
+          cp -f "$font" "$copy"
+          chmod u+w "$copy"
+          woff2_compress "$copy"
+          rm "$copy"
+        done
   check:
     desc: Check formatting and lint. CI and pre-push call this.
     cmds:

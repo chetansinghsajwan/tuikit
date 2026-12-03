@@ -16,23 +16,27 @@ pub(crate) struct Entry {
     pub(crate) arrow_count: usize,
 }
 
-/// The look of the page: the palette of `docs/rustdoc.css`.
+/// The look of the page: the palette and fonts of `docs/rustdoc.css` (`task fonts` writes the
+/// files to `fonts/`, next to this page's folder).
 const STYLE: &str = "\
+@font-face { font-family: 'Poppins'; font-weight: 400; font-display: swap; src: url('../fonts/Poppins-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 600; font-display: swap; src: url('../fonts/Poppins-SemiBold.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrainsMono Nerd Font'; font-weight: 400; font-display: swap; src: url('../fonts/JetBrainsMonoNerdFont-Regular.woff2') format('woff2'); }
 :root { color-scheme: dark; }
-body { margin: 0; background: #0b0e14; color: #e6e1cf; font: 16px/1.6 system-ui, sans-serif; }
+body { margin: 0; background: #0b0e14; color: #e6e1cf; font: 16px/1.6 'Poppins', system-ui, sans-serif; }
 main { max-width: 1200px; margin: 0 auto; padding: 2rem 1rem 4rem; }
 a { color: #59c2ff; text-decoration: none; }
 a:hover { text-decoration: underline; }
-h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
-h2 { font-size: 1.2rem; margin: 2.5rem 0 .75rem; padding-bottom: .4rem; border-bottom: 1px solid #252b37; }
+h1 { font-size: 1.6rem; font-weight: 600; margin: 0 0 .25rem; }
+h2 { font-size: 1.2rem; font-weight: 600; margin: 2.5rem 0 .75rem; padding-bottom: .4rem; border-bottom: 1px solid #252b37; }
 h2 small, .note { color: #7b8794; font-weight: normal; }
 nav { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 1rem 0; }
 .diagram { overflow: auto; background: #0b0e14; border: 1px solid #252b37; border-radius: 8px; padding: 1rem; }
-.diagram img { display: block; max-width: none; }
+.diagram svg { display: block; max-width: none; height: auto; }
 .legend { list-style: none; margin: 1rem 0 0; padding: 0; color: #7b8794; font-size: .9rem; }
 .legend .mark { width: 44px; text-align: center; }
 .legend li { display: flex; align-items: center; gap: .75rem; margin: .3rem 0; }
-code { background: #1a1f29; border-radius: 4px; padding: 0 .3em; }
+code { font-family: 'JetBrainsMono Nerd Font', ui-monospace, monospace; background: #1a1f29; border-radius: 4px; padding: 0 .3em; font-size: .9em; }
 ";
 
 /// What the arrows mean, drawn with the same line styles as the diagrams.
@@ -64,12 +68,15 @@ pub(crate) fn write_index(out_dir: &Path, entries: &[Entry]) -> Result<(), Error
     html.push_str("</nav>\n");
 
     for entry in entries {
+        let path = out_dir.join(&entry.file);
+        let svg = fs::read_to_string(&path).map_err(|source| Error::io(&path, source))?;
+
         html.push_str(&format!(
-            "<section id=\"{name}\">\n<h2>{name} <small>{types} types, {arrows} arrows</small></h2>\n<div class=\"diagram\"><a href=\"{file}\"><img src=\"{file}\" alt=\"Types of {name} and how they hold each other\"></a></div>\n</section>\n",
+            "<section id=\"{name}\">\n<h2>{name} <small>{types} types, {arrows} arrows</small></h2>\n<div class=\"diagram\">{svg}</div>\n</section>\n",
             name = entry.name,
             types = entry.type_count,
             arrows = entry.arrow_count,
-            file = entry.file
+            svg = markup(&svg)
         ));
     }
 
@@ -77,4 +84,11 @@ pub(crate) fn write_index(out_dir: &Path, entries: &[Entry]) -> Result<(), Error
 
     let path = out_dir.join("index.html");
     fs::write(&path, html).map_err(|source| Error::io(&path, source))
+}
+
+/// The `<svg>` element of a Graphviz file, without the XML prolog and doctype that come before it,
+/// so it can sit inside the page. Inline, the page's web fonts apply to it and its links work;
+/// in an `<img>` neither would.
+pub(crate) fn markup(svg: &str) -> &str {
+    svg.find("<svg").map_or(svg, |start| &svg[start..])
 }

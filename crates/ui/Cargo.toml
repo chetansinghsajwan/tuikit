@@ -14,6 +14,7 @@ workspace = true
 
 [lib]
 name = "ui"
+doc-scrape-examples = true
 
 [dependencies]
 ignore.workspace = true
