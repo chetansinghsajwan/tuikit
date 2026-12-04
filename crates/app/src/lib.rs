@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 use ui::Theme;
 use ui::components::footer::{Footer, Notice};
 use ui::components::{Component, Context};
-use ui::keys::{Commands, Feed, Group, Help, Keymap, Menu, Row, choose, render_menu};
+use ui::keys::{Commands, Feed, Group, Help, Keymap, Menu, Row, render_menu};
 
 pub use ui::core::{
     NAV_BINDINGS, NAV_COMMANDS, Navigable, PREVIEW_BINDINGS, PREVIEW_COMMANDS, PreviewScroll,
@@ -248,9 +248,17 @@ mod binds;
 /// The runner's own commands.
 mod commands;
 
+/// The exit codes of the tools.
+pub mod exit;
+
 /// The shared commands on the log.
 mod logs;
+
+/// The command palette, with the history of the commands run from it.
+mod palette;
+
 use commands::{DYNAMIC_TABS, LOG_GROUP, LOGS, RUNNER, TAB_GROUP, TABS};
+use palette::choose;
 
 /// Starts the app `A` from `args` and turns the outcome into the exit code of the process: the
 /// whole of a tool's `main`. It loads the shared config of `tool` (printing what is wrong with
@@ -308,7 +316,7 @@ pub fn main<A: App>(tool: &'static str, args: A::Args) -> std::process::ExitCode
         Err(e) => {
             log::error!("{tool} failed: {e}");
             eprintln!("{tool}: {e}");
-            ui::exit::Exit::Failed.into()
+            exit::Exit::Failed.into()
         }
     }
 }

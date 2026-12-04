@@ -63,7 +63,7 @@ fn main() -> ExitCode {
         Ok(code) => ExitCode::from(code),
         Err(e) => {
             eprintln!("cb: {e}");
-            ui::exit::Exit::Failed.into()
+            app::exit::Exit::Failed.into()
         }
     }
 }

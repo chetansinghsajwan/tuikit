@@ -5964,6 +5964,7 @@ dependencies = [
  "ratatui",
  "serde",
  "toml 1.1.8+spec-1.1.0",
+ "tuikit-app",
  "tuikit-pv",
  "tuikit-ui",
 ]

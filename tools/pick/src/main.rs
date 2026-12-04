@@ -1,6 +1,7 @@
 //! The `pick` binary: reads candidates from stdin or a built-in source, shows the picker on the
 //! //! terminal and prints the selection to stdout.
 
+use app::exit::Exit;
 use clap::Parser;
 use pick::source::GitSource;
 use pick::{Action, Mode, PickApp, PickTool, Picker, PickerOptions, source};
@@ -8,7 +9,6 @@ use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
-use ui::exit::Exit;
 
 /// Fuzzy picker. Candidates come from stdin or `--files`; the selection is
 /// printed to stdout, one per line.

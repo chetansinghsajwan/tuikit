@@ -26,8 +26,8 @@ pub enum Outcome {
     /// Leave the panel (Esc, `q`).
     Close,
 
-    /// The user asked for the command palette: the host lists `commands()` with
-    /// `ui::keys::choose` and runs the chosen command with `run`.
+    /// The user asked for the command palette: the host lists `commands()` in its
+    /// own palette and runs the chosen command with `run`.
     Palette,
 
     /// The user asked for the keys help: the host shows `ui::keys::Help`.

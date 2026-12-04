@@ -3,11 +3,11 @@
 
 use crate::backend::Backend;
 use crate::store;
+use app::exit::Exit;
 use pick::{Action, Candidate, PickApp, PickTool, Picker, PickerOptions, PreviewFn, source};
 use ratatui::text::Line;
 use std::io;
 use std::sync::Arc;
-use ui::exit::Exit;
 
 /// One list row for an entry: the text on one line.
 fn row(text: &str) -> String {

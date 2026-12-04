@@ -9,7 +9,6 @@ pub mod components;
 pub mod config;
 pub mod core;
 pub mod dim;
-pub mod exit;
 pub mod highlight;
 pub mod icons;
 pub mod job;

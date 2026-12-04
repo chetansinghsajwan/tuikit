@@ -15,16 +15,16 @@ Applies to `fe`, `tb` (table editor), `pick`, `pv` (where interactive), `gu`, th
 
 ## Finding commands
 
-| What        | Key           | Notes                                                                                                                                          |
-| ----------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Quick Keys  | `Space`       | the leader popup: the tool's grouped commands, fixed size                                                                                      |
-| Palette     | `Space Space` | every command by name, with description and key; recently used first (20 kept per tool, `~/.local/state/ui/recent`, `UI_RECENT_FILE` moves it) |
-| Keys help   | `?`           | the keys of the current pane, searchable                                                                                                       |
-| Unbound key | any           | named in the footer (`space z is not bound`), the popup stays open                                                                             |
+| What        | Key           | Notes                                                                                                                                                                       |
+| ----------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Quick Keys  | `Space`       | the leader popup: the tool's grouped commands, fixed size                                                                                                                   |
+| Palette     | `Space Space` | every command by name, with description and key; recently used first (20 kept per tool, one file per tool in `~/.local/state/ui/recent/`, `UI_RECENT_DIR` moves the folder) |
+| Keys help   | `?`           | the keys of the current pane, searchable                                                                                                                                    |
+| Unbound key | any           | named in the footer (`space z is not bound`), the popup stays open                                                                                                          |
 
 - Single letters are for the shared verbs. Anything else tool-specific goes under the leader, so tools cannot clash.
 - Helix keeps `:` as its own command line.
-- A new tool gets recent-first by passing its name to `ui::keys::choose(tool, rows, title)`.
+- The runner opens the palette with the tool's name (`app`'s palette), so a new tool gets recent-first with no code of its own.
 
 ## Shared keys
 

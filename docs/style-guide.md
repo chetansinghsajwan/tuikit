@@ -37,10 +37,10 @@ for dependencies, gitleaks for secrets, semgrep for SAST.
   steps of a function body (setup, the work, the result). `rustfmt` neither adds nor removes these
   lines.
 - **Grouped constants:** related constants (a tool's exit codes) live in one type, not as loose
-  `const`s: `ui::exit::Exit` holds the exit codes every tool uses.
+  `const`s: `app::exit::Exit` holds the exit codes every tool uses.
 - **Docs name no consumer:** the docs of a crate never name a tool or another crate that uses it, and
   never say "used by"; the API docs show callers on each item (scraped examples). The one exception
-  is the program a function launches (`ui::keys::choose` runs `pick`), whose name is its interface.
+  is the program a function launches (the runner's palette runs `pick`), whose name is its interface.
 - **Tests:** a `#[test]` function whose name already says what it checks needs no doc comment.
 - **Comments:** prefer `//` line comments over block comments.
 - **Errors:** no `unwrap()` in production code; use `?`, or `expect` with the reason it cannot

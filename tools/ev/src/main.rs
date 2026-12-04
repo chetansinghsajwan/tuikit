@@ -1,6 +1,7 @@
 //! The `ev` binary: browse the environment variables of the current process and print the chosen `NAME=value` lines. It is a picker-style tool on the shared `pick` library; it is
 //! its own tool so that editing, origins and the like can grow here later.
 
+use app::exit::Exit;
 use clap::Parser;
 use pick::{Action, Candidate, PickApp, PickTool, Picker, PickerOptions, PreviewFn, source};
 use ratatui::style::{Modifier, Style};
@@ -11,7 +12,6 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
 use ui::Theme;
-use ui::exit::Exit;
 
 /// Browse the environment variables. The selection is printed as `NAME=value`, one per line.
 #[derive(Parser)]

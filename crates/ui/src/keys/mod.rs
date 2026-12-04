@@ -17,14 +17,13 @@ mod help;
 mod keymap;
 mod menu;
 mod palette;
-mod recent;
 
 pub use chord::{Chord, pressed};
 pub use commands::{Binding, Command, Commands, Group};
 pub use help::Help;
 pub use keymap::{Feed, Keymap, RebindError};
 pub use menu::{MENU_TITLE, MENU_WIDTH, Menu, MenuEntry, menu_height, render_menu};
-pub use palette::{Row, choose};
+pub use palette::Row;
 
 #[cfg(test)]
 mod tests;

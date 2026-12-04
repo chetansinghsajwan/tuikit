@@ -4,13 +4,13 @@
 
 mod config;
 
+use app::exit::Exit;
 use clap::Parser;
 use config::Config;
 use pv::{Options, Source, View, ansi::to_ansi, preview};
 use std::io::Read;
 use std::path::PathBuf;
 use std::process::ExitCode;
-use ui::exit::Exit;
 
 /// What to preview and how.
 #[derive(Parser)]
