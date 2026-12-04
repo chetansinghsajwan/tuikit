@@ -1,0 +1,17 @@
+[package]
+name = "tuikit-utils"
+description = "Small shared helpers for tuikit: times as people read them"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "utils"
+doc-scrape-examples = true

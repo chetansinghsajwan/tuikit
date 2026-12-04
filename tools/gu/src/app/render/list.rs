@@ -254,7 +254,7 @@ impl App {
                 }
                 let mut when = Vec::new();
                 if self.cols.show_absolute_time {
-                    when.push(format!("{:<16}", ui::time::utc(k.time)));
+                    when.push(format!("{:<16}", utils::time::utc(k.time)));
                 }
                 if self.cols.show_relative_time {
                     when.push(format!("{:>8}", ago(k.time)));

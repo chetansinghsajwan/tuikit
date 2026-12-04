@@ -80,7 +80,7 @@ pub(super) fn commit_lines(
     let mut meta = vec![
         Span::styled(info.author.clone(), fg),
         Span::styled("  ·  ", muted),
-        Span::styled(ui::time::ago(info.time), muted),
+        Span::styled(utils::time::ago(info.time), muted),
         Span::styled("  ·  ", muted),
         Span::styled(
             info.oid[..info.oid.len().min(8)].to_string(),

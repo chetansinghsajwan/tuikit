@@ -25,7 +25,6 @@ pub mod symbol;
 pub mod tabs;
 pub mod text;
 pub mod theme;
-pub mod time;
 pub mod tree;
 
 pub use components::pane::Pane;

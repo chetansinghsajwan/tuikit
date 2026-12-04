@@ -5830,6 +5830,7 @@ dependencies = [
  "tuikit-git-panel",
  "tuikit-pv",
  "tuikit-ui",
+ "tuikit-utils",
  "tuikit-watch",
 ]
 
@@ -5919,6 +5920,7 @@ dependencies = [
  "tuikit-git",
  "tuikit-pv",
  "tuikit-ui",
+ "tuikit-utils",
 ]
 
 [[package]]
@@ -5949,6 +5951,7 @@ dependencies = [
  "syntect",
  "tuikit-git",
  "tuikit-ui",
+ "tuikit-utils",
  "two-face 0.5.2+bat-0.26.1",
  "unicode-width",
 ]
@@ -6024,6 +6027,10 @@ dependencies = [
  "tui-input",
  "unicode-width",
 ]
+
+[[package]]
+name = "tuikit-utils"
+version = "0.1.0"
 
 [[package]]
 name = "tuikit-watch"

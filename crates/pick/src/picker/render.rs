@@ -41,7 +41,7 @@ impl Picker {
             ));
         }
         if self.timestamps {
-            let age = cand.time.map(ui::time::ago).unwrap_or_default();
+            let age = cand.time.map(utils::time::ago).unwrap_or_default();
             spans.push(Span::styled(
                 format!("{age:>8}  "),
                 Style::new().fg(theme.colors.muted.into()),

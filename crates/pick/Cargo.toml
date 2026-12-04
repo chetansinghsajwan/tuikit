@@ -35,3 +35,4 @@ tuikit-app.workspace = true
 tuikit-git.workspace = true
 tuikit-pv.workspace = true
 tuikit-ui.workspace = true
+tuikit-utils.workspace = true

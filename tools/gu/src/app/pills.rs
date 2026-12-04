@@ -121,5 +121,5 @@ pub(super) fn author_color(theme: &Theme, name: &str) -> ratatui::style::Color {
 
 /// `now`, `5m ago`, `4h ago`, ... for a commit time in seconds since the epoch.
 pub(super) fn ago(time: i64) -> String {
-    ui::time::ago(time)
+    utils::time::ago(time)
 }

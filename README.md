@@ -29,6 +29,7 @@ A terminal UI toolkit in Rust (on [ratatui](https://ratatui.rs)) and the tools b
 | `tuikit-symbols-panel`     | Editor-independent symbols panel                              |
 | `tuikit-tb`                | Table editing library                                         |
 | `tuikit-ui`                | Shared design: theme, keys, config, lists, prompts, animation |
+| `tuikit-utils`             | Small shared helpers: times as people read them               |
 | `tuikit-watch`             | Folder watch: native file events, debounced                   |
 
 Libraries live in `crates/`, the panels (`tuikit-*-panel`) in `crates/panels/`, the tools (`tuikit-<tool>` packages, binaries with the short names above) in `tools/`. In code the libraries keep their short names (`use ui::...`, `use pv::...`).
