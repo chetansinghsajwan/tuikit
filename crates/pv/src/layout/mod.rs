@@ -4,7 +4,7 @@ mod table;
 mod wrap;
 
 pub(crate) use table::{Table, grid_lines, table_lines};
-pub(crate) use wrap::{clip, line_width, wrap_words};
+pub(crate) use wrap::{line_width, wrap_words};
 
 use ratatui::style::Style;
 

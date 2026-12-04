@@ -247,22 +247,6 @@ fn spans(parts: Vec<(String, Part)>, active: bool, theme: &Theme) -> Vec<Span<'s
         .collect()
 }
 
-/// Cut a title to `room` cells with a `…`.
-fn clip(title: &str, room: usize) -> String {
-    if title.width() <= room {
-        return title.to_string();
-    }
-    let mut out = String::new();
-    for ch in title.chars() {
-        if out.width() + 1 >= room {
-            break;
-        }
-        out.push(ch);
-    }
-    out.push('…');
-    out
-}
-
 /// Which labels to show: all if they fit, else a window around the active one with room for
 /// the `‹N` and `N›` markers. Returns `(first, last)` inclusive.
 fn window(widths: &[usize], active: usize, room: usize) -> (usize, usize) {
@@ -323,7 +307,7 @@ pub fn render(
             let extra = widths[i] - room + 1;
             if let Some((t, _)) = p.iter_mut().find(|(_, part)| matches!(part, Part::Title)) {
                 let keep = t.width().saturating_sub(extra).max(1);
-                *t = clip(t, keep);
+                *t = crate::text::fit(t, keep);
             }
         }
         line.extend(spans(p, i == active, theme));

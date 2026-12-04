@@ -37,22 +37,6 @@ pub(crate) fn wrap_words(
     lines
 }
 
-/// `s` cut to `width` columns, ending in `…`.
-pub(crate) fn clip(s: &str, width: usize) -> String {
-    let mut out = String::new();
-    let mut used = 0;
-    for ch in s.chars() {
-        let w = unicode_width::UnicodeWidthChar::width(ch).unwrap_or(0);
-        if used + w + 1 > width {
-            break;
-        }
-        out.push(ch);
-        used += w;
-    }
-    out.push('…');
-    out
-}
-
 /// The width in cells of a line of spans.
 pub(crate) fn line_width(spans: &[Span<'static>]) -> usize {
     spans.iter().map(|s| s.content.width()).sum()

@@ -61,11 +61,7 @@ fn context_of(lines: &[&str], from: usize) -> Option<String> {
             .next()
             .is_some_and(|c| c.is_alphabetic() || c == '_' || c == '$' || c == '#');
         if top || KEYWORDS.iter().any(|k| trimmed.starts_with(k)) {
-            let mut s: String = trimmed.trim_end().chars().take(60).collect();
-            if trimmed.chars().count() > 60 {
-                s.push('…');
-            }
-            return Some(s);
+            return Some(ui::text::fit(trimmed.trim_end(), 60));
         }
     }
     None

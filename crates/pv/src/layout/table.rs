@@ -1,6 +1,6 @@
 //! Tables drawn as bordered grids: the cells of every row as styled words, wrapped to their column.
 
-use super::{Words, clip, line_width, wrap_words};
+use super::{Words, line_width, wrap_words};
 use pulldown_cmark::Alignment;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::Span;
@@ -111,11 +111,13 @@ pub(crate) fn table_lines(t: &Table, cx: &ui::Context, room: usize) -> Vec<Vec<S
                 // A word wider than its column is cut with an ellipsis.
                 let words: Words = words
                     .into_iter()
-                    .map(
-                        |(w, s)| {
-                            if w.width() > widths[i] { (clip(&w, widths[i]), s) } else { (w, s) }
-                        },
-                    )
+                    .map(|(w, s)| {
+                        if w.width() > widths[i] {
+                            (ui::text::fit(&w, widths[i]), s)
+                        } else {
+                            (w, s)
+                        }
+                    })
                     .collect();
                 let lines = wrap_words(&theme.icons, &words, widths[i]);
                 if lines.is_empty() { vec![Vec::new()] } else { lines }
