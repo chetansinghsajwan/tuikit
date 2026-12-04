@@ -265,7 +265,10 @@ impl<'a> Resolver<'a> {
         let mut by_name: HashMap<&str, Vec<usize>> = HashMap::new();
 
         for (position, node) in crates[index].nodes.iter().enumerate() {
-            by_name.entry(node.name.as_str()).or_default().push(position);
+            // The functions of a module are a box, not a type anything can name.
+            if node.kind != Kind::Functions {
+                by_name.entry(node.name.as_str()).or_default().push(position);
+            }
         }
 
         Resolver { crates, index, by_name }
@@ -388,7 +391,11 @@ impl<'a> Resolver<'a> {
         for (other, wanted, folder) in sought {
             let nodes = &self.crates[other].nodes;
             let named: Vec<usize> = (0..nodes.len())
-                .filter(|&position| nodes[position].name == wanted && accept(nodes[position].kind))
+                .filter(|&position| {
+                    nodes[position].kind != Kind::Functions
+                        && nodes[position].name == wanted
+                        && accept(nodes[position].kind)
+                })
                 .collect();
 
             let inside: Vec<usize> = named

@@ -10,6 +10,9 @@ use std::process::Command;
 /// What the diagrams are written as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub(crate) enum Format {
+    /// One interactive page, laid out in the browser (boxes fold). Needs no Graphviz installed.
+    Html,
+
     /// The Graphviz text. Needs no Graphviz installed.
     Dot,
 
@@ -24,6 +27,7 @@ impl Format {
     /// The file extension, which is also the name of the Graphviz output type.
     pub(crate) fn extension(self) -> &'static str {
         match self {
+            Format::Html => "html",
             Format::Dot => "dot",
             Format::Svg => "svg",
             Format::Png => "png",
@@ -38,6 +42,11 @@ pub(crate) fn write(
     dot_text: &str,
     format: Format,
 ) -> Result<PathBuf, Error> {
+    assert!(
+        format != Format::Html,
+        "the interactive page is written by `page`, not drawn by `dot`"
+    );
+
     let dot_path = out_dir.join(format!("{name}.dot"));
     fs::write(&dot_path, dot_text).map_err(|source| Error::io(&dot_path, source))?;
 

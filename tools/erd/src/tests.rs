@@ -613,3 +613,107 @@ fn a_summary_that_starts_with_the_crate_name_drops_it() {
     assert_eq!(without_own_name("The app runner.", &["app"]), "The app runner.");
     assert_eq!(without_own_name("`git_panel`: a panel.", &["git-panel", "git_panel"]), "A panel.");
 }
+
+#[test]
+fn the_public_functions_of_a_module_are_one_box() {
+    let found = nodes(
+        "pub fn row(x: u8, name: &str) -> Row { todo!() } fn hidden() {} pub mod tree { pub fn walk() {} }
+         #[cfg(test)] mod tests { pub fn helper() {} } pub struct Row;",
+    );
+
+    let boxes: Vec<_> =
+        found.iter().filter(|n| n.kind == Kind::Functions).map(|n| (n.module.clone(), n)).collect();
+    assert_eq!(boxes.len(), 2);
+
+    let (_, root) = boxes.iter().find(|(module, _)| module.is_empty()).unwrap();
+    let rows: Vec<_> = root.members.iter().map(|m| (m.name.as_str(), m.ty.as_str())).collect();
+    assert_eq!(rows, [("row()", "(x: u8, name: &str) -> Row")]);
+
+    let (_, tree) = boxes.iter().find(|(module, _)| module == &["tree"]).unwrap();
+    assert_eq!(tree.members[0].name, "walk()");
+}
+
+#[test]
+fn a_box_of_functions_draws_no_arrows_and_cannot_be_named() {
+    let krate = krate("pub fn functions() {} pub struct S { pub f: functions }");
+
+    assert!(links_of(&krate).edges.is_empty());
+}
+
+#[test]
+fn a_foldable_box_leaves_a_marker_for_its_label_and_for_the_port_of_its_arrows() {
+    let krate =
+        krate("pub struct Pane { pub a: u8, pub row: Row } pub struct Row { pub only: u8 }");
+    let view = dot::render_interactive(&krate, &links_of(&krate));
+
+    // `Pane` has two rows and folds; `Row` has one and is drawn as it is.
+    assert!(view.dot.contains("n0 [label=<«label:n0»>];"));
+    assert!(view.dot.contains("n0«n0|:m1:e» -> n1;"));
+    assert_eq!(view.labels.keys().collect::<Vec<_>>(), ["n0"]);
+    assert!(view.labels["n0"].open.contains("▾"));
+    assert!(view.labels["n0"].open.contains("port=\"m1\""));
+    assert!(view.labels["n0"].closed.contains("▸"));
+    assert!(view.labels["n0"].closed.contains("2 fields"));
+    assert!(!view.labels["n0"].closed.contains("port="));
+}
+
+#[test]
+fn only_a_box_with_many_rows_starts_folded() {
+    let fields = |count: usize| {
+        let body: String = (0..count).map(|i| format!("pub f{i}: u8, ")).collect();
+        krate(&format!("pub struct Big {{ {body} }}"))
+    };
+
+    let twelve = fields(12);
+    let thirteen = fields(13);
+
+    assert!(dot::render_interactive(&twelve, &links_of(&twelve)).collapsed.is_empty());
+    assert_eq!(dot::render_interactive(&thirteen, &links_of(&thirteen)).collapsed, ["n0"]);
+}
+
+#[test]
+fn the_static_graph_has_no_markers_and_no_fold_signs() {
+    let krate =
+        krate("pub struct Pane { pub a: u8, pub row: Row } pub struct Row { pub only: u8 }");
+    let text = dot::render(&krate, &links_of(&krate));
+
+    assert!(!text.contains('«'));
+    assert!(!text.contains('▾') && !text.contains('▸'));
+    assert!(text.contains("n0:m1:e -> n1;"));
+}
+
+#[test]
+fn the_interactive_page_carries_each_model_as_json_and_the_pinned_script() {
+    let source = "pub struct Pane { pub a: u8, pub row: Row } pub struct Row { pub only: u8 }";
+    let krate = krate(source);
+    let view = dot::render_interactive(&krate, &links_of(&krate));
+
+    let entries = vec![page::Entry {
+        name: "sample".into(),
+        category: Category::Library,
+        diagram: page::Diagram::Interactive(view),
+        type_count: 2,
+        function_count: 0,
+        arrow_count: 1,
+    }];
+
+    let dir = std::env::temp_dir().join(format!("erd-interactive-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    page::write_index(&dir, &entries).unwrap();
+    let html = fs::read_to_string(dir.join("index.html")).unwrap();
+    fs::remove_dir_all(&dir).unwrap();
+
+    assert!(html.contains("class=\"crate-diagram\""));
+    assert!(html.contains("viz@3.31.0/dist/viz-global.js"));
+    assert!(html.contains("integrity=\"sha384-"));
+    assert!(html.contains("data-fold=\"closed\""));
+
+    let start = html.find("class=\"model\">").unwrap() + "class=\"model\">".len();
+    let json = &html[start..start + html[start..].find("</script>").unwrap()];
+    assert!(!json.contains("</"), "a `</` would end the script element early");
+
+    let model: serde_json::Value = serde_json::from_str(&json.replace("<\\/", "</")).unwrap();
+    assert!(model["dot"].as_str().unwrap().contains("«label:n0»"));
+    assert!(model["nodes"]["n0"]["closed"].as_str().unwrap().contains("2 fields"));
+    assert_eq!(model["collapsed"].as_array().unwrap().len(), 0);
+}

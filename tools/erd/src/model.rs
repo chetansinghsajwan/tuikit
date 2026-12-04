@@ -36,6 +36,9 @@ pub(crate) enum Kind {
 
     /// A type alias: its one row is what it names.
     Alias,
+
+    /// The public free functions of one module: a row each.
+    Functions,
 }
 
 impl Kind {
@@ -46,6 +49,7 @@ impl Kind {
             Kind::Enum => "enum",
             Kind::Trait => "trait",
             Kind::Alias => "type",
+            Kind::Functions => "fns",
         }
     }
 }

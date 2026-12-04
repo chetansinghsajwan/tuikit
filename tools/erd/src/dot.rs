@@ -1,6 +1,11 @@
-//! Drawing a crate as a Graphviz graph: one box per type, trait or alias, grouped by module, one
-//! row per member, and arrows for what a row holds, what a type implements and what converts into
-//! what.
+//! Drawing a crate as a Graphviz graph: one box per type, trait or alias and one for the functions of
+//! a module, grouped by module, one row per member, and arrows for what a row holds, what a type
+//! implements and what converts into what.
+//!
+//! The graph comes in two forms. The static one has every row open. The interactive one, for the
+//! browser (`render_interactive`), leaves a marker where a box's label goes and where an arrow
+//! leaves a row, so the page can fold a box's rows and lay the graph out again: a closed box shows
+//! only its title and how many rows it has, and its arrows start at the box.
 
 use crate::link::{Edge, EdgeKind, End, Foreign, Links};
 use crate::model::{Crate, Kind, Node, Requirement};
@@ -24,6 +29,13 @@ mod palette {
 /// a browser draws it in its monospace font.
 const FONT: &str = "Courier";
 
+/// The start of the marker where a foldable box's label goes (`«label:3»`; the page puts the open
+/// or the closed label there), and of the marker around the port an arrow leaves a row by
+/// (`«n3|:m1:e»`; the page keeps the port while the box is open). Both end with `»`.
+const LABEL_MARKER: &str = "«label:n";
+const PORT_MARKER: &str = "«n";
+const MARKER_END: &str = "»";
+
 /// The boxes of one module and, nested, of the modules below it.
 #[derive(Default)]
 struct Group {
@@ -32,8 +44,72 @@ struct Group {
     children: BTreeMap<String, Group>,
 }
 
-/// The graph of `krate` in the Graphviz language.
+/// A box with more rows than this starts folded in the interactive graph.
+const MAX_OPEN_ROWS: usize = 12;
+
+/// How a box is drawn.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum View {
+    /// Every row, with no fold marker: the static graph.
+    Plain,
+
+    /// Every row, with the open marker `▾`: a box of the interactive graph that can be folded.
+    Open,
+
+    /// The title and the number of rows, with the closed marker `▸`.
+    Closed,
+}
+
+/// The two ways to draw a box that can be folded, as the HTML-like label of its table.
+pub(crate) struct Labels {
+    pub(crate) open: String,
+
+    pub(crate) closed: String,
+}
+
+/// The interactive form of a graph: the text with its markers, how each foldable box is drawn
+/// open and closed (by the node id in the text), and which boxes start closed.
+pub(crate) struct Interactive {
+    pub(crate) dot: String,
+
+    pub(crate) labels: BTreeMap<String, Labels>,
+
+    pub(crate) collapsed: Vec<String>,
+}
+
+/// Whether a box can be folded: it has rows to hide beside its title.
+fn foldable(node: &Node) -> bool {
+    node.members.len() >= 2
+}
+
+/// The graph of `krate` in the Graphviz language, every row open.
 pub(crate) fn render(krate: &Crate, links: &Links) -> String {
+    graph(krate, links, false)
+}
+
+/// The graph of `krate` for the browser, with the markers the page fills in.
+pub(crate) fn render_interactive(krate: &Crate, links: &Links) -> Interactive {
+    let mut labels = BTreeMap::new();
+    let mut collapsed = Vec::new();
+
+    for (index, node) in krate.nodes.iter().enumerate().filter(|(_, node)| foldable(node)) {
+        let id = format!("n{index}");
+
+        labels.insert(
+            id.clone(),
+            Labels { open: table(node, View::Open), closed: table(node, View::Closed) },
+        );
+
+        if node.members.len() > MAX_OPEN_ROWS {
+            collapsed.push(id);
+        }
+    }
+
+    Interactive { dot: graph(krate, links, true), labels, collapsed }
+}
+
+/// The graph text; `interactive` leaves the markers for the foldable boxes.
+fn graph(krate: &Crate, links: &Links, interactive: bool) -> String {
     let mut out = String::new();
 
     out.push_str(&format!("digraph \"{}\" {{\n", escape_quoted(&krate.name)));
@@ -48,7 +124,7 @@ pub(crate) fn render(krate: &Crate, links: &Links) -> String {
         palette::STRUCT
     ));
 
-    write_group(&mut out, krate, &groups(krate), "m", 1);
+    write_group(&mut out, krate, &groups(krate), "m", 1, interactive);
 
     for (index, foreign) in links.foreign.iter().enumerate() {
         out.push_str(&format!(
@@ -59,7 +135,10 @@ pub(crate) fn render(krate: &Crate, links: &Links) -> String {
     }
 
     for edge in &links.edges {
-        out.push_str(&format!("  {};\n", edge_line(edge)));
+        let from_foldable =
+            interactive && matches!(edge.from, End::Node(index) if foldable(&krate.nodes[index]));
+
+        out.push_str(&format!("  {};\n", edge_line(edge, from_foldable)));
     }
 
     out.push_str("}\n");
@@ -85,11 +164,26 @@ fn groups(krate: &Crate) -> Group {
 
 /// Writes the boxes of `group`, then a rounded cluster for each module below it. `id` names the
 /// group in the graph; `depth` indents.
-fn write_group(out: &mut String, krate: &Crate, group: &Group, id: &str, depth: usize) {
+fn write_group(
+    out: &mut String,
+    krate: &Crate,
+    group: &Group,
+    id: &str,
+    depth: usize,
+    interactive: bool,
+) {
     let indent = "  ".repeat(depth);
 
     for &index in &group.nodes {
-        out.push_str(&format!("{indent}n{index} [label=<{}>];\n", table(&krate.nodes[index])));
+        let node = &krate.nodes[index];
+
+        let label = if interactive && foldable(node) {
+            format!("{LABEL_MARKER}{index}{MARKER_END}")
+        } else {
+            table(node, View::Plain)
+        };
+
+        out.push_str(&format!("{indent}n{index} [label=<{label}>];\n"));
     }
 
     for (name, child) in &group.children {
@@ -102,7 +196,7 @@ fn write_group(out: &mut String, krate: &Crate, group: &Group, id: &str, depth: 
             palette::BORDER,
             palette::MUTED
         ));
-        write_group(out, krate, child, &child_id, depth + 1);
+        write_group(out, krate, child, &child_id, depth + 1, interactive);
         out.push_str(&format!("{indent}}}\n"));
     }
 }
@@ -115,8 +209,9 @@ fn id(end: End) -> String {
     }
 }
 
-/// One arrow. A held type starts at the row that holds it; the rest start at the box.
-fn edge_line(edge: &Edge) -> String {
+/// One arrow. A held type starts at the row that holds it (behind a marker when the box can be
+/// folded, `from_foldable`); the rest start at the box.
+fn edge_line(edge: &Edge, from_foldable: bool) -> String {
     let (from, to) = (id(edge.from), id(edge.to));
 
     match &edge.kind {
@@ -126,7 +221,16 @@ fn edge_line(edge: &Edge) -> String {
                 .map(|label| format!(" [headlabel=\"{label}\"]"))
                 .unwrap_or_default();
 
-            format!("{from}:m{member}:e -> {to}{label}")
+            let port = format!(":m{member}:e");
+
+            let source = if from_foldable {
+                // `from` is `n<index>`; the marker holds the index and the port.
+                format!("{PORT_MARKER}{}|{port}{MARKER_END}", &from[1..])
+            } else {
+                port
+            };
+
+            format!("{from}{source} -> {to}{label}")
         }
         EdgeKind::Implements => format!(
             "{from} -> {to} [style=dashed, arrowhead=onormal, color=\"{}\"]",
@@ -158,13 +262,26 @@ fn accent(kind: Kind) -> &'static str {
         Kind::Enum => palette::ENUM,
         Kind::Trait => palette::TRAIT,
         Kind::Alias => palette::ALIAS,
+        Kind::Functions => palette::MUTED,
+    }
+}
+
+/// What a box's rows are called in the line that stands for them when it is closed.
+fn rows_called(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Struct => "fields",
+        Kind::Enum => "variants",
+        Kind::Trait => "items",
+        Kind::Alias => "rows",
+        Kind::Functions => "functions",
     }
 }
 
 /// The HTML-like table Graphviz draws for one box: a title (with a trait's supertraits), a rule,
-/// then a row per member. Each row has a port (`m<index>`) on its last cell, so the arrows start
-/// at the right edge of the box and never cross the text.
-fn table(node: &Node) -> String {
+/// then a row per member, or in the closed view one line saying how many there are. Each row has a
+/// port (`m<index>`) on its last cell, so the arrows start at the right edge of the box and never
+/// cross the text.
+fn table(node: &Node, view: View) -> String {
     let mut html = format!(
         "<table border=\"1\" style=\"rounded\" color=\"{}\" bgcolor=\"{}\" cellborder=\"0\" cellspacing=\"0\" cellpadding=\"4\">",
         palette::BORDER,
@@ -184,8 +301,15 @@ fn table(node: &Node) -> String {
     // A trait's rows start with a mark for whether an `impl` has to provide the item.
     let columns = if node.kind == Kind::Trait { 3 } else { 2 };
 
+    // The marker of a box that can be folded: open `▾`, closed `▸`.
+    let fold = match view {
+        View::Plain => String::new(),
+        View::Open => format!("<font color=\"{}\">▾ </font>", palette::MUTED),
+        View::Closed => format!("<font color=\"{}\">▸ </font>", palette::MUTED),
+    };
+
     html.push_str(&format!(
-        "<tr><td colspan=\"{columns}\"><font color=\"{}\" point-size=\"9\">{}</font> <font color=\"{}\"><b>{}</b></font>{bounds}</td></tr>",
+        "<tr><td colspan=\"{columns}\">{fold}<font color=\"{}\" point-size=\"9\">{}</font> <font color=\"{}\"><b>{}</b></font>{bounds}</td></tr>",
         accent(node.kind),
         node.kind.word(),
         palette::TEXT,
@@ -194,6 +318,17 @@ fn table(node: &Node) -> String {
 
     if !node.members.is_empty() {
         html.push_str("<hr/>");
+    }
+
+    if view == View::Closed {
+        html.push_str(&format!(
+            "<tr><td colspan=\"{columns}\" align=\"left\"><font color=\"{}\">{} {}</font></td></tr></table>",
+            palette::MUTED,
+            node.members.len(),
+            rows_called(node.kind)
+        ));
+
+        return html;
     }
 
     for (index, member) in node.members.iter().enumerate() {

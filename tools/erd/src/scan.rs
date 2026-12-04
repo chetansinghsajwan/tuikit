@@ -5,11 +5,12 @@ use crate::discover::Library;
 use crate::error::Error;
 use crate::model::{Crate, Impl, Kind, Member, Node, Reference, Requirement, Use};
 use crate::types;
+use quote::ToTokens;
 use std::fs;
 use std::path::{Path, PathBuf};
 use syn::{
-    Attribute, Fields, Item, ItemEnum, ItemImpl, ItemStruct, ItemTrait, ItemType, ItemUse,
-    TraitItem, Type, TypeParamBound, UseTree, Visibility,
+    Attribute, Fields, FnArg, Item, ItemEnum, ItemFn, ItemImpl, ItemStruct, ItemTrait, ItemType,
+    ItemUse, ReturnType, TraitItem, Type, TypeParamBound, UseTree, Visibility,
 };
 
 /// What one source file declares.
@@ -134,8 +135,11 @@ pub(crate) fn items_in(
     Ok(items)
 }
 
-/// Adds what `items` declare to `found`, going into inline modules.
+/// Adds what `items` declare to `found`, going into inline modules. The public free functions of
+/// a module become one box of their own.
 fn collect(items: &[Item], module: &mut Vec<String>, include_private: bool, found: &mut Items) {
+    let mut functions = Vec::new();
+
     for item in items {
         match item {
             Item::Struct(item) if is_shown(&item.vis, &item.attrs, include_private) => {
@@ -150,6 +154,9 @@ fn collect(items: &[Item], module: &mut Vec<String>, include_private: bool, foun
             Item::Type(item) if is_shown(&item.vis, &item.attrs, include_private) => {
                 found.nodes.push(alias_node(item, module));
             }
+            Item::Fn(item) if is_shown(&item.vis, &item.attrs, include_private) => {
+                functions.push(function_member(item));
+            }
             Item::Impl(item) if !is_test_only(&item.attrs) => {
                 found.impls.extend(impl_of(item, module));
             }
@@ -163,6 +170,16 @@ fn collect(items: &[Item], module: &mut Vec<String>, include_private: bool, foun
             }
             _ => {}
         }
+    }
+
+    if !functions.is_empty() {
+        found.nodes.push(Node {
+            name: "functions".to_string(),
+            kind: Kind::Functions,
+            module: module.to_vec(),
+            members: functions,
+            bounds: Vec::new(),
+        });
     }
 }
 
@@ -286,6 +303,33 @@ fn trait_node(item: &ItemTrait, module: &[String]) -> Node {
         .collect();
 
     Node { bounds, ..node(&item.ident, Kind::Trait, module, members) }
+}
+
+/// The row of a free function: `name()` and its parameters and return type, as `(a: A) -> R`.
+fn function_member(item: &ItemFn) -> Member {
+    let params: Vec<String> = item
+        .sig
+        .inputs
+        .iter()
+        .filter_map(|arg| match arg {
+            FnArg::Typed(typed) => {
+                Some(format!("{}: {}", typed.pat.to_token_stream(), types::display(&typed.ty)))
+            }
+            FnArg::Receiver(_) => None,
+        })
+        .collect();
+
+    let output = match &item.sig.output {
+        ReturnType::Default => String::new(),
+        ReturnType::Type(_, ty) => format!(" -> {}", types::display(ty)),
+    };
+
+    Member {
+        name: format!("{}()", item.sig.ident),
+        ty: types::clip(format!("({}){output}", params.join(", "))),
+        references: Vec::new(),
+        requirement: None,
+    }
 }
 
 /// Whether an item of a trait is required, from whether it lacks a default.

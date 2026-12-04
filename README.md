@@ -33,7 +33,7 @@ Libraries live in `crates/`, the panels (`tuikit-*-panel`) in `crates/panels/`, 
 
 ## API docs
 
-`task doc` builds the API docs of every library and, next to them, a type diagram per library (`tools/erd`): the public structs, enums, traits and type aliases, grouped by module, with arrows for what a field or variant holds, what a type implements and what converts into what, including across crates (a type of a dependency is a dashed box that links to its crate), and traits mark which items an `impl` must provide. Open `target/doc/index.html`, the front page that groups the crates as libraries, panels and tools. The pages are published to GitHub Pages on every push to `main`; the diagrams need Graphviz, which the dev shell has.
+`task doc` builds the API docs of every library and, next to them, a type diagram per library (`tools/erd`): the public structs, enums, traits and type aliases, grouped by module, with arrows for what a field or variant holds, what a type implements and what converts into what, including across crates (a type of a dependency is a dashed box that links to its crate), and traits mark which items an `impl` must provide. Each module's public functions are listed in a box too. Open `target/doc/index.html`, the front page that groups the crates as libraries, panels and tools. The diagrams are drawn in the browser (by Viz.js, loaded from jsDelivr with a pinned version and hash, so they need a network and JavaScript): click the title of a box to fold or unfold its rows, and boxes with many rows start folded. `erd --format svg` or `png` draws static pictures with Graphviz instead, which the dev shell has. The pages are published to GitHub Pages on every push to `main`.
 
 ## Build
 

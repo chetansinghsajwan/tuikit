@@ -21,6 +21,7 @@ mod tests;
 
 use clap::Parser;
 use error::Error;
+use model::Kind;
 use render::Format;
 use std::fs;
 use std::path::PathBuf;
@@ -43,8 +44,8 @@ struct Cli {
     #[arg(long)]
     front_page: Option<PathBuf>,
 
-    /// What to write. `svg` and `png` need Graphviz (`dot`).
-    #[arg(long, short, value_enum, default_value = "svg")]
+    /// What to write. `html` is the interactive page; `svg` and `png` need Graphviz (`dot`).
+    #[arg(long, short, value_enum, default_value = "html")]
     format: Format,
 
     /// Also draw the types that are not `pub`.
@@ -94,19 +95,27 @@ fn run(cli: Cli) -> Result<(), Error> {
             eprintln!("erd: {}: {warning}", krate.name);
         }
 
-        let text = dot::render(krate, links);
-        let picture = render::write(&cli.out, &krate.name, &text, cli.format)?;
+        let diagram = if cli.format == Format::Html {
+            page::Diagram::Interactive(dot::render_interactive(krate, links))
+        } else {
+            let text = dot::render(krate, links);
+            let picture = render::write(&cli.out, &krate.name, &text, cli.format)?;
+            page::Diagram::File(file_name(&picture))
+        };
+
+        let functions = krate.nodes.iter().filter(|node| node.kind == Kind::Functions);
 
         entries.push(page::Entry {
             name: krate.name.clone(),
             category: krate.category,
-            file: file_name(&picture),
-            type_count: krate.nodes.len(),
+            diagram,
+            function_count: functions.clone().map(|node| node.members.len()).sum(),
+            type_count: krate.nodes.len() - functions.count(),
             arrow_count: links.edges.len(),
         });
     }
 
-    if cli.format == Format::Svg {
+    if matches!(cli.format, Format::Svg | Format::Html) {
         page::write_index(&cli.out, &entries)?;
     }
 
