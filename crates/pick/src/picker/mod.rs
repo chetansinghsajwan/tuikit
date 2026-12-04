@@ -71,7 +71,7 @@ pub struct Picker {
     cancel: Arc<AtomicBool>,
 
     /// Where the preview is scrolled to.
-    scroll: ui::scroll::PreviewScroll,
+    scroll: ui::core::PreviewScroll,
 
     /// Pane title override (`--title`).
     title: Option<String>,
@@ -550,7 +550,7 @@ impl Picker {
 
     /// Handle one terminal event and tell the host what to do next (nothing, accept or cancel).
     /// The scroll state of the preview, for a host that owns the mouse wheel.
-    pub fn preview_scroll(&mut self) -> &mut ui::scroll::PreviewScroll {
+    pub fn preview_scroll(&mut self) -> &mut ui::core::PreviewScroll {
         &mut self.scroll
     }
 

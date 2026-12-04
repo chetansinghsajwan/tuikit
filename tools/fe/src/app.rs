@@ -37,7 +37,7 @@ pub struct FileExplorer {
     opts: Options,
     tabs: ui::tabs::Tabs<Panel>,
     preview: Option<Preview>,
-    scroll: ui::scroll::PreviewScroll,
+    scroll: ui::core::PreviewScroll,
     show_meta: bool,
     meta: Option<(PathBuf, std::io::Result<Meta>)>,
     dirsize: Option<DirSize>,
@@ -140,7 +140,7 @@ impl app::App for FileExplorer {
         Some(self)
     }
 
-    fn preview_scroll(&mut self) -> Option<&mut ui::scroll::PreviewScroll> {
+    fn preview_scroll(&mut self) -> Option<&mut ui::core::PreviewScroll> {
         Some(&mut self.scroll)
     }
 }

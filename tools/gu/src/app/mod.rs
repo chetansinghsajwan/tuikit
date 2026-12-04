@@ -89,7 +89,7 @@ pub struct App {
     mode: Mode,
     message: Option<ui::components::footer::Notice>,
     preview: Option<Preview>,
-    preview_scroll: ui::scroll::PreviewScroll,
+    preview_scroll: ui::core::PreviewScroll,
 
     /// How the preview is drawn: whitespace changes shown or ignored, and the files folded by hand.
     preview_view: pv::View,
@@ -286,7 +286,7 @@ impl app::App for App {
     }
 
     /// The diff of the pane that has the focus.
-    fn preview_scroll(&mut self) -> Option<&mut ui::scroll::PreviewScroll> {
+    fn preview_scroll(&mut self) -> Option<&mut ui::core::PreviewScroll> {
         if self.focus == Focus::Files {
             Some(self.files.preview_scroll())
         } else {

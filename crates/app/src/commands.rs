@@ -1,29 +1,6 @@
-//! The runner's own commands: movement, tabs, the palette and the help.
+//! The runner's own commands: tabs, the palette and the help.
 
 use ui::keys::{Command, Group};
-
-/// The shared movement commands, registered when the app is `Navigable`. The keys follow
-/// `docs/usage-design.md`: `ctrl-d` and `ctrl-u` are left to the preview scroll.
-pub(super) const NAV: &[Command] = &[
-    Command { id: "nav.up", name: "up", desc: "move the cursor up", basic: true },
-    Command { id: "nav.down", name: "down", desc: "move the cursor down", basic: true },
-    Command {
-        id: "nav.up_step",
-        name: "up a step",
-        desc: "move the cursor up several rows",
-        basic: true,
-    },
-    Command {
-        id: "nav.down_step",
-        name: "down a step",
-        desc: "move the cursor down several rows",
-        basic: true,
-    },
-    Command { id: "nav.page_up", name: "page up", desc: "move a page up", basic: true },
-    Command { id: "nav.page_down", name: "page down", desc: "move a page down", basic: true },
-    Command { id: "nav.top", name: "top", desc: "go to the first row", basic: true },
-    Command { id: "nav.bottom", name: "bottom", desc: "go to the last row", basic: true },
-];
 
 /// The tab commands of every app with tabs.
 pub(super) const TABS: &[Command] = &[

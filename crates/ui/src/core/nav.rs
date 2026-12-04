@@ -1,5 +1,5 @@
-//! Movement along the rows of a list, shared by every tool: the `Navigable` trait and the `nav.*`
-//! commands that run on it.
+//! Movement along the rows of a list: the `Navigable` trait and `run_nav`, which runs a `nav.*`
+//! command on it.
 
 /// Movement along the rows of a list. The app runner gives an app that offers it the shared
 /// `nav.*` commands (and their keys) without the app declaring them.

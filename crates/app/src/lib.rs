@@ -23,9 +23,11 @@ use ui::Theme;
 use ui::components::footer::{Footer, Notice};
 use ui::components::{Component, Context};
 use ui::keys::{Commands, Feed, Group, Help, Keymap, Menu, Row, choose, render_menu};
-use ui::scroll::{self, PreviewScroll};
 
-pub use ui::nav::{Navigable, run_nav};
+pub use ui::core::{
+    NAV_BINDINGS, NAV_COMMANDS, Navigable, PREVIEW_BINDINGS, PREVIEW_COMMANDS, PreviewScroll,
+    run_nav,
+};
 
 /// The terminal the tools draw on, backed by `/dev/tty` so stdout stays free for the caller.
 pub type Term = Terminal<CrosstermBackend<File>>;
@@ -248,7 +250,7 @@ mod commands;
 
 /// The shared commands on the log.
 mod logs;
-use commands::{DYNAMIC_TABS, LOG_GROUP, LOGS, NAV, RUNNER, TAB_GROUP, TABS};
+use commands::{DYNAMIC_TABS, LOG_GROUP, LOGS, RUNNER, TAB_GROUP, TABS};
 
 /// Starts the app `A` from `args` and turns the outcome into the exit code of the process: the
 /// whole of a tool's `main`. It loads the shared config of `tool` (printing what is wrong with
@@ -350,7 +352,7 @@ impl Dispatcher {
 
         let mut all = Commands::default();
         if nav {
-            all.add(NAV, binds::NAV);
+            all.add(NAV_COMMANDS, NAV_BINDINGS);
         }
         if tabs {
             all.add(TABS, binds::TABS);
@@ -359,7 +361,7 @@ impl Dispatcher {
             }
         }
         if preview {
-            all.add(scroll::COMMANDS, binds::PREVIEW);
+            all.add(PREVIEW_COMMANDS, PREVIEW_BINDINGS);
         }
 
         let mut groups = app.groups().to_vec();
@@ -476,13 +478,13 @@ impl Dispatcher {
                 self.say(notice);
                 Request::None
             }
-            _ if self.nav && NAV.iter().any(|a| a.id == id) => {
+            _ if self.nav && NAV_COMMANDS.iter().any(|a| a.id == id) => {
                 if let Some(nav) = app.navigable() {
                     run_nav(nav, id);
                 }
                 Request::None
             }
-            _ if self.preview && scroll::COMMANDS.iter().any(|a| a.id == id) => {
+            _ if self.preview && PREVIEW_COMMANDS.iter().any(|a| a.id == id) => {
                 if let Some(p) = app.preview_scroll() {
                     p.run(id);
                 }

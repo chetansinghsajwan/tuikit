@@ -216,7 +216,7 @@ impl Panel {
 
     /// Runs one command by id. Also lets the host run a command picked from its palette.
     pub fn run(&mut self, id: &'static str) -> Action {
-        if ui::nav::run_nav(&mut self.list, id) {
+        if ui::core::run_nav(&mut self.list, id) {
             return Action::None;
         }
         match id {

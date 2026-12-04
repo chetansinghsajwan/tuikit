@@ -91,7 +91,7 @@ impl<T: PickTool> App for PickApp<T> {
     }
 
     /// The picker's preview, for the mouse wheel.
-    fn preview_scroll(&mut self) -> Option<&mut ui::scroll::PreviewScroll> {
+    fn preview_scroll(&mut self) -> Option<&mut ui::core::PreviewScroll> {
         Some(self.picker.preview_scroll())
     }
 

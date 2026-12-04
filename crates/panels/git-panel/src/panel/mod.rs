@@ -131,7 +131,7 @@ pub struct Panel {
 
     /// Bumped when the repository changes, so cached diffs are dropped.
     version: u64,
-    scroll: ui::scroll::PreviewScroll,
+    scroll: ui::core::PreviewScroll,
 
     /// The changed files as a tree of directories (the default) or one flat list; the folded
     /// folders.
@@ -433,7 +433,7 @@ impl Panel {
     }
 
     /// The scroll state of the diff, for a host that owns the keys and the wheel.
-    pub fn preview_scroll(&mut self) -> &mut ui::scroll::PreviewScroll {
+    pub fn preview_scroll(&mut self) -> &mut ui::core::PreviewScroll {
         &mut self.scroll
     }
 
@@ -456,7 +456,7 @@ impl Panel {
             return Outcome::Command(id);
         }
         self.message = None;
-        if ui::nav::run_nav(&mut self.list, id) {
+        if ui::core::run_nav(&mut self.list, id) {
             return Outcome::None;
         }
         match id {
@@ -628,7 +628,7 @@ mod render;
 mod tests;
 
 /// The change rows are what the shared movement walks.
-impl ui::nav::Navigable for Panel {
+impl ui::core::Navigable for Panel {
     fn move_by(&mut self, delta: isize) {
         self.list.move_by(delta);
     }

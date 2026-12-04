@@ -2,24 +2,6 @@
 
 use ui::keys::DefaultBinding;
 
-/// The default keys of [`NAV`].
-pub(super) const NAV: &[DefaultBinding] = &[
-    DefaultBinding { id: "nav.up", keys: &["k", "up", "ctrl-p"] },
-    DefaultBinding { id: "nav.down", keys: &["j", "down", "ctrl-n"] },
-    DefaultBinding { id: "nav.up_step", keys: &["ctrl-k"] },
-    DefaultBinding { id: "nav.down_step", keys: &["ctrl-j"] },
-    DefaultBinding { id: "nav.page_up", keys: &["pageup"] },
-    DefaultBinding { id: "nav.page_down", keys: &["pagedown"] },
-    DefaultBinding { id: "nav.top", keys: &["g", "home"] },
-    DefaultBinding { id: "nav.bottom", keys: &["G", "end"] },
-];
-
-/// The default keys of the shared preview commands.
-pub(super) const PREVIEW: &[DefaultBinding] = &[
-    DefaultBinding { id: "preview.up", keys: &["ctrl-u"] },
-    DefaultBinding { id: "preview.down", keys: &["ctrl-d"] },
-];
-
 /// The default keys of [`TABS`].
 pub(super) const TABS: &[DefaultBinding] = &[
     DefaultBinding { id: "tab.next", keys: &["]", "leader t l"] },

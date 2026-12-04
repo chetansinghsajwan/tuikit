@@ -62,7 +62,7 @@ fn commands_run_by_id() {
     assert_eq!(s.offset(), 40);
     assert!(s.run("preview.top"));
     assert!(!s.run("nav.up"));
-    assert!(COMMANDS.iter().all(|a| s.run(a.id)));
+    assert!(crate::core::PREVIEW_COMMANDS.iter().all(|a| s.run(a.id)));
 }
 
 #[test]

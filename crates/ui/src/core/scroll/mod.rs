@@ -3,39 +3,8 @@
 //! and tells the state its pane and the line count with [`PreviewScroll::view`]; it never keeps a
 //! scroll counter of its own.
 
-use crate::keys::Command;
 use ratatui::crossterm::event::{Event, MouseEvent, MouseEventKind};
 use ratatui::layout::Rect;
-
-/// The shared preview commands, registered when the screen offers a [`PreviewScroll`]. `preview.up` and
-/// `preview.down` scroll half a page (`ctrl-u`, `ctrl-d`); `top` and `bottom` have no default key and
-/// are there for the palette and for the user's own bindings.
-pub const COMMANDS: &[Command] = &[
-    Command {
-        id: "preview.up",
-        name: "scroll preview up",
-        desc: "scroll the preview up half a page",
-        basic: true,
-    },
-    Command {
-        id: "preview.down",
-        name: "scroll preview down",
-        desc: "scroll the preview down half a page",
-        basic: true,
-    },
-    Command {
-        id: "preview.top",
-        name: "preview top",
-        desc: "scroll the preview to its first line",
-        basic: false,
-    },
-    Command {
-        id: "preview.bottom",
-        name: "preview bottom",
-        desc: "scroll the preview to its last line",
-        basic: false,
-    },
-];
 
 /// Rows one wheel notch scrolls.
 const WHEEL_ROWS: usize = 3;

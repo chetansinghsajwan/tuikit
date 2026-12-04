@@ -4,7 +4,7 @@
 use super::layout::{Column, Overflow};
 use super::view::TableView;
 use super::{Row, SCROLL_OFF};
-use crate::nav::Navigable;
+use crate::core::Navigable;
 
 /// What the table is sorted by: a column's id and the direction. The tool reads it and sorts its data;
 /// the header shows it.
