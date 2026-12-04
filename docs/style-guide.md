@@ -19,7 +19,7 @@ tools.
 | YAML           | yamlfmt   | none exists        |
 | JavaScript     | none      | none               |
 
-The only JavaScript is the small script of the diagram page (`tools/erd/src/diagrams.js`, embedded in the page by `erd`); it is hand-formatted, and no formatter or linter is set up for it.
+The only JavaScript is two small scripts: the diagram page's (`tools/erd/src/diagrams.js`, embedded in the page by `erd`) and the list of headings of the rustdoc pages (`docs/rustdoc-toc.js`, added by `task doc`); both are hand-formatted, and no formatter or linter is set up for them.
 
 `task doc` (the API docs and diagrams) is not part of `check`, because it builds every crate and
 takes minutes; the Docs workflow runs it on every push to `main` and fails on a broken link.

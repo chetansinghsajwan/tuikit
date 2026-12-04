@@ -42,8 +42,12 @@ tasks:
     desc: Build the API docs of every library and the type diagrams into target/doc. A broken link fails the build.
     env:
       # `docs/rustdoc.css` gives the pages the toolkit's palette; the dark theme is the default.
-      RUSTDOCFLAGS: -D warnings --extend-css docs/rustdoc.css --default-theme=dark
+      # `target/rustdoc-toc.html` (made below) adds the list of headings at the right of each page.
+      RUSTDOCFLAGS: -D warnings --extend-css docs/rustdoc.css --html-in-header target/rustdoc-toc.html --default-theme=dark
     cmds:
+      # `--html-in-header` takes an HTML file, so the script is wrapped into one.
+      - mkdir -p target
+      - sh -c '{ echo "<script>"; cat docs/rustdoc-toc.js; echo "</script>"; } > target/rustdoc-toc.html'
       # Libraries only: a tool's binary has the name of its library and would overwrite its pages.
       # Scraped examples add "Examples found in repository" (the calls to an item, from every library
       # and binary) to its page. rustdoc still has that behind unstable flags, which the stable

@@ -161,3 +161,66 @@
 :root[data-theme="ayu"] .content {
   line-height: 1.6;
 }
+
+/* The list of the page's headings at the right (docs/rustdoc-toc.js). It needs the room that is
+   empty at the right of rustdoc's content column, so it shows on wide windows only. It takes its
+   colours from rustdoc's variables, so it follows every theme. */
+#tk-toc {
+  display: none;
+}
+
+@media (min-width: 1500px) {
+  #tk-toc {
+    display: block;
+    position: fixed;
+    top: 4.5rem;
+    right: 1.5rem;
+    width: 15rem;
+    max-height: calc(100vh - 6rem);
+    overflow-y: auto;
+    padding-left: 0.75rem;
+    border-left: 1px solid var(--border-color);
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+
+  #tk-toc .tk-toc-title {
+    margin-bottom: 0.4rem;
+    color: var(--right-side-color);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  #tk-toc a {
+    display: block;
+    padding: 0.15rem 0;
+    color: var(--main-color);
+    opacity: 0.75;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #tk-toc a:hover {
+    opacity: 1;
+    text-decoration: none;
+  }
+
+  #tk-toc a.tk-toc-level-1 {
+    padding-left: 0.8rem;
+  }
+
+  #tk-toc a.tk-toc-level-2 {
+    padding-left: 1.6rem;
+  }
+
+  #tk-toc a.tk-toc-level-3 {
+    padding-left: 2.4rem;
+  }
+
+  #tk-toc a.tk-toc-current {
+    color: var(--tk-accent, var(--link-color));
+    opacity: 1;
+  }
+}
