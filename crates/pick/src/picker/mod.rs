@@ -16,7 +16,6 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tui_input::Input;
-use tui_input::backend::crossterm::EventHandler;
 use ui::{Component, Pane, Theme, layout};
 
 mod render;
@@ -523,7 +522,7 @@ impl Picker {
                 self.field = Field::Query
             }
             _ => {
-                if input.handle_event(ev).is_some() {
+                if ui::prompt::edit(input, ev).is_some() {
                     self.restart_grep();
                 }
             }
@@ -602,7 +601,7 @@ impl Picker {
                 }
             }
             _ => {
-                if self.input.handle_event(ev).is_some() {
+                if ui::prompt::edit(&mut self.input, ev).is_some() {
                     self.reparse();
                 }
             }

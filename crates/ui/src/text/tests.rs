@@ -1,4 +1,4 @@
-//! Tests for fitting text in a box.
+//! Tests for fitting text in a box and for jumping between runs of letters and digits.
 
 use super::*;
 
@@ -21,4 +21,45 @@ fn wide_characters_count_two_cells() {
     // `日本語` is six cells; four leave room for one wide character and the dots.
     assert_eq!(fit("日本語", 4), "日…");
     assert_eq!(fit("日本語", 6), "日本語");
+}
+
+#[test]
+fn jumps_skip_everything_but_letters_and_digits() {
+    let text = "ui::app::main  snake_case, x2 next";
+    let mut forward = vec![0];
+    while let Some(&at) = forward.last() {
+        let next = next_alnum_start(text, at);
+        if next == at {
+            break;
+        }
+        forward.push(next);
+    }
+    // ui, app, main, snake, case, x2, next, then the end of the text
+    assert_eq!(forward, [0, 4, 9, 15, 21, 27, 30, 34]);
+
+    let mut backward = vec![34];
+    while let Some(&at) = backward.last() {
+        let prev = prev_alnum_start(text, at);
+        if prev == at {
+            break;
+        }
+        backward.push(prev);
+    }
+    assert_eq!(backward, [34, 30, 27, 21, 15, 9, 4, 0]);
+}
+
+#[test]
+fn a_jump_from_inside_a_run_goes_to_its_edge() {
+    let text = "one two three";
+    assert_eq!(next_alnum_start(text, 1), 4);
+    assert_eq!(prev_alnum_start(text, 6), 4);
+    assert_eq!(next_alnum_start(text, 13), 13);
+    assert_eq!(prev_alnum_start(text, 0), 0);
+}
+
+#[test]
+fn jumps_count_chars_not_bytes() {
+    let text = "日本 語";
+    assert_eq!(next_alnum_start(text, 0), 3);
+    assert_eq!(prev_alnum_start(text, 3), 0);
 }

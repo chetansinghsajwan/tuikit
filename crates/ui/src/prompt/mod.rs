@@ -3,11 +3,11 @@
 
 use crate::components::Context;
 use ratatui::buffer::Buffer;
-use ratatui::crossterm::event::{Event, KeyCode};
+use ratatui::crossterm::event::{Event, KeyCode, KeyModifiers};
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use tui_input::{Input, backend::crossterm::EventHandler};
+use tui_input::{Input, InputRequest, StateChanged, backend::crossterm::EventHandler};
 use unicode_width::UnicodeWidthStr;
 
 /// `label` in the accent color followed by the typed `value`.
@@ -51,11 +51,26 @@ pub fn typed(input: &mut Input, ev: &Event) -> Typed {
         Some(KeyCode::Esc) => Typed::Cancel,
         Some(KeyCode::Enter) => Typed::Submit(input.value().to_string()),
         Some(_) => {
-            input.handle_event(ev);
+            edit(input, ev);
             Typed::Editing
         }
         None => Typed::Editing,
     }
+}
+
+/// Feeds a key event to the text `input` and says whether it changed anything. `ctrl-left` and
+/// `ctrl-right` jump to the start of the previous and the next run of letters and digits (the same
+/// jump as in the editor, `text::prev_alnum_start`); every other key is the input's own.
+pub fn edit(input: &mut Input, ev: &Event) -> Option<StateChanged> {
+    let jump = crate::keys::pressed(ev).filter(|key| key.modifiers == KeyModifiers::CONTROL);
+
+    let target = match jump.map(|key| key.code) {
+        Some(KeyCode::Left) => crate::text::prev_alnum_start(input.value(), input.cursor()),
+        Some(KeyCode::Right) => crate::text::next_alnum_start(input.value(), input.cursor()),
+        _ => return input.handle_event(ev),
+    };
+
+    input.handle(InputRequest::SetCursor(target))
 }
 
 /// Whether `code` answers a question with yes: `y`, `d` (the same key that asked) or Enter. Any other key

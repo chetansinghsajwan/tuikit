@@ -55,3 +55,33 @@ fn only_y_d_and_enter_confirm() {
     assert!(confirms(KeyCode::Enter));
     assert!(!confirms(KeyCode::Char('n')));
 }
+
+/// A key press of `code` with `modifiers`.
+fn key(code: KeyCode, modifiers: KeyModifiers) -> Event {
+    Event::Key(ratatui::crossterm::event::KeyEvent::new(code, modifiers))
+}
+
+#[test]
+fn ctrl_right_and_ctrl_left_jump_between_runs_of_letters_and_digits() {
+    let mut input = Input::new("ui::app::main".to_string()).with_cursor(0);
+    let ctrl = |code| key(code, KeyModifiers::CONTROL);
+
+    assert!(edit(&mut input, &ctrl(KeyCode::Right)).is_some());
+    assert_eq!(input.cursor(), 4);
+    edit(&mut input, &ctrl(KeyCode::Right));
+    assert_eq!(input.cursor(), 9);
+    edit(&mut input, &ctrl(KeyCode::Left));
+    assert_eq!(input.cursor(), 4);
+    edit(&mut input, &ctrl(KeyCode::Left));
+    assert_eq!(input.cursor(), 0);
+}
+
+#[test]
+fn other_keys_edit_the_text_as_before() {
+    let mut input = Input::new("ab".to_string());
+
+    edit(&mut input, &key(KeyCode::Char('c'), KeyModifiers::NONE));
+    assert_eq!(input.value(), "abc");
+    edit(&mut input, &key(KeyCode::Left, KeyModifiers::NONE));
+    assert_eq!(input.cursor(), 2);
+}
