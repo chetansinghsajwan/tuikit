@@ -191,7 +191,7 @@ impl Component for MeterRow<'_> {
         }
 
         let muted = Style::new().fg(theme.colors.muted.into());
-        let label = crate::list::fit(self.label, self.label_width);
+        let label = crate::text::fit(self.label, self.label_width);
         buf.set_stringn(area.x, area.y, label, self.label_width, muted);
 
         let tone = |v: f32| heat(theme, if self.reversed { 1.0 - v } else { v });

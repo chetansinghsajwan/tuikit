@@ -139,7 +139,7 @@ impl Suggest {
             let row = Rect { x: prompt.x, y: prompt.y - (rows - i) as u16, width, height: 1 };
             let on = first + i == self.selected;
             let style = if on {
-                crate::list::style(theme, true, None).fg(c.fg.into())
+                crate::highlight::bar(theme, true, None).fg(c.fg.into())
             } else {
                 Style::new().bg(c.selection.into()).fg(c.fg.into())
             };

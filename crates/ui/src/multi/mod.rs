@@ -252,7 +252,7 @@ impl Multi {
                 ]);
                 let r = row(3 + n as u16);
                 if at {
-                    buf.set_style(r, crate::list::style(theme, true, None));
+                    buf.set_style(r, crate::highlight::bar(theme, true, None));
                 }
                 Paragraph::new(line).render(r, buf);
             }

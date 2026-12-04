@@ -4,7 +4,6 @@
 use super::layout::{Column, Overflow};
 use super::view::TableView;
 use super::{Row, SCROLL_OFF};
-use crate::list::move_cursor;
 use crate::nav::Navigable;
 
 /// What the table is sorted by: a column's id and the direction. The tool reads it and sorts its data;
@@ -321,4 +320,11 @@ impl Navigable for Table {
     fn move_to_bottom(&mut self) {
         Table::move_to_bottom(self);
     }
+}
+
+/// The cursor `delta` rows from `cursor` in a list of `len` rows, stopping at the first and the last
+/// row (0 for an empty list). The one rule every list moves by.
+pub(super) fn move_cursor(cursor: usize, delta: isize, len: usize) -> usize {
+    let last = len.saturating_sub(1) as isize;
+    (cursor as isize + delta).clamp(0, last) as usize
 }

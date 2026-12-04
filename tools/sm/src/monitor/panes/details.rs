@@ -68,14 +68,14 @@ fn lines(cx: &ui::Context, d: &Details, width: usize, height: usize) -> Vec<Line
         Line::from(spans)
     };
     // A value that does not fit ends in `…`, never wraps into the next field.
-    let text = |value: &str| vec![Span::raw(ui::list::fit(value, width.saturating_sub(NAME_W)))];
+    let text = |value: &str| vec![Span::raw(ui::text::fit(value, width.saturating_sub(NAME_W)))];
     let none = || vec![Span::styled("n/a", muted)];
     let optional = |value: &Option<String>| value.as_deref().map_or_else(none, text);
     let ratio = d.cpu / 100.0;
 
     let mut out = vec![
         Line::from(Span::styled(
-            ui::list::fit(&d.name, width),
+            ui::text::fit(&d.name, width),
             Style::new().add_modifier(Modifier::BOLD),
         )),
         Line::default(),
@@ -117,7 +117,7 @@ fn lines(cx: &ui::Context, d: &Details, width: usize, height: usize) -> Vec<Line
         for (pid, name) in d.children.iter().take(room) {
             out.push(Line::from(vec![
                 Span::styled(format!("{pid:>7}  "), muted),
-                Span::raw(ui::list::fit(name, width.saturating_sub(9))),
+                Span::raw(ui::text::fit(name, width.saturating_sub(9))),
             ]));
         }
     }

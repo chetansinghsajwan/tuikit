@@ -2,12 +2,13 @@
 //! cell cursor.
 
 use super::layout::{Placed, resolve};
-use super::row::Rows;
+use super::row::{Rows, active, clip_spans};
 use super::scroll::{follow_cursor, scroll_margin};
+use super::state::move_cursor;
 use super::*;
 use crate::Theme;
 use crate::components::{Component, Context};
-use crate::list::{active, style};
+use crate::highlight;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::text::Span;
@@ -70,7 +71,7 @@ fn a_table_marks_the_cursor_row_and_the_focus() {
     table.set_len(3);
     table.set_cursor(1);
     let focused = draw(&mut table, 3, 3, true);
-    assert_eq!(focused[(0, 1)].bg, style(&theme, true, None).bg.unwrap());
+    assert_eq!(focused[(0, 1)].bg, highlight::bar(&theme, true, None).bg.unwrap());
     assert_ne!(focused[(0, 0)].bg, focused[(0, 1)].bg);
     let unfocused = draw(&mut table, 3, 3, false);
     assert_eq!(unfocused[(0, 1)].bg, active(&theme).bg.unwrap());
@@ -303,7 +304,7 @@ fn in_cell_mode_the_table_scrolls_sideways_to_the_cursor_column() {
     let theme = Theme::default();
     assert_eq!(
         buf[(10, 1)].bg,
-        style(&theme, true, None).bg.unwrap(),
+        highlight::bar(&theme, true, None).bg.unwrap(),
         "the cursor cell is the bright one"
     );
     assert_eq!(buf[(0, 1)].bg, active(&theme).bg.unwrap(), "the rest of its row the faint one");
@@ -371,4 +372,21 @@ fn a_spreadsheet_numbers_its_rows_separates_its_columns_and_aligns_numbers_right
     );
     assert_eq!(line(&buf, 0), " 1 name  │ qty");
     assert_eq!(line(&buf, 1), " 2 apple │   7");
+}
+
+#[test]
+fn the_cursor_stops_at_the_first_and_the_last_row() {
+    assert_eq!(move_cursor(2, -5, 10), 0);
+    assert_eq!(move_cursor(2, 50, 10), 9);
+    assert_eq!(move_cursor(2, 3, 10), 5);
+    assert_eq!(move_cursor(0, 3, 0), 0);
+}
+
+#[test]
+fn spans_that_do_not_fit_are_cut_with_dots_and_keep_their_style() {
+    let text = |spans: &[Span]| spans.iter().map(|s| s.content.to_string()).collect::<String>();
+    let spans = vec![Span::raw("ab"), Span::raw("cd")];
+
+    assert_eq!(text(&clip_spans(spans.clone(), 4)), "abcd");
+    assert_eq!(text(&clip_spans(spans, 3)), "ab…");
 }

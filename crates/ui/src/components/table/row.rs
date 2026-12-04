@@ -3,7 +3,9 @@
 
 use super::layout::{Align, Column, Kind, Placed};
 use crate::components::Context;
-use crate::list::{active, clip_spans, fit, style};
+use crate::highlight;
+use crate::text::fit;
+use crate::theme::{Theme, mix};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
@@ -233,6 +235,36 @@ pub(crate) struct State {
     pub cell: Option<usize>,
 }
 
+/// The row that is current while its pane does not have the focus (the file open in the editor): a
+/// fainter blue than the hovered row.
+pub(crate) fn active(theme: &Theme) -> Style {
+    let c = &theme.colors;
+    Style::new().bg(mix(c.accent.into(), c.bg.into(), 14)).add_modifier(Modifier::BOLD)
+}
+
+/// `spans` cut to `limit` cells, with a `…` where the cut falls.
+pub(crate) fn clip_spans(spans: Vec<Span<'static>>, limit: usize) -> Vec<Span<'static>> {
+    if spans.iter().map(|s| s.content.width()).sum::<usize>() <= limit {
+        return spans;
+    }
+    let mut out = Vec::new();
+    let mut used = 0;
+    for s in spans {
+        let w = s.content.width();
+        if used + w <= limit.saturating_sub(1) {
+            used += w;
+            out.push(s);
+            continue;
+        }
+        let room = limit.saturating_sub(used);
+        if room > 0 {
+            out.push(Span::styled(fit(&s.content, room), s.style));
+        }
+        break;
+    }
+    out
+}
+
 /// The bar style of a row: the hovered one bright, the current row of an unfocused pane faint, a tinted
 /// row tinted.
 pub(crate) fn bar_style(cx: &Context, tint: Option<Color>, state: State) -> Style {
@@ -240,7 +272,7 @@ pub(crate) fn bar_style(cx: &Context, tint: Option<Color>, state: State) -> Styl
     if state.is_selected && (!state.is_focused || state.cell.is_some()) {
         active(theme)
     } else {
-        style(theme, state.is_selected && state.is_focused, tint)
+        highlight::bar(theme, state.is_selected && state.is_focused, tint)
     }
 }
 
@@ -298,7 +330,7 @@ pub(crate) fn paint(
         let x = area.x + at.x + if align == Align::Right { pad } else { 0 };
         let mut cell_base = base;
         if state.is_selected && state.cell == Some(i) {
-            cell_base = style(theme, state.is_focused, None);
+            cell_base = highlight::bar(theme, state.is_focused, None);
             buf.set_style(Rect { x: area.x + at.x, y, width: at.width, height: 1 }, cell_base);
         }
         Paragraph::new(Line::from(spans))
