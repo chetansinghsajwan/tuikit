@@ -7,7 +7,7 @@ use std::process::ExitCode;
 
 /// The keyboard, the active kanata layer, the keys held and the keys pressed.
 #[derive(Parser)]
-#[command(version)]
+#[command(version, styles = app::cli::styles())]
 struct Cli {
     /// The kanata config to draw (default: $KANATA_CFG, else ~/.config/kanata/kanata.kbd).
     #[arg(long)]

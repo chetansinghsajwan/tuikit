@@ -13,7 +13,7 @@ use std::sync::Arc;
 /// Fuzzy picker. Candidates come from stdin or `--files`; the selection is
 /// printed to stdout, one per line.
 #[derive(Parser)]
-#[command(version)]
+#[command(version, styles = app::cli::styles())]
 struct Cli {
     /// Pick from the files under DIR (default: current directory).
     #[arg(long, value_name = "DIR", num_args = 0..=1, default_missing_value = ".")]

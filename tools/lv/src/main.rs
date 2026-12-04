@@ -7,7 +7,7 @@ use std::process::ExitCode;
 
 /// Log viewer: follows a file or a pipe, colors levels, searches and filters by level.
 #[derive(Parser)]
-#[command(version)]
+#[command(version, styles = app::cli::styles())]
 struct Cli {
     /// The log file to open; without one, standard input is read.
     file: Option<PathBuf>,

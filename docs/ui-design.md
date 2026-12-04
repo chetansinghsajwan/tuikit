@@ -100,6 +100,7 @@ Every pane has a border and, when titles are on, a title with an icon. The focus
 - A graph's scale steps through round values (1, 5, 10, 50, 100, 500, 1000, ...), `ui::components::graph::step_up`, so its labels read the same from one frame to the next; the axis labels the top, the middle when the graph is tall enough, and `0`.
 - A task list item's checkbox (`☑`, `☐`) is followed by two blank cells, as the glyph is drawn wide; wrapped lines indent to the text.
 - Empty state: one muted line saying why (`clean: nothing to commit`, `nothing matches`).
+- The command line (`--help`, usage and parse errors) is colored from the theme by `app::cli::styles()`, which every tool passes to clap with `#[command(styles = app::cli::styles())]`: section names and usage in the accent, flags and commands in `info`, placeholders `muted`, errors `error`. Clap turns it off for a pipe, with `NO_COLOR` and with `--color never`.
 
 ## Icons
 

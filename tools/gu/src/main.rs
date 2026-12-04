@@ -7,7 +7,7 @@ use std::process::ExitCode;
 
 /// A multi-pane git screen: files, branches, commits and stashes with their diffs.
 #[derive(Parser)]
-#[command(version)]
+#[command(version, styles = app::cli::styles())]
 struct Cli {
     /// A path inside the repository (default: the current directory).
     dir: Option<PathBuf>,

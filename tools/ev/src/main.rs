@@ -15,7 +15,7 @@ use ui::Theme;
 
 /// Browse the environment variables. The selection is printed as `NAME=value`, one per line.
 #[derive(Parser)]
-#[command(version)]
+#[command(version, styles = app::cli::styles())]
 struct Cli {
     /// Show the values of secret-looking variables (`*TOKEN*`, `*SECRET*`, `*PASSWORD*`, `*KEY*`).
     #[arg(long)]

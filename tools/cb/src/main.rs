@@ -15,7 +15,7 @@ use std::process::ExitCode;
 
 /// Browse the clipboard history; Enter copies the entry, ctrl-x deletes it.
 #[derive(Parser)]
-#[command(version)]
+#[command(version, styles = app::cli::styles())]
 struct Cli {
     #[command(subcommand)]
     command: Option<Cmd>,

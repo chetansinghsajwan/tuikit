@@ -17,7 +17,7 @@ use std::process::ExitCode;
 /// File explorer. Prints nothing; use `--chooser-file` to pick files for another
 /// program and `--cwd-file` to let the shell follow where you ended up.
 #[derive(Parser)]
-#[command(version, args_conflicts_with_subcommands = true)]
+#[command(version, args_conflicts_with_subcommands = true, styles = ::app::cli::styles())]
 struct Cli {
     #[command(subcommand)]
     command: Option<Command>,
@@ -82,8 +82,10 @@ fn list(dir: PathBuf, git: bool) -> Result<u8, String> {
 /// Loads the theme config, parses the command line and runs the app. Failures exit with code 2.
 fn main() -> ExitCode {
     let cli = Cli::parse();
+
     if let Some(Command::List { dir, no_git }) = cli.command {
         config::init_and_report("fe");
+
         return match list(dir.unwrap_or_else(|| PathBuf::from(".")), !no_git) {
             Ok(code) => ExitCode::from(code),
             Err(e) => {

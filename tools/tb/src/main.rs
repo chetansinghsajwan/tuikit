@@ -7,7 +7,7 @@ use tb::grid::Grid;
 
 /// Table editor for csv, tsv and psv files.
 #[derive(Parser)]
-#[command(version)]
+#[command(version, styles = app::cli::styles())]
 struct Cli {
     /// The file to edit (created when saved if it does not exist).
     file: PathBuf,

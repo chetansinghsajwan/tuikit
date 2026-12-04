@@ -27,7 +27,7 @@ use std::time::Duration;
 
 /// System monitor: CPU, memory, disks, network and processes.
 #[derive(Parser)]
-#[command(version)]
+#[command(version, styles = app::cli::styles())]
 struct Cli {
     /// Milliseconds between readings.
     #[arg(short, long, default_value_t = 1000, value_name = "MS", value_parser = parse_interval)]

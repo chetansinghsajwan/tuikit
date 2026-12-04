@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 /// Connections on one screen: Wi-Fi through NetworkManager and Bluetooth through BlueZ.
 #[derive(Parser)]
-#[command(version)]
+#[command(version, styles = app::cli::styles())]
 struct Cli {
     /// Use pretend radios (a few networks and devices) instead of NetworkManager and BlueZ, to try the screen.
     #[arg(long)]

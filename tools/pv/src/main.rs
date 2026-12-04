@@ -14,7 +14,7 @@ use std::process::ExitCode;
 
 /// What to preview and how.
 #[derive(Parser)]
-#[command(version)]
+#[command(version, styles = app::cli::styles())]
 struct Cli {
     /// The file to preview, or `-` for standard input.
     #[arg(required_unless_present = "diff", conflicts_with = "diff")]

@@ -247,6 +247,9 @@ pub trait App: Sized {
 /// The default keys of the runner's own commands.
 mod binds;
 
+/// The colors of the help and the errors clap prints.
+pub mod cli;
+
 /// The runner's own commands.
 mod commands;
 
