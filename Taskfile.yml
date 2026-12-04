@@ -58,7 +58,6 @@ tasks:
     cmds:
       - treefmt --fail-on-change
       - task: clippy
-      - task: doc
       - statix check .
       - deadnix --fail .
       - taplo lint

@@ -18,6 +18,8 @@ tools.
 | TOML           | taplo     | taplo              |
 | YAML           | yamlfmt   | none exists        |
 
+`task doc` (the API docs and diagrams) is not part of `check`, because it builds every crate and
+takes minutes; the Docs workflow runs it on every push to `main` and fails on a broken link.
 The pre-push hook runs `task check` only; CI runs `task test`, because compiling and running every
 test makes a push take minutes. Spelling is checked with typos. Tests run with cargo-nextest. Scans: cargo-deny and osv-scanner
 for dependencies, gitleaks for secrets, semgrep for SAST.
