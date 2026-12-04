@@ -144,7 +144,7 @@ impl Grid {
 
     /// Handles a key press for the open prompt or question; in normal mode it does nothing.
     fn typing(&mut self, ev: &Event) -> Request {
-        let Some(key) = ui::keys::pressed(ev) else { return Request::None };
+        let Some(key) = keymap::pressed(ev) else { return Request::None };
         match std::mem::replace(&mut self.mode, Mode::Normal) {
             Mode::Edit(mut input) => {
                 match ui::prompt::typed(&mut input, ev) {
@@ -450,11 +450,11 @@ impl app::App for Grid {
         Grid::open(&path)
     }
 
-    fn commands(&self) -> ui::keys::Commands {
+    fn commands(&self) -> keymap::Commands {
         crate::keys::commands()
     }
 
-    fn groups(&self) -> &'static [ui::keys::Group] {
+    fn groups(&self) -> &'static [keymap::Group] {
         crate::keys::GROUPS
     }
 

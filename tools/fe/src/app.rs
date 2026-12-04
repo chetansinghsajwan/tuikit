@@ -66,13 +66,13 @@ impl app::App for FileExplorer {
         })
     }
 
-    fn commands(&self) -> ui::keys::Commands {
+    fn commands(&self) -> keymap::Commands {
         let mut commands = files::keys::hosted_commands();
         commands.add(crate::commands::COMMANDS, crate::binds::DEFAULT_BINDINGS);
         commands
     }
 
-    fn groups(&self) -> &'static [ui::keys::Group] {
+    fn groups(&self) -> &'static [keymap::Group] {
         files::keys::GROUPS
     }
 

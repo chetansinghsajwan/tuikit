@@ -1,6 +1,6 @@
 //! The default keys of `nu`'s commands.
 
-use ui::keys::Binding;
+use keymap::Binding;
 
 /// The default keys of [`COMMON`].
 pub(super) const COMMON: &[Binding] = &[

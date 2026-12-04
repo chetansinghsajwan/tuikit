@@ -83,7 +83,7 @@ fn list(dir: PathBuf, git: bool) -> Result<u8, String> {
 fn main() -> ExitCode {
     let cli = Cli::parse();
     if let Some(Command::List { dir, no_git }) = cli.command {
-        ui::config::init_and_report("fe");
+        config::init_and_report("fe");
         return match list(dir.unwrap_or_else(|| PathBuf::from(".")), !no_git) {
             Ok(code) => ExitCode::from(code),
             Err(e) => {

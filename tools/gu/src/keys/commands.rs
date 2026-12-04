@@ -1,6 +1,6 @@
 //! `gu`'s commands, per pane, and the names of its leader menus.
 
-use ui::keys::{Command, Group};
+use keymap::{Command, Group};
 
 /// Switching panes and the like: given to the Files panel too.
 pub const GLOBAL: &[Command] = &[

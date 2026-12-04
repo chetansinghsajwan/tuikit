@@ -30,5 +30,9 @@ ratatui.workspace = true
 trash = "5.2.9"
 tui-input.workspace = true
 tuikit-git.workspace = true
+tuikit-keymap.workspace = true
 tuikit-pv.workspace = true
 tuikit-ui.workspace = true
+
+[dev-dependencies]
+tuikit-config.workspace = true

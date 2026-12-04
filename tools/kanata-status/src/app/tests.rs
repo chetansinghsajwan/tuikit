@@ -78,7 +78,7 @@ fn press(
 
 #[test]
 fn only_ctrl_chords_do_anything_and_ctrl_space_opens_the_menu() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     use ratatui::crossterm::event::{KeyCode, KeyModifiers};
     let mut app = app();
     let mut d = app::Dispatcher::new(&mut app);

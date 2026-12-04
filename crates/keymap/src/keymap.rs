@@ -61,7 +61,7 @@ pub struct Keymap {
 
 impl Keymap {
     /// A keymap for `commands`, with `leader` (a key name) standing for `leader` in bindings; the
-    /// user's configuration (`ui::config`) overrides the leader and the keys. What in the
+    /// user's configuration (`config`) overrides the leader and the keys. What in the
     /// configuration cannot be applied is logged and kept in `problems`.
     ///
     /// # Panics
@@ -83,7 +83,7 @@ impl Keymap {
         let tool_leader =
             Chord::parse(leader).ok_or_else(|| format!("the leader {leader} is not a key"))?;
         let mut problems = Vec::new();
-        let leader = match crate::config::get().leader.as_deref() {
+        let leader = match config::get().leader.as_deref() {
             Some(word) => Chord::parse(word).unwrap_or_else(|| {
                 problems.push(format!("leader: {word} is not a key"));
                 tool_leader
@@ -134,11 +134,11 @@ impl Keymap {
         &self.problems
     }
 
-    /// The user's bindings (`ui::config`). The shared file is read by every tool, so it may name
+    /// The user's bindings (`config`). The shared file is read by every tool, so it may name
     /// the commands of another tool: a command this keymap does not have is only logged at debug
     /// level, and a key that does not parse is a problem.
     fn apply_config(&mut self) {
-        let cfg = crate::config::get();
+        let cfg = config::get();
         for (id, keys) in &cfg.keys {
             let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
             match self.rebind(id, &keys) {

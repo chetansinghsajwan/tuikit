@@ -2,7 +2,7 @@
 //! last first.
 
 use crate::exit::Exit;
-use ui::keys::Row;
+use keymap::Row;
 
 mod recent;
 

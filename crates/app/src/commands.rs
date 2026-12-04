@@ -1,6 +1,6 @@
 //! The runner's own commands: tabs, the palette and the help.
 
-use ui::keys::{Command, Group};
+use keymap::{Command, Group};
 
 /// The tab commands of every app with tabs.
 pub(super) const TABS: &[Command] = &[

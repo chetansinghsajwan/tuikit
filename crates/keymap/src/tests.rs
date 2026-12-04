@@ -1,10 +1,7 @@
-//! Tests for key parsing, sequences, the which-key menu and the help popup.
+//! Tests for key parsing, sequences and the which-key menu.
 
 use super::*;
-use crate::theme::Theme;
-use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use ratatui::layout::Rect;
 
 /// A plain key press of the character `c`.
 fn k(c: char) -> KeyEvent {
@@ -32,7 +29,7 @@ const GROUPS: [Group; 1] = [Group { prefix: "leader v", name: "view" }];
 
 /// A keymap over the test commands with `space` as the leader.
 fn map() -> Keymap {
-    let _ = crate::config::init_default();
+    let _ = config::init_default();
     Keymap::new("space", &Commands::of(&COMMANDS, &DEFAULT_BINDINGS), &GROUPS)
 }
 
@@ -126,7 +123,7 @@ fn rebind_fails_on_an_unknown_command_or_an_unparsable_key_and_changes_nothing()
 /// What `Keymap::try_new` says about `default_bindings`, which a test cannot get from `new`'s panic on a
 /// platform where a panic does not unwind (the macOS runners abort instead).
 fn mistake_in(default_bindings: &[Binding]) -> String {
-    let _ = crate::config::init_default();
+    let _ = config::init_default();
     match Keymap::try_new("space", &Commands::of(&COMMANDS, default_bindings), &GROUPS) {
         Ok(_) => String::new(),
         Err(mistake) => mistake,
@@ -162,81 +159,10 @@ fn the_registry_has_no_duplicate_keys_or_ids_and_everything_is_described() {
 }
 
 #[test]
-fn rows_and_help_list_every_command_with_its_keys() {
+fn rows_list_every_command_with_its_keys() {
     let m = map();
     let rows = m.rows();
     assert_eq!(rows.len(), COMMANDS.len());
     let hidden = rows.iter().find(|r| r.id == "view.hidden").unwrap();
     assert_eq!(hidden.keys, ". / space v h");
-    let area = Rect::new(0, 0, 80, 24);
-    let mut buf = Buffer::empty(area);
-    let mut help = Help::default();
-    help.render(area, &mut buf, &crate::Context::new(&Theme::default()), "Keys", &rows);
-    let text: String = (0..24)
-        .map(|y| (0..80).map(|x| buf[(x, y)].symbol().to_string()).collect::<String>() + "\n")
-        .collect();
-    assert!(
-        text.contains("Keys") && text.contains("space v c") && text.contains("toggle hidden files"),
-        "{text}"
-    );
-    let esc = KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE);
-    assert!(help.key(&k('j')) && !help.key(&esc));
-}
-
-#[test]
-fn the_popup_draws_the_title_and_the_entries() {
-    let mut m = map();
-    m.feed(&k(' '));
-    let area = Rect::new(0, 0, 40, 10);
-    let mut buf = Buffer::empty(area);
-    render_menu(area, &mut buf, &crate::Context::new(&Theme::default()), &m.menu().unwrap());
-    let text: String = (0..10)
-        .map(|y| (0..40).map(|x| buf[(x, y)].symbol().to_string()).collect::<String>() + "\n")
-        .collect();
-    assert!(
-        text.contains("Quick Keys")
-            && text.contains("find")
-            && text.contains("view")
-            && text.contains('▸'),
-        "{text}"
-    );
-}
-
-#[test]
-fn help_search_filters_rows_and_esc_clears_before_closing() {
-    let m = map();
-    let rows = m.rows();
-    let area = Rect::new(0, 0, 80, 24);
-    let text = |h: &mut Help| {
-        let mut buf = Buffer::empty(area);
-        h.render(area, &mut buf, &crate::Context::new(&Theme::default()), "Keys", &rows);
-        (0..24)
-            .map(|y| (0..80).map(|x| buf[(x, y)].symbol().to_string()).collect::<String>() + "\n")
-            .collect::<String>()
-    };
-    let mut help = Help::default();
-    assert!(text(&mut help).contains("/ to search"));
-    help.key(&k('/'));
-    for c in "hidden".chars() {
-        help.key(&k(c));
-    }
-    let t = text(&mut help);
-    assert!(
-        t.contains("/ hidden") && t.contains("toggle hidden files") && !t.contains("half a page"),
-        "{t}"
-    );
-    // Enter keeps the filter, Esc clears it, a second Esc closes.
-    help.key(&KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
-    assert!(text(&mut help).contains("/ hidden"));
-    let esc = KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE);
-    assert!(help.key(&esc));
-    assert!(text(&mut help).contains("half a page"));
-    assert!(!help.key(&esc));
-    // Nothing matches: say so.
-    let mut help = Help::default();
-    help.key(&k('/'));
-    help.key(&k('z'));
-    help.key(&k('z'));
-    help.key(&k('z'));
-    assert!(text(&mut help).contains("no match"));
 }

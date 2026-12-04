@@ -22,4 +22,5 @@ log.workspace = true
 ratatui.workspace = true
 tui-input.workspace = true
 tuikit-app.workspace = true
+tuikit-keymap.workspace = true
 tuikit-ui.workspace = true

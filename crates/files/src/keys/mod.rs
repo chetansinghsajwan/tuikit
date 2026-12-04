@@ -2,8 +2,8 @@
 //! are single keys, everything else is under the leader menu. Each domain declares its own commands
 //! next to the code that runs them (`panel/<domain>.rs`); this module only combines them.
 
+use keymap::{Binding, Commands, Group};
 use std::sync::LazyLock;
-use ui::keys::{Binding, Commands, Group};
 
 /// What the panel itself does, from each domain's own table (see `panel`).
 pub static COMMANDS: LazyLock<Commands> = LazyLock::new(crate::panel::commands);

@@ -20,4 +20,6 @@ path = "src/lib.rs"
 [dependencies]
 log.workspace = true
 ratatui.workspace = true
+tuikit-config.workspace = true
+tuikit-keymap.workspace = true
 tuikit-ui.workspace = true

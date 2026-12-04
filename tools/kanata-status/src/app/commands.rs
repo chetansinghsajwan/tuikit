@@ -1,6 +1,6 @@
 //! The few commands the screen offers.
 
-use ui::keys::Command;
+use keymap::Command;
 
 /// The few keys the screen binds. All are Ctrl chords, and the runner's leader is one too, because
 /// kanata passes every key typed here on to the system as well, so a plain key must not do

@@ -29,7 +29,11 @@ tuikit-app.workspace = true
 tuikit-clipboard.workspace = true
 tuikit-git.workspace = true
 tuikit-git-panel.workspace = true
+tuikit-keymap.workspace = true
 tuikit-pv.workspace = true
 tuikit-ui.workspace = true
 tuikit-utils.workspace = true
 tuikit-watch.workspace = true
+
+[dev-dependencies]
+tuikit-config.workspace = true

@@ -1,6 +1,6 @@
 //! `nu`'s commands, per pane.
 
-use ui::keys::Command;
+use keymap::Command;
 
 /// Switching panes and quitting. The runner adds movement, the palette and the help.
 pub(super) const COMMON: &[Command] = &[

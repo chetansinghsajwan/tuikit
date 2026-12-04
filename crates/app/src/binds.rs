@@ -1,6 +1,6 @@
 //! The default keys of the runner's own commands.
 
-use ui::keys::Binding;
+use keymap::Binding;
 
 /// The default keys of [`TABS`].
 pub(super) const TABS: &[Binding] = &[

@@ -19,4 +19,8 @@ doc-scrape-examples = true
 [dependencies]
 ratatui.workspace = true
 tui-input.workspace = true
+tuikit-keymap.workspace = true
 tuikit-ui.workspace = true
+
+[dev-dependencies]
+tuikit-config.workspace = true

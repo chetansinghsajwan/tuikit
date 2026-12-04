@@ -25,8 +25,8 @@ mod binds;
 mod commands;
 
 /// The commands and their default keys together, as a keymap takes them.
-pub fn commands() -> ui::keys::Commands {
-    ui::keys::Commands::of(commands::COMMANDS, binds::DEFAULT_BINDINGS)
+pub fn commands() -> keymap::Commands {
+    keymap::Commands::of(commands::COMMANDS, binds::DEFAULT_BINDINGS)
 }
 
 /// One line of the history log: a key pressed or a layer entered.
@@ -393,7 +393,7 @@ impl app::App for App {
         Ok(App::new(cfg, args.addr).with_events(rx))
     }
 
-    fn commands(&self) -> ui::keys::Commands {
+    fn commands(&self) -> keymap::Commands {
         commands()
     }
 

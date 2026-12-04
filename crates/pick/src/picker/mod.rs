@@ -555,7 +555,7 @@ impl Picker {
     }
 
     pub fn handle_event(&mut self, ev: &Event) -> Action {
-        let Some(KeyEvent { code, modifiers, .. }) = ui::keys::pressed(ev) else {
+        let Some(KeyEvent { code, modifiers, .. }) = keymap::pressed(ev) else {
             return Action::None;
         };
         let ctrl = modifiers.contains(KeyModifiers::CONTROL);

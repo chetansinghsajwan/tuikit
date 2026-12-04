@@ -14,7 +14,7 @@ fn lines(buf: &Buffer) -> Vec<String> {
 
 /// The monitor drawn into `width` by `height`, or `None` when the sandbox hides the machine.
 fn drawn(width: u16, height: u16) -> Option<Vec<String>> {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let mut monitor = Monitor::new(Duration::from_secs(1), &[]).ok()?;
     let theme = Theme::default();
     let cx = ui::Context::new(&theme);
@@ -48,7 +48,7 @@ fn a_reading_the_machine_lacks_still_has_its_row() {
 
 /// The monitor with the cursor on the first process and its details open, drawn.
 fn drawn_details(width: u16, height: u16) -> Option<Vec<String>> {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let mut monitor = Monitor::new(Duration::from_secs(1), &[]).ok()?;
     let theme = Theme::default();
     let cx = ui::Context::new(&theme);
@@ -91,7 +91,7 @@ fn the_sensors_pane_keeps_a_row_for_the_gpu_and_the_network_names_its_overlap() 
 /// The monitor on tab `index`, drawn into `width` by `height`, or `None` when the sandbox hides the
 /// machine.
 fn drawn_tab(index: usize, width: u16, height: u16) -> Option<Vec<String>> {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let mut monitor = Monitor::new(Duration::from_secs(1), &[]).ok()?;
     monitor.tab_select(index);
     let theme = Theme::default();

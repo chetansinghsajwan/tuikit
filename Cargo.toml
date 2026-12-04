@@ -3,8 +3,10 @@
 members = [
   "crates/app",
   "crates/clipboard",
+  "crates/config",
   "crates/files",
   "crates/git",
+  "crates/keymap",
   "crates/lv",
   "crates/pick",
   "crates/pv",
@@ -31,10 +33,12 @@ categories = ["command-line-interface"]
 [workspace.dependencies]
 tuikit-app = { version = "0.1.0", path = "crates/app" }
 tuikit-clipboard = { version = "0.1.0", path = "crates/clipboard" }
+tuikit-config = { version = "0.1.0", path = "crates/config" }
 tuikit-diagnostics-panel = { version = "0.1.0", path = "crates/panels/diagnostics-panel" }
 tuikit-files = { version = "0.1.0", path = "crates/files" }
 tuikit-git = { version = "0.1.0", path = "crates/git" }
 tuikit-git-panel = { version = "0.1.0", path = "crates/panels/git-panel" }
+tuikit-keymap = { version = "0.1.0", path = "crates/keymap" }
 tuikit-lv = { version = "0.1.0", path = "crates/lv" }
 tuikit-nu-core = { version = "0.1.0", path = "tools/nu/core" }
 tuikit-pick = { version = "0.1.0", path = "crates/pick" }

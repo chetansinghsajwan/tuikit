@@ -1,6 +1,6 @@
 //! The standalone explorer's own commands.
 
-use ui::keys::Command;
+use keymap::Command;
 
 /// The standalone app's own commands, registered next to the panel's. The tabs come from the runner.
 pub(crate) const COMMANDS: &[Command] = &[Command {

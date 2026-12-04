@@ -1,6 +1,6 @@
 //! The symbol explorer's commands and the names of its leader menus.
 
-use ui::keys::{Command, Group};
+use keymap::{Command, Group};
 
 /// Every command of the explorer with its default keys. One table feeds the keymap, the palette
 /// and the help screen, so the three never disagree.

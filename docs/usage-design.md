@@ -8,7 +8,7 @@ Applies to `fe`, `tb` (table editor), `pick`, `pv` (where interactive), `gu`, th
 
 1. **One grammar.** The same key means the same verb in every tool. A tool never uses another key for a verb in the table below.
 2. **Discoverable.** Every command can be found by name (palette) and by key (`?`, Quick Keys). Hints on screen come from the same registry, so they cannot go stale.
-3. **One engine.** `ui::keys` does dispatch, Quick Keys, the palette, help, hints, clash detection and user config. A tool declares its commands and implements them.
+3. **One engine.** The `keymap` crate does dispatch, Quick Keys, help rows, hints and clash detection, `config` reads the user config, and `app` runs the palette. `ui` draws Quick Keys and the help. A tool declares its commands and implements them.
 4. **Configurable once.** One user config (TOML) rebinds a command everywhere it appears.
 5. **Embeddable.** In a host (a helix dock) the host's leader always reaches the host, unless the tool is taking typed text. Keys the tool does not claim go to the host.
 6. **Safe.** Destructive commands ask first, and `d` again confirms. `Esc` always backs out.
@@ -129,10 +129,12 @@ Tool names: `gu`, `fe`, `tb`, `nu`, `hx-ui` (the helix docks; not `helix`, which
 
 ## Code
 
-| What                                                         | Where                              |
-| ------------------------------------------------------------ | ---------------------------------- |
-| keys engine, popup, palette (with its recent commands), help | `ui::keys`                         |
-| config                                                       | `ui::config`                       |
-| tabs                                                         | `ui::tabs`                         |
-| file watching                                                | `watch` crate                      |
-| choose-many popup, suggestions                               | `ui::multi`, `ui::prompt::Suggest` |
+| What                                             | Where                              |
+| ------------------------------------------------ | ---------------------------------- |
+| keys engine, commands, bindings, Quick Keys data | `keymap` crate                     |
+| Quick Keys popup, help                           | `ui::components::menu`, `::help`   |
+| command palette, recent commands                 | `app`                              |
+| config                                           | `config` crate                     |
+| tabs                                             | `ui::tabs`                         |
+| file watching                                    | `watch` crate                      |
+| choose-many popup, suggestions                   | `ui::multi`, `ui::prompt::Suggest` |

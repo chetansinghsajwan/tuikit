@@ -11,6 +11,12 @@ pub mod footer;
 /// Graphs and meters.
 pub mod graph;
 
+/// The help of the keys.
+pub mod help;
+
+/// The which-key menu.
+pub mod menu;
+
 /// The bordered pane with a title.
 pub mod pane;
 

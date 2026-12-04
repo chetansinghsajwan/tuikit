@@ -23,5 +23,9 @@ serde_json.workspace = true
 sysinfo.workspace = true
 tui-input.workspace = true
 tuikit-app.workspace = true
+tuikit-keymap.workspace = true
 tuikit-ui.workspace = true
 unicode-width.workspace = true
+
+[dev-dependencies]
+tuikit-config.workspace = true

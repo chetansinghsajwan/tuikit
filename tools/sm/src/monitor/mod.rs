@@ -220,7 +220,7 @@ impl Monitor {
                 }
             },
             Mode::Confirm { pid, name, signal } => {
-                let Some(key) = ui::keys::pressed(ev) else {
+                let Some(key) = keymap::pressed(ev) else {
                     self.mode = Mode::Confirm { pid, name, signal };
                     return Request::None;
                 };
@@ -233,7 +233,7 @@ impl Monitor {
                 }
             }
             Mode::Details(pid) => {
-                let closes = ui::keys::pressed(ev).is_some_and(|key| {
+                let closes = keymap::pressed(ev).is_some_and(|key| {
                     matches!(key.code, KeyCode::Esc | KeyCode::Enter | KeyCode::Char('q' | 'i'))
                 });
                 if !closes {
@@ -255,11 +255,11 @@ impl App for Monitor {
         Monitor::new(args.interval, &args.hidden)
     }
 
-    fn commands(&self) -> ui::keys::Commands {
+    fn commands(&self) -> keymap::Commands {
         crate::keys::commands()
     }
 
-    fn groups(&self) -> &'static [ui::keys::Group] {
+    fn groups(&self) -> &'static [keymap::Group] {
         crate::keys::GROUPS
     }
 

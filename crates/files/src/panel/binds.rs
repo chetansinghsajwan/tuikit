@@ -1,6 +1,6 @@
 //! The default keys of the file panel's commands.
 
-use ui::keys::Binding;
+use keymap::Binding;
 
 /// The default keys of [`NAV`](super::commands::NAV).
 pub(super) const NAV: &[Binding] = &[

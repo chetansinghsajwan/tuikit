@@ -9,8 +9,8 @@ mod commands;
 pub use commands::{COMMANDS, GROUPS};
 
 /// The commands and their default keys together, as a keymap takes them.
-pub fn commands() -> ui::keys::Commands {
-    ui::keys::Commands::of(COMMANDS, binds::DEFAULT_BINDINGS)
+pub fn commands() -> keymap::Commands {
+    keymap::Commands::of(COMMANDS, binds::DEFAULT_BINDINGS)
 }
 
 /// The ids of `COMMANDS`, to tell the explorer's own commands from a host's.

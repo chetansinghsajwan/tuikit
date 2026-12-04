@@ -427,11 +427,11 @@ impl app::App for App {
         Ok(App::new(wifi, bt))
     }
 
-    fn commands(&self) -> ui::keys::Commands {
+    fn commands(&self) -> keymap::Commands {
         crate::keys::common()
     }
 
-    fn contexts(&self) -> Vec<ui::keys::Commands> {
+    fn contexts(&self) -> Vec<keymap::Commands> {
         crate::keys::panes()
     }
 

@@ -2,7 +2,7 @@
 //! switching and quit (movement, palette and help come from the runner); each pane adds its own.
 
 use commands::{BLUETOOTH, COMMON, WIFI};
-use ui::keys::Commands;
+use keymap::Commands;
 
 /// The default keys of both panes' commands.
 mod binds;

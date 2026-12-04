@@ -1,8 +1,8 @@
 //! Tests for the app runner.
 
 use super::*;
+use keymap::{Binding, Command};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use ui::keys::{Binding, Command};
 
 /// The tool's own command in the tests.
 const OWN: &[Command] =
@@ -145,7 +145,7 @@ fn press(d: &mut Dispatcher, s: &mut Fake, key: &str) -> Request {
 
 #[test]
 fn nav_is_on_by_default_and_moves_the_screen() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let mut s = Fake::default();
     let mut d = Dispatcher::new(&mut s);
     press(&mut d, &mut s, "j");
@@ -164,7 +164,7 @@ fn nav_is_on_by_default_and_moves_the_screen() {
 
 #[test]
 fn an_app_without_movement_gets_no_nav_keys() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let mut s = Fake { no_nav: true, ..Fake::default() };
     let mut d = Dispatcher::new(&mut s);
     press(&mut d, &mut s, "j");
@@ -173,7 +173,7 @@ fn an_app_without_movement_gets_no_nav_keys() {
 
 #[test]
 fn ctrl_d_and_ctrl_u_are_not_movement() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let mut s = Fake::default();
     let mut d = Dispatcher::new(&mut s);
     press(&mut d, &mut s, "ctrl-d");
@@ -183,7 +183,7 @@ fn ctrl_d_and_ctrl_u_are_not_movement() {
 
 #[test]
 fn a_screen_with_a_preview_gets_the_shared_scroll_keys_and_the_wheel() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     use ratatui::crossterm::event::{MouseEvent, MouseEventKind};
     let mut scroll = PreviewScroll::default();
     scroll.view(Rect::new(20, 0, 30, 10), 100);
@@ -210,7 +210,7 @@ fn a_screen_with_a_preview_gets_the_shared_scroll_keys_and_the_wheel() {
 
 #[test]
 fn the_tools_own_commands_reach_the_screen_and_the_shell_ones_the_loop() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let mut s = Fake::default();
     let mut d = Dispatcher::new(&mut s);
     assert_eq!(press(&mut d, &mut s, "t"), Request::None);
@@ -223,7 +223,7 @@ fn the_tools_own_commands_reach_the_screen_and_the_shell_ones_the_loop() {
 
 #[test]
 fn a_screen_that_takes_text_gets_every_key_the_leader_included() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let mut s = Fake { typing: true, ..Fake::default() };
     let mut d = Dispatcher::new(&mut s);
     for k in ["j", "space", "?"] {
@@ -236,7 +236,7 @@ fn a_screen_that_takes_text_gets_every_key_the_leader_included() {
 
 #[test]
 fn a_sequence_nothing_is_bound_to_is_reported_to_the_screen() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let mut s = Fake::default();
     let mut d = Dispatcher::new(&mut s);
     press(&mut d, &mut s, "space");
@@ -246,7 +246,7 @@ fn a_sequence_nothing_is_bound_to_is_reported_to_the_screen() {
 
 #[test]
 fn the_help_lists_the_shared_and_the_own_commands() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let mut s = Fake::default();
     let d = Dispatcher::new(&mut s);
     let rows = d.palette_rows(0);
@@ -271,7 +271,7 @@ fn a_command_id_registered_twice_is_reported() {
 
 #[test]
 fn each_context_has_its_own_keymap() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     const ONE: &[Command] =
         &[Command { id: "one.do", name: "one", desc: "in the first", basic: false }];
     const ONE_KEYS: &[Binding] = &[Binding { id: "one.do", keys: &["x"] }];
@@ -298,7 +298,7 @@ fn each_context_has_its_own_keymap() {
 
 #[test]
 fn the_screen_hears_of_each_key_the_keymap_decides_on_but_not_captured_ones() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let mut s = Fake::default();
     let mut d = Dispatcher::new(&mut s);
     press(&mut d, &mut s, "j");
@@ -311,7 +311,7 @@ fn the_screen_hears_of_each_key_the_keymap_decides_on_but_not_captured_ones() {
 
 #[test]
 fn tabs_get_the_shared_keys_and_the_number_keys() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let mut s = Fake { tabs: true, ..Fake::default() };
     let mut d = Dispatcher::new(&mut s);
     press(&mut d, &mut s, "]");
@@ -328,7 +328,7 @@ fn tabs_get_the_shared_keys_and_the_number_keys() {
 
 #[test]
 fn dynamic_tabs_can_be_opened_and_a_bound_number_key_stays_the_screens() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     const ONE: &[Command] =
         &[Command { id: "focus.one", name: "one", desc: "focus one", basic: false }];
     const KEYS: &[Binding] = &[Binding { id: "focus.one", keys: &["1"] }];
@@ -349,7 +349,7 @@ fn dynamic_tabs_can_be_opened_and_a_bound_number_key_stays_the_screens() {
 
 #[test]
 fn an_app_without_tabs_gets_no_tab_keys() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let mut s = Fake::default();
     let mut d = Dispatcher::new(&mut s);
     press(&mut d, &mut s, "]");
@@ -358,7 +358,7 @@ fn an_app_without_tabs_gets_no_tab_keys() {
 
 #[test]
 fn every_app_gets_the_log_commands_under_leader_capital_l() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let mut app = Fake::default();
     let d = Dispatcher::new(&mut app);
     let rows = d.palette_rows(0);
@@ -372,7 +372,7 @@ fn every_app_gets_the_log_commands_under_leader_capital_l() {
 
 #[test]
 fn opening_a_log_that_was_never_started_says_so_and_the_message_goes_away() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let mut app = Fake::default();
     let mut d = Dispatcher::new(&mut app);
 

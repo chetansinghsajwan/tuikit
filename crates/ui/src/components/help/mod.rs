@@ -1,6 +1,8 @@
-use super::palette::Row;
+//! The `?` help: every command of a tool with its keys, in a popup that can be searched.
+
 use crate::components::Context;
 use crate::components::popup::Popup;
+use keymap::Row;
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::layout::Rect;
@@ -149,3 +151,6 @@ impl Help {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

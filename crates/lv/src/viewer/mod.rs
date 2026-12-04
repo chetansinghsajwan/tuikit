@@ -218,11 +218,11 @@ impl App for Viewer {
         Ok(Viewer::new(source, args.top))
     }
 
-    fn commands(&self) -> ui::keys::Commands {
+    fn commands(&self) -> keymap::Commands {
         crate::keys::commands()
     }
 
-    fn groups(&self) -> &'static [ui::keys::Group] {
+    fn groups(&self) -> &'static [keymap::Group] {
         crate::keys::GROUPS
     }
 

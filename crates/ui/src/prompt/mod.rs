@@ -47,7 +47,7 @@ pub enum Typed {
 /// Feeds a key event to the open prompt `input`: Esc cancels, Enter submits, anything else edits. The one
 /// rule every prompt of every tool types by.
 pub fn typed(input: &mut Input, ev: &Event) -> Typed {
-    match crate::keys::pressed(ev).map(|k| k.code) {
+    match keymap::pressed(ev).map(|k| k.code) {
         Some(KeyCode::Esc) => Typed::Cancel,
         Some(KeyCode::Enter) => Typed::Submit(input.value().to_string()),
         Some(_) => {
@@ -62,7 +62,7 @@ pub fn typed(input: &mut Input, ev: &Event) -> Typed {
 /// `ctrl-right` jump to the start of the previous and the next run of letters and digits (the same
 /// jump as in the editor, `text::prev_alnum_start`); every other key is the input's own.
 pub fn edit(input: &mut Input, ev: &Event) -> Option<StateChanged> {
-    let jump = crate::keys::pressed(ev).filter(|key| key.modifiers == KeyModifiers::CONTROL);
+    let jump = keymap::pressed(ev).filter(|key| key.modifiers == KeyModifiers::CONTROL);
 
     let target = match jump.map(|key| key.code) {
         Some(KeyCode::Left) => crate::text::prev_alnum_start(input.value(), input.cursor()),

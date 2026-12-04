@@ -116,7 +116,7 @@ pub struct Panel {
     /// The cursor and the scroll over `rows`; the cursor lands only on problems, not on file rows.
     list: ui::components::table::Table,
     filter: Filter,
-    keymap: ui::keys::Keymap,
+    keymap: keymap::Keymap,
 }
 
 impl Panel {
@@ -128,17 +128,17 @@ impl Panel {
             rows: Vec::new(),
             list: ui::components::table::Table::new(),
             filter: Filter::All,
-            keymap: ui::keys::Keymap::new(leader, &keys::commands(), &[]),
+            keymap: keymap::Keymap::new(leader, &keys::commands(), &[]),
         }
     }
 
     /// The pending key-prefix menu, for the host to draw.
-    pub fn menu(&self) -> Option<ui::keys::Menu> {
+    pub fn menu(&self) -> Option<keymap::Menu> {
         self.keymap.menu()
     }
 
     /// Every command with its keys, for the host's help screen.
-    pub fn keys_rows(&self) -> Vec<ui::keys::Row> {
+    pub fn keys_rows(&self) -> Vec<keymap::Row> {
         self.keymap.rows()
     }
 
@@ -207,9 +207,9 @@ impl Panel {
 
     /// Handles a key press and tells the host what to do (open a place, close, or nothing).
     pub fn handle_event(&mut self, ev: &Event) -> Action {
-        let Some(key) = ui::keys::pressed(ev) else { return Action::None };
+        let Some(key) = keymap::pressed(ev) else { return Action::None };
         match self.keymap.feed(key) {
-            ui::keys::Feed::Run(id) => self.run(id),
+            keymap::Feed::Run(id) => self.run(id),
             _ => Action::None,
         }
     }

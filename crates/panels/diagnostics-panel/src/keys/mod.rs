@@ -9,8 +9,8 @@ mod commands;
 pub use commands::COMMANDS;
 
 /// The commands and their default keys together, as a keymap takes them.
-pub fn commands() -> ui::keys::Commands {
-    ui::keys::Commands::of(COMMANDS, binds::DEFAULT_BINDINGS)
+pub fn commands() -> keymap::Commands {
+    keymap::Commands::of(COMMANDS, binds::DEFAULT_BINDINGS)
 }
 
 /// Tests for the key table.

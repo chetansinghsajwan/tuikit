@@ -30,7 +30,7 @@ pub enum Outcome {
     /// own palette and runs the chosen command with `run`.
     Palette,
 
-    /// The user asked for the keys help: the host shows `ui::keys::Help`.
+    /// The user asked for the keys help: the host shows `ui::components::help::Help`.
     Help,
 
     /// A command the panel does not own (the host registered it with `Panel::with_commands`).
@@ -143,7 +143,7 @@ pub struct Panel {
 
     /// Title of the list pane instead of `git: <branch>`.
     title: Option<String>,
-    keymap: ui::keys::Keymap,
+    keymap: keymap::Keymap,
 }
 
 /// The one-letter mark of a change kind, as in `git status -s`.
@@ -162,7 +162,7 @@ fn kind_char(k: Kind) -> char {
 impl Panel {
     /// The panel for the repository containing `path`; `None` if there is none.
     pub fn new(path: &Path) -> Option<Panel> {
-        Panel::with_commands(path, "space", ui::keys::Commands::default(), &[])
+        Panel::with_commands(path, "space", keymap::Commands::default(), &[])
     }
 
     /// The panel with a leader key and the host's own `commands` added to its keymap (they come
@@ -170,14 +170,14 @@ impl Panel {
     pub fn with_commands(
         path: &Path,
         leader: &str,
-        commands: ui::keys::Commands,
-        groups: &[ui::keys::Group],
+        commands: keymap::Commands,
+        groups: &[keymap::Group],
     ) -> Option<Panel> {
         let repo = Repo::discover(path)?;
         let mut all = keys::commands();
         all.extend(&commands);
-        let all_groups: Vec<ui::keys::Group> = keys::GROUPS.iter().chain(groups).cloned().collect();
-        let keymap = ui::keys::Keymap::new(leader, &all, &all_groups);
+        let all_groups: Vec<keymap::Group> = keys::GROUPS.iter().chain(groups).cloned().collect();
+        let keymap = keymap::Keymap::new(leader, &all, &all_groups);
         let root = repo.root().to_path_buf();
         let mut p = Panel {
             repo,
@@ -375,7 +375,7 @@ impl Panel {
     /// Feeds an event the panel claimed (see `captures`) when the host owns the keymap, and returns
     /// what the host should do about it.
     pub fn handle_captured(&mut self, ev: &Event) -> Outcome {
-        let Some(key) = ui::keys::pressed(ev) else { return Outcome::None };
+        let Some(key) = keymap::pressed(ev) else { return Outcome::None };
         self.modal_key(ev, key).unwrap_or(Outcome::None)
     }
 
@@ -404,31 +404,31 @@ impl Panel {
 
     /// Handles a key press: first the commit and discard prompts, else the keymap.
     pub fn handle_event(&mut self, ev: &Event) -> Outcome {
-        let Some(key) = ui::keys::pressed(ev) else { return Outcome::None };
+        let Some(key) = keymap::pressed(ev) else { return Outcome::None };
         if let Some(outcome) = self.modal_key(ev, key) {
             return outcome;
         }
         self.message = None;
         match self.keymap.feed(key) {
-            ui::keys::Feed::Run(id) => self.run(id),
-            ui::keys::Feed::NoBinding => {
+            keymap::Feed::Run(id) => self.run(id),
+            keymap::Feed::NoBinding => {
                 let seq = self.keymap.rejected().to_string();
                 self.show_message(format!("{seq} is not bound"), true);
                 Outcome::None
             }
-            ui::keys::Feed::Pending | ui::keys::Feed::Cancelled | ui::keys::Feed::Unbound => {
+            keymap::Feed::Pending | keymap::Feed::Cancelled | keymap::Feed::Unbound => {
                 Outcome::None
             }
         }
     }
 
     /// The which-key menu while a leader sequence is under way.
-    pub fn menu(&self) -> Option<ui::keys::Menu> {
+    pub fn menu(&self) -> Option<keymap::Menu> {
         self.keymap.menu()
     }
 
     /// Every command with its keys, for the palette and the help.
-    pub fn keys_rows(&self) -> Vec<ui::keys::Row> {
+    pub fn keys_rows(&self) -> Vec<keymap::Row> {
         self.keymap.rows()
     }
 

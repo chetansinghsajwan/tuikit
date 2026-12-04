@@ -64,7 +64,7 @@ fn start() -> Instant {
 /// and 10.
 pub fn speed() -> f32 {
     static WARNED: Once = Once::new();
-    match crate::config::get().animation_speed {
+    match config::get().animation_speed {
         None => 1.0,
         Some(s) if s.is_finite() && s > 0.0 => s.clamp(0.1, 10.0),
         Some(s) => {
@@ -85,7 +85,7 @@ pub fn scaled(d: Duration) -> Duration {
 /// once).
 fn mode() -> Mode {
     static WARNED: Once = Once::new();
-    let Some(word) = crate::config::get().animations.as_deref() else { return Mode::default() };
+    let Some(word) = config::get().animations.as_deref() else { return Mode::default() };
     Mode::parse(word).unwrap_or_else(|| {
         WARNED.call_once(|| {
             log::warn!("animations \"{word}\" is not a mode (on, reduced, off), using on");

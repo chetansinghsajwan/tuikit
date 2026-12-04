@@ -1,6 +1,6 @@
 //! The default keys of `gu`'s commands.
 
-use ui::keys::Binding;
+use keymap::Binding;
 
 /// The default keys of [`GLOBAL`].
 pub(super) const GLOBAL: &[Binding] = &[

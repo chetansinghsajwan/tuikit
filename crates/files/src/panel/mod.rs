@@ -60,8 +60,8 @@ pub use types::{Columns, Outcome, PanelOptions, Search};
 
 /// Every command of the panel and its default keys, in the order the help lists them: each
 /// domain's own table.
-pub(crate) fn commands() -> ui::keys::Commands {
-    let mut set = ui::keys::Commands::default();
+pub(crate) fn commands() -> keymap::Commands {
+    let mut set = keymap::Commands::default();
     for (commands, default_bindings) in [
         (commands::NAV, binds::NAV),
         (commands::ITEM, binds::ITEM),
@@ -96,7 +96,7 @@ pub struct Panel {
     /// Last result or error, shown in the footer until the next key.
     message: Option<ui::components::footer::Notice>,
     bookmarks: Bookmarks,
-    keymap: ui::keys::Keymap,
+    keymap: keymap::Keymap,
 
     /// Folder sizes counted in the background for the size column.
     dir_sizes: std::collections::HashMap<PathBuf, meta::DirSize>,
@@ -126,7 +126,7 @@ impl Panel {
         let opts_bookmarks = opts.bookmarks.clone();
         let mut all = keys::COMMANDS.clone();
         all.extend(&opts.commands);
-        let keymap = ui::keys::Keymap::new(&opts.leader, &all, keys::GROUPS);
+        let keymap = keymap::Keymap::new(&opts.leader, &all, keys::GROUPS);
         let mut p = Panel {
             root,
             opts,
@@ -396,7 +396,7 @@ impl Panel {
 
     /// Route a key to the open prompt, confirmation or bookmark wait, else to the normal keymap.
     fn handle_key_event(&mut self, ev: &Event) -> Outcome {
-        let Some(key) = ui::keys::pressed(ev) else { return Outcome::None };
+        let Some(key) = keymap::pressed(ev) else { return Outcome::None };
         if let Some(outcome) = self.modal_key(ev, key) {
             return outcome;
         }
@@ -434,7 +434,7 @@ impl Panel {
     /// what the host should do about it.
     pub fn handle_captured(&mut self, ev: &Event) -> Outcome {
         self.poll_job();
-        let Some(key) = ui::keys::pressed(ev) else { return Outcome::None };
+        let Some(key) = keymap::pressed(ev) else { return Outcome::None };
         match self.modal_key(ev, key) {
             Some(outcome) => outcome,
             None => self.job_key(key).unwrap_or(Outcome::None),
@@ -458,30 +458,30 @@ impl Panel {
             return command;
         }
         match self.keymap.feed(key) {
-            ui::keys::Feed::Run(id) => self.run(id),
-            ui::keys::Feed::NoBinding => {
+            keymap::Feed::Run(id) => self.run(id),
+            keymap::Feed::NoBinding => {
                 let seq = self.keymap.rejected().to_string();
                 self.show_message(format!("{seq} is not bound"), true);
                 Outcome::None
             }
-            ui::keys::Feed::Pending | ui::keys::Feed::Cancelled | ui::keys::Feed::Unbound => {
+            keymap::Feed::Pending | keymap::Feed::Cancelled | keymap::Feed::Unbound => {
                 Outcome::None
             }
         }
     }
 
     /// The which-key menu while a leader sequence is under way.
-    pub fn menu(&self) -> Option<ui::keys::Menu> {
+    pub fn menu(&self) -> Option<keymap::Menu> {
         self.keymap.menu()
     }
 
     /// The commands this panel offers (its own and the host's), for a palette or help.
-    pub fn commands(&self) -> &[ui::keys::Command] {
+    pub fn commands(&self) -> &[keymap::Command] {
         self.keymap.commands()
     }
 
     /// Every command with its keys, for the palette and the help.
-    pub fn keys_rows(&self) -> Vec<ui::keys::Row> {
+    pub fn keys_rows(&self) -> Vec<keymap::Row> {
         self.keymap.rows()
     }
 

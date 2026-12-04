@@ -25,9 +25,13 @@ clap.workspace = true
 ratatui.workspace = true
 tui-input.workspace = true
 tuikit-app.workspace = true
+tuikit-keymap.workspace = true
 tuikit-nu-core.workspace = true
 tuikit-ui.workspace = true
 
 # Native macOS backends (CoreWLAN, IOBluetooth): always on for macOS builds.
 [target.'cfg(target_os = "macos")'.dependencies]
 tuikit-nu-core = { workspace = true, features = ["macos"] }
+
+[dev-dependencies]
+tuikit-config.workspace = true

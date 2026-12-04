@@ -1,6 +1,6 @@
 //! The commands of every domain of the file panel, in the order the help lists them.
 
-use ui::keys::Command;
+use keymap::Command;
 
 /// The commands of movement and folding.
 pub(super) const NAV: &[Command] = &[

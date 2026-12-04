@@ -223,11 +223,11 @@ impl app::App for App {
             .ok_or_else(|| io::Error::other(format!("not a git repository: {}", dir.display())))
     }
 
-    fn contexts(&self) -> Vec<ui::keys::Commands> {
+    fn contexts(&self) -> Vec<keymap::Commands> {
         crate::keys::contexts()
     }
 
-    fn groups(&self) -> &'static [ui::keys::Group] {
+    fn groups(&self) -> &'static [keymap::Group] {
         crate::keys::GROUPS
     }
 

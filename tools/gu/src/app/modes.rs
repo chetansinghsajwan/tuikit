@@ -6,7 +6,7 @@ impl App {
     /// Handles an event the screen claimed (see `captures`): a prompt, a question, a popup or the
     /// Files panel's own prompts. Tells the host what to do next.
     pub(super) fn typing(&mut self, ev: &Event) -> Outcome {
-        let Some(key) = ui::keys::pressed(ev) else { return Outcome::Continue };
+        let Some(key) = keymap::pressed(ev) else { return Outcome::Continue };
         match std::mem::replace(&mut self.mode, Mode::Normal) {
             Mode::Prompt(kind, input) => {
                 self.prompt_key(kind, input, ev, key);

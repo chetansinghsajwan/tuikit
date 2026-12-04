@@ -18,5 +18,9 @@ doc-scrape-examples = true
 
 [dependencies]
 ratatui.workspace = true
+tuikit-keymap.workspace = true
 tuikit-ui.workspace = true
 unicode-width = "0.2.3"
+
+[dev-dependencies]
+tuikit-config.workspace = true

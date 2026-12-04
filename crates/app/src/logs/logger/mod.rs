@@ -112,7 +112,7 @@ fn after(level: LevelFilter) -> LevelFilter {
 fn start_level(tool: &str) -> LevelFilter {
     let env = std::env::var("UI_LOG").ok().and_then(|word| level_of(tool, "$UI_LOG", word.trim()));
     let config = || {
-        let word = ui::config::get().log_level.as_deref()?;
+        let word = config::get().log_level.as_deref()?;
         level_of(tool, "log_level", word)
     };
     env.or_else(config).unwrap_or(DEFAULT_LEVEL)

@@ -4,6 +4,7 @@
 //! own setup, loop, help, suspend logic or exit handling. The runner registers the shared commands
 //! itself (movement, palette, help), so the help and the palette look the same everywhere.
 
+use keymap::{Commands, Feed, Group, Keymap, Menu, Row};
 use ratatui::Terminal;
 use ratatui::backend::CrosstermBackend;
 use ratatui::buffer::Buffer;
@@ -21,8 +22,9 @@ use std::io;
 use std::time::{Duration, Instant};
 use ui::Theme;
 use ui::components::footer::{Footer, Notice};
+use ui::components::help::Help;
+use ui::components::menu::render as render_menu;
 use ui::components::{Component, Context};
-use ui::keys::{Commands, Feed, Group, Help, Keymap, Menu, Row, render_menu};
 
 pub use ui::core::{
     NAV_BINDINGS, NAV_COMMANDS, Navigable, PREVIEW_BINDINGS, PREVIEW_COMMANDS, PreviewScroll,
@@ -298,7 +300,7 @@ use palette::choose;
 /// }
 /// ```
 pub fn main<A: App>(tool: &'static str, args: A::Args) -> std::process::ExitCode {
-    let problems = ui::config::init(tool);
+    let problems = config::init(tool);
     for problem in &problems {
         eprintln!("{tool}: {problem}");
     }

@@ -49,7 +49,7 @@ fn press(app: &mut Rig, keys: &str) {
 
 /// An app over fresh fake radios, with the fakes handed back so tests can inspect them.
 fn app() -> (Rig, Arc<Fake>, Arc<FakeBluetooth>) {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let (w, b) = (Arc::new(Fake::new()), Arc::new(FakeBluetooth::new()));
     let mut app = App::new(w.clone(), b.clone());
     let dispatcher = app::Dispatcher::new(&mut app);

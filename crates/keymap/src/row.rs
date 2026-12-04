@@ -10,7 +10,7 @@ pub struct Row {
     pub basic: bool,
 }
 
-impl super::keymap::Keymap {
+impl super::Keymap {
     /// Every command, in the order the tool declared them.
     pub fn rows(&self) -> Vec<Row> {
         self.commands

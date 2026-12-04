@@ -1,6 +1,6 @@
 //! The default keys of the monitor's commands.
 
-use ui::keys::Binding;
+use keymap::Binding;
 
 /// The default keys of [`COMMANDS`](super::COMMANDS).
 pub const DEFAULT_BINDINGS: &[Binding] = &[

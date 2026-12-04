@@ -5712,6 +5712,8 @@ version = "0.1.0"
 dependencies = [
  "log",
  "ratatui",
+ "tuikit-config",
+ "tuikit-keymap",
  "tuikit-ui",
 ]
 
@@ -5733,10 +5735,21 @@ name = "tuikit-clipboard"
 version = "0.1.0"
 
 [[package]]
+name = "tuikit-config"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "toml 1.1.8+spec-1.1.0",
+]
+
+[[package]]
 name = "tuikit-diagnostics-panel"
 version = "0.1.0"
 dependencies = [
  "ratatui",
+ "tuikit-config",
+ "tuikit-keymap",
  "tuikit-ui",
  "unicode-width",
 ]
@@ -5772,7 +5785,9 @@ dependencies = [
  "ratatui",
  "tui-input",
  "tuikit-app",
+ "tuikit-config",
  "tuikit-files",
+ "tuikit-keymap",
  "tuikit-pv",
  "tuikit-ui",
  "unicode-width",
@@ -5791,7 +5806,9 @@ dependencies = [
  "ratatui",
  "trash",
  "tui-input",
+ "tuikit-config",
  "tuikit-git",
+ "tuikit-keymap",
  "tuikit-pv",
  "tuikit-ui",
 ]
@@ -5811,7 +5828,9 @@ dependencies = [
  "log",
  "ratatui",
  "tui-input",
+ "tuikit-config",
  "tuikit-git",
+ "tuikit-keymap",
  "tuikit-pv",
  "tuikit-ui",
 ]
@@ -5826,8 +5845,10 @@ dependencies = [
  "tui-input",
  "tuikit-app",
  "tuikit-clipboard",
+ "tuikit-config",
  "tuikit-git",
  "tuikit-git-panel",
+ "tuikit-keymap",
  "tuikit-pv",
  "tuikit-ui",
  "tuikit-utils",
@@ -5844,7 +5865,18 @@ dependencies = [
  "serde",
  "serde_json",
  "tuikit-app",
+ "tuikit-config",
+ "tuikit-keymap",
  "tuikit-ui",
+]
+
+[[package]]
+name = "tuikit-keymap"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "ratatui",
+ "tuikit-config",
 ]
 
 [[package]]
@@ -5855,6 +5887,7 @@ dependencies = [
  "ratatui",
  "tui-input",
  "tuikit-app",
+ "tuikit-keymap",
  "tuikit-ui",
 ]
 
@@ -5890,6 +5923,8 @@ dependencies = [
  "ratatui",
  "tui-input",
  "tuikit-app",
+ "tuikit-config",
+ "tuikit-keymap",
  "tuikit-nu-core",
  "tuikit-ui",
 ]
@@ -5918,6 +5953,7 @@ dependencies = [
  "tui-input",
  "tuikit-app",
  "tuikit-git",
+ "tuikit-keymap",
  "tuikit-pv",
  "tuikit-ui",
  "tuikit-utils",
@@ -5965,6 +6001,7 @@ dependencies = [
  "serde",
  "toml 1.1.8+spec-1.1.0",
  "tuikit-app",
+ "tuikit-config",
  "tuikit-pv",
  "tuikit-ui",
 ]
@@ -5980,6 +6017,8 @@ dependencies = [
  "sysinfo",
  "tui-input",
  "tuikit-app",
+ "tuikit-config",
+ "tuikit-keymap",
  "tuikit-ui",
  "unicode-width",
 ]
@@ -5990,6 +6029,8 @@ version = "0.1.0"
 dependencies = [
  "ratatui",
  "tui-input",
+ "tuikit-config",
+ "tuikit-keymap",
  "tuikit-ui",
 ]
 
@@ -6001,6 +6042,8 @@ dependencies = [
  "tui-input",
  "tuikit-app",
  "tuikit-clipboard",
+ "tuikit-config",
+ "tuikit-keymap",
  "tuikit-ui",
  "unicode-width",
 ]
@@ -6026,6 +6069,8 @@ dependencies = [
  "serde_json",
  "toml 1.1.8+spec-1.1.0",
  "tui-input",
+ "tuikit-config",
+ "tuikit-keymap",
  "unicode-width",
 ]
 

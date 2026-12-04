@@ -1,6 +1,6 @@
 //! The shared commands: movement along a list and the scroll of a preview.
 
-use crate::keys::Command;
+use keymap::Command;
 
 /// The shared movement commands, registered when the app is `Navigable`. The keys follow
 /// `docs/usage-design.md`: `ctrl-d` and `ctrl-u` are left to the preview scroll.

@@ -90,7 +90,7 @@ pub struct Panel {
 
     /// The cursor line of the editor: while the panel is not focused, the cursor follows it.
     following: Option<u32>,
-    keymap: ui::keys::Keymap,
+    keymap: keymap::Keymap,
     message: Option<ui::components::footer::Notice>,
 }
 
@@ -111,7 +111,7 @@ impl Panel {
             filter: String::new(),
             mode: Mode::Normal,
             following: None,
-            keymap: ui::keys::Keymap::new(leader, &keys::commands(), keys::GROUPS),
+            keymap: keymap::Keymap::new(leader, &keys::commands(), keys::GROUPS),
             message: None,
         }
     }
@@ -135,12 +135,12 @@ impl Panel {
     }
 
     /// The pending key-prefix menu, for the host to draw.
-    pub fn menu(&self) -> Option<ui::keys::Menu> {
+    pub fn menu(&self) -> Option<keymap::Menu> {
         self.keymap.menu()
     }
 
     /// Every command with its keys, for the host's help screen.
-    pub fn keys_rows(&self) -> Vec<ui::keys::Row> {
+    pub fn keys_rows(&self) -> Vec<keymap::Row> {
         self.keymap.rows()
     }
 
@@ -243,7 +243,7 @@ impl Panel {
 
     /// Feeds a terminal event to the filter box or the keymap and returns what the host must do.
     pub fn handle_event(&mut self, ev: &Event) -> Action {
-        let Some(key) = ui::keys::pressed(ev) else { return Action::None };
+        let Some(key) = keymap::pressed(ev) else { return Action::None };
         if let Mode::Filter(mut input) = std::mem::replace(&mut self.mode, Mode::Normal) {
             match ui::prompt::typed(&mut input, ev) {
                 Typed::Cancel => {
@@ -261,17 +261,15 @@ impl Panel {
         }
         self.message = None;
         match self.keymap.feed(key) {
-            ui::keys::Feed::Run(id) => self.run(id),
-            ui::keys::Feed::NoBinding => {
+            keymap::Feed::Run(id) => self.run(id),
+            keymap::Feed::NoBinding => {
                 self.message = Some(ui::components::footer::Notice::new(
                     format!("{} is not bound", self.keymap.rejected()),
                     true,
                 ));
                 Action::None
             }
-            ui::keys::Feed::Pending | ui::keys::Feed::Cancelled | ui::keys::Feed::Unbound => {
-                Action::None
-            }
+            keymap::Feed::Pending | keymap::Feed::Cancelled | keymap::Feed::Unbound => Action::None,
         }
     }
 

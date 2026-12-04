@@ -20,12 +20,12 @@ pub struct PanelOptions {
     /// (`None`: always at once).
     pub background_bytes: Option<u64>,
 
-    /// The leader key (a key name, see `ui::keys`).
+    /// The leader key (a key name, see `keymap`).
     pub leader: String,
 
     /// Commands of the host (tabs, a properties pane, ...) added to the keymap; the panel
     /// returns `Outcome::Command(id)` when one runs.
-    pub commands: ui::keys::Commands,
+    pub commands: keymap::Commands,
 }
 
 impl Default for PanelOptions {
@@ -37,7 +37,7 @@ impl Default for PanelOptions {
             bookmarks: bookmarks::default_path(),
             background_bytes: Some(8 << 20),
             leader: "space".into(),
-            commands: ui::keys::Commands::default(),
+            commands: keymap::Commands::default(),
         }
     }
 }
@@ -106,7 +106,7 @@ pub enum Outcome {
     /// palette and runs the chosen command with `run`.
     Palette,
 
-    /// The user asked for the keys help: the host shows `ui::keys::Help`.
+    /// The user asked for the keys help: the host shows `ui::components::help::Help`.
     Help,
 
     /// A command the panel does not own (a host registered it in `PanelOptions::commands`): the host runs it.

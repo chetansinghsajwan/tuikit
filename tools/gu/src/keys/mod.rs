@@ -3,7 +3,7 @@
 //! the common ones, plus what is specific to the pane.
 
 use commands::{BRANCHES, COMMIT_FILES, COMMITS, COMMON, GLOBAL, STASHES, SUBMODULES};
-use ui::keys::{Binding, Command, Commands};
+use keymap::{Binding, Command, Commands};
 
 /// The default keys of every pane's commands.
 mod binds;

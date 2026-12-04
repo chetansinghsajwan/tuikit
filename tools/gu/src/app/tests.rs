@@ -83,7 +83,7 @@ impl Rig {
     }
 
     /// Every command of the focused pane with its keys, as the palette and the help list them.
-    fn keys_rows(&self) -> Vec<ui::keys::Row> {
+    fn keys_rows(&self) -> Vec<keymap::Row> {
         use app::App as _;
         self.dispatcher.palette_rows(self.app.context())
     }
@@ -105,7 +105,7 @@ impl std::ops::DerefMut for Rig {
 
 /// The screen on a repository, behind a dispatcher built the way `gu` builds its app.
 fn rig(dir: &Path) -> Rig {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let mut app = App::new(dir).unwrap();
     let dispatcher = app::Dispatcher::new(&mut app);
     Rig { app, dispatcher }

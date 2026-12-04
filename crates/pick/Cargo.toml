@@ -33,6 +33,7 @@ ratatui.workspace = true
 tui-input.workspace = true
 tuikit-app.workspace = true
 tuikit-git.workspace = true
+tuikit-keymap.workspace = true
 tuikit-pv.workspace = true
 tuikit-ui.workspace = true
 tuikit-utils.workspace = true

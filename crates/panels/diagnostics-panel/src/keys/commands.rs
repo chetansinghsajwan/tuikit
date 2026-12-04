@@ -1,6 +1,6 @@
 //! The problems list's commands.
 
-use ui::keys::Command;
+use keymap::Command;
 
 /// Every command of the list. One table feeds the keymap, the palette and the help screen, so the
 /// three never disagree.

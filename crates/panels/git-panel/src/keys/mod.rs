@@ -9,18 +9,18 @@ mod commands;
 pub use commands::{COMMANDS, GROUPS};
 
 /// The commands and their default keys together, as a keymap takes them.
-pub fn commands() -> ui::keys::Commands {
-    ui::keys::Commands::of(COMMANDS, binds::DEFAULT_BINDINGS)
+pub fn commands() -> keymap::Commands {
+    keymap::Commands::of(COMMANDS, binds::DEFAULT_BINDINGS)
 }
 
 /// The commands for a host that owns the keymap (the shared app runner): all of `commands()`
 /// except the movement, the preview scroll, the palette and the help, which the shell registers itself.
-pub fn hosted_commands() -> ui::keys::Commands {
+pub fn hosted_commands() -> keymap::Commands {
     let shell_owned = |id: &str| {
         id.starts_with("nav.") || matches!(id, "palette" | "help" | "preview.up" | "preview.down")
     };
     let all = commands();
-    ui::keys::Commands {
+    keymap::Commands {
         commands: all.commands.into_iter().filter(|a| !shell_owned(a.id)).collect(),
         default_bindings: all.default_bindings.into_iter().filter(|b| !shell_owned(b.id)).collect(),
     }

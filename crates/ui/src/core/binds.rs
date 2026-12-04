@@ -1,6 +1,6 @@
 //! The default keys of the shared commands.
 
-use crate::keys::Binding;
+use keymap::Binding;
 
 /// The default keys of [`NAV_COMMANDS`](super::NAV_COMMANDS).
 pub const NAV_BINDINGS: &[Binding] = &[

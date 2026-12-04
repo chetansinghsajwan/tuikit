@@ -39,7 +39,7 @@ fn names(p: &Panel) -> Vec<String> {
 
 /// A panel over `d` with git, bookmarks and background pastes off, so tests are predictable.
 fn panel(d: &Path) -> Panel {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     Panel::new(
         d,
         PanelOptions {
@@ -49,14 +49,14 @@ fn panel(d: &Path) -> Panel {
             bookmarks: None,
             background_bytes: None,
             leader: "space".into(),
-            commands: ui::keys::Commands::default(),
+            commands: keymap::Commands::default(),
         },
     )
 }
 
 #[test]
 fn a_folder_with_several_kinds_of_change_shows_a_sign_for_each_in_a_fixed_order() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let d = std::env::temp_dir().join(format!("files-test-{}-kinds", std::process::id()));
     let _ = fs::remove_dir_all(&d);
     fs::create_dir_all(d.join("src")).unwrap();
@@ -91,7 +91,7 @@ fn a_folder_with_several_kinds_of_change_shows_a_sign_for_each_in_a_fixed_order(
             bookmarks: None,
             background_bytes: None,
             leader: "space".into(),
-            commands: ui::keys::Commands::default(),
+            commands: keymap::Commands::default(),
         },
     );
     let theme = Theme::default();
@@ -229,7 +229,7 @@ fn pasting_a_path_without_a_name_reports_it_was_skipped() {
 /// A git status that cannot be read is reported in the footer, not hidden.
 #[test]
 fn a_failing_git_status_shows_a_notice() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let d = tree("badgit");
     let git = |args: &[&str]| {
         assert!(Command::new("git").args(args).current_dir(&d).status().unwrap().success())
@@ -248,7 +248,7 @@ fn a_failing_git_status_shows_a_notice() {
 
 #[test]
 fn respects_gitignore_and_shows_git_state() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let d = tree("git");
     let git = |args: &[&str]| {
         assert!(
@@ -502,7 +502,7 @@ fn bookmarks_save_jump_and_delete() {
 
 #[test]
 fn columns_show_size_and_time_for_files_when_wide() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let d = tree("columns");
     std::fs::write(d.join("README.md"), vec![b'x'; 2048]).unwrap();
     let mut p = Panel::new(
@@ -514,7 +514,7 @@ fn columns_show_size_and_time_for_files_when_wide() {
             bookmarks: None,
             background_bytes: None,
             leader: "space".into(),
-            commands: ui::keys::Commands::default(),
+            commands: keymap::Commands::default(),
         },
     );
     let area = Rect::new(0, 0, 70, 8);
@@ -534,7 +534,7 @@ fn columns_show_size_and_time_for_files_when_wide() {
 
 #[test]
 fn linemodes_cycle_and_show_permissions_and_folder_sizes() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let d = tree("linemodes");
     std::fs::write(d.join("src/main.rs"), vec![b'x'; 3000]).unwrap();
     let mut p = Panel::new(
@@ -546,7 +546,7 @@ fn linemodes_cycle_and_show_permissions_and_folder_sizes() {
             bookmarks: None,
             background_bytes: None,
             leader: "space".into(),
-            commands: ui::keys::Commands::default(),
+            commands: keymap::Commands::default(),
         },
     );
     let area = Rect::new(0, 0, 70, 8);
@@ -581,7 +581,7 @@ fn linemodes_cycle_and_show_permissions_and_folder_sizes() {
 
 #[test]
 fn a_big_paste_runs_in_the_background_and_reports_when_done() {
-    let _ = ui::config::init_default();
+    let _ = config::init_default();
     let d = tree("bgpaste");
     std::fs::write(d.join("big.bin"), vec![7u8; 3 << 20]).unwrap();
     let mut p = Panel::new(
@@ -593,7 +593,7 @@ fn a_big_paste_runs_in_the_background_and_reports_when_done() {
             bookmarks: None,
             background_bytes: Some(0),
             leader: "space".into(),
-            commands: ui::keys::Commands::default(),
+            commands: keymap::Commands::default(),
         },
     );
     let find = |p: &mut Panel, name: &str| {
@@ -648,7 +648,7 @@ fn the_leader_opens_a_menu_and_space_no_longer_toggles_folders() {
     // The popup is drawn over the screen by the host.
     let area = Rect::new(0, 0, 60, 30);
     let mut buf = Buffer::empty(area);
-    ui::keys::render_menu(area, &mut buf, &ui::Context::new(&Theme::default()), &menu);
+    ui::components::menu::render(area, &mut buf, &ui::Context::new(&Theme::default()), &menu);
     let text: String = (0..30)
         .map(|y| (0..60).map(|x| buf[(x, y)].symbol().to_string()).collect::<String>() + "\n")
         .collect();
@@ -675,9 +675,9 @@ fn the_leader_opens_a_menu_and_space_no_longer_toggles_folders() {
     p.handle_event(&key(KeyCode::Esc));
     assert!(p.menu().is_none());
     // Host commands come back as commands; the leader key is configurable.
-    let acts = ui::keys::Commands::of(
-        &[ui::keys::Command { id: "tab.new", name: "new tab", desc: "x", basic: false }],
-        &[ui::keys::Binding { id: "tab.new", keys: &["leader t n"] }],
+    let acts = keymap::Commands::of(
+        &[keymap::Command { id: "tab.new", name: "new tab", desc: "x", basic: false }],
+        &[keymap::Binding { id: "tab.new", keys: &["leader t n"] }],
     );
     let mut p = Panel::new(
         &d,

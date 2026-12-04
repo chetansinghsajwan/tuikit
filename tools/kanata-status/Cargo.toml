@@ -27,4 +27,8 @@ ratatui.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tuikit-app.workspace = true
+tuikit-keymap.workspace = true
 tuikit-ui.workspace = true
+
+[dev-dependencies]
+tuikit-config.workspace = true
