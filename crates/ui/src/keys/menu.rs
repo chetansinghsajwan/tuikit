@@ -1,11 +1,12 @@
 use super::chord::Chord;
 use super::keymap::Keymap;
 use crate::components::Context;
+use crate::components::popup::Popup;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Clear, Paragraph, Widget};
+use ratatui::widgets::{Paragraph, Widget};
 
 /// The name of the popup that lists what can follow the leader key.
 pub const MENU_TITLE: &str = "Quick Keys";
@@ -89,8 +90,6 @@ pub fn render_menu(area: Rect, buf: &mut Buffer, cx: &Context, menu: &Menu) {
         return;
     }
 
-    cx.motion.overlay(buf, area);
-    crate::dim::dim(buf, area, cx);
     let c = &theme.colors;
 
     let key_w = menu.entries.iter().map(|e| e.key.chars().count()).max().unwrap_or(1);
@@ -98,15 +97,9 @@ pub fn render_menu(area: Rect, buf: &mut Buffer, cx: &Context, menu: &Menu) {
     let width = MENU_WIDTH.min(area.width);
     let height = menu_height(area.height);
 
-    let rect = Rect {
-        x: area.x + (area.width - width) / 2,
-        y: area.y + (area.height - height) / 2,
-        width,
-        height,
+    let Some(inner) = Popup::new(&menu.title).size(width, height).draw(cx, area, buf) else {
+        return;
     };
-
-    Clear.render(rect, buf);
-    let inner = crate::Pane::new().title(&menu.title).focused(true).draw(cx, rect, buf);
 
     for (i, e) in menu.entries.iter().take(usize::from(inner.height)).enumerate() {
         let mut spans = vec![

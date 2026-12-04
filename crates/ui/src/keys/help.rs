@@ -1,11 +1,12 @@
 use super::palette::Row;
 use crate::components::Context;
+use crate::components::popup::Popup;
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Clear, Paragraph, Widget};
+use ratatui::widgets::{Paragraph, Widget};
 
 /// The `?` help: a scrollable popup listing every command with its keys. `/` starts a search
 /// that filters the rows by name, keys or description.
@@ -81,15 +82,12 @@ impl Help {
         rows: &[Row],
     ) {
         let theme = cx.theme;
-        let rect = crate::layout::popup(cx, area);
-        if rect.width < 20 || rect.height < 6 {
+        let popup = Popup::new(title).min_size(20, 6);
+        let rect = popup.rect(cx, area);
+        let Some(inner) = popup.draw(cx, area, buf) else {
             return;
-        }
-        cx.motion.overlay(buf, area);
-        crate::dim::dim(buf, area, cx);
+        };
         let c = &theme.colors;
-        Clear.render(rect, buf);
-        let inner = crate::Pane::new().title(title).focused(true).draw(cx, rect, buf);
         // The search line and a rule under it, then the rows.
         let hint = if self.searching {
             String::new()

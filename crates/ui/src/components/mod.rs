@@ -14,6 +14,9 @@ pub mod graph;
 /// The bordered pane with a title.
 pub mod pane;
 
+/// The popup over a screen.
+pub mod popup;
+
 /// The table every list is drawn with.
 pub mod table;
 

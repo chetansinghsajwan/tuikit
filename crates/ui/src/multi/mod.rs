@@ -6,12 +6,13 @@
 //! text section), Backspace erases, Ctrl-X clears the section, Enter applies, Esc cancels.
 
 use crate::components::Context;
+use crate::components::popup::Popup;
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Clear, Paragraph, Widget};
+use ratatui::widgets::{Paragraph, Widget};
 
 /// What kind of answer a section takes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -169,22 +170,12 @@ impl Multi {
     /// Draw the popup over `area`, dimming what is behind it.
     pub fn render(&self, area: Rect, buf: &mut Buffer, cx: &Context) {
         let theme = cx.theme;
-        if area.width < 30 || area.height < 10 {
-            return;
-        }
-
-        crate::dim::dim(buf, area, cx);
         let c = &theme.colors;
         let (width, height) = (area.width.min(68), area.height.saturating_sub(2).min(24));
-        let rect = Rect {
-            x: area.x + (area.width - width) / 2,
-            y: area.y + (area.height - height) / 2,
-            width,
-            height,
+        let popup = Popup::new(&self.title).size(width, height).min_size(30, 8);
+        let Some(inner) = popup.draw(cx, area, buf) else {
+            return;
         };
-
-        Clear.render(rect, buf);
-        let inner = crate::Pane::new().title(&self.title).focused(true).draw(cx, rect, buf);
         let (fg, muted, accent) = (
             Style::new().fg(c.fg.into()),
             Style::new().fg(c.muted.into()),

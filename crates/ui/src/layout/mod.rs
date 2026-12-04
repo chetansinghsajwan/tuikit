@@ -42,20 +42,6 @@ pub fn focus_stack(cx: &Context, area: Rect, count: usize, focused: usize) -> Ve
     rows(cx, area, &constraints)
 }
 
-/// A popup centered in `area`, `popup_percent` of its width and height.
-pub fn popup(cx: &Context, area: Rect) -> Rect {
-    let theme = cx.theme;
-    let p = u32::from(theme.layout.popup_percent.clamp(10, 100));
-    let w = (u32::from(area.width) * p / 100) as u16;
-    let h = (u32::from(area.height) * p / 100) as u16;
-    Rect {
-        x: area.x + (area.width - w) / 2,
-        y: area.y + (area.height - h) / 2,
-        width: w,
-        height: h,
-    }
-}
-
 /// `[sidebar | main | preview]` using the theme's sidebar width and preview share.
 pub fn sidebar_main_preview(cx: &Context, area: Rect) -> [Rect; 3] {
     let theme = cx.theme;
@@ -81,9 +67,6 @@ pub fn main_preview(cx: &Context, area: Rect) -> [Rect; 2] {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod popup_tests;
 
 /// Where the docks, the editor and the ribbon go (see `workbench`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

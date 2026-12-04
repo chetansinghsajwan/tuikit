@@ -7,9 +7,9 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Clear, Paragraph, Widget};
-use ui::Pane;
+use ratatui::widgets::{Paragraph, Widget};
 use ui::components::graph;
+use ui::components::popup::Popup;
 
 /// The widest the popup gets.
 const MAX_WIDTH: u16 = 110;
@@ -31,7 +31,7 @@ impl Monitor {
         cx: &ui::Context,
     ) {
         let theme = cx.theme;
-        let most = ui::layout::popup(cx, area);
+        let most = Popup::room(cx, area);
         if most.width < 30 || most.height < 6 {
             return;
         }
@@ -44,16 +44,9 @@ impl Monitor {
             None => vec![Line::from(Span::styled(format!("process {pid} has ended"), muted))],
         };
         let height = (lines.len() as u16 + FRAME_H as u16).min(most.height);
-        let rect = Rect {
-            x: area.x + (area.width - width) / 2,
-            y: area.y + (area.height - height) / 2,
-            width,
-            height,
+        let Some(inner) = Popup::new("process").size(width, height).draw(cx, area, buf) else {
+            return;
         };
-        cx.motion.overlay(buf, area);
-        ui::dim::dim(buf, area, cx);
-        Clear.render(rect, buf);
-        let inner = Pane::new().title("process").focused(true).draw(cx, rect, buf);
         Paragraph::new(lines).render(inner, buf);
     }
 }
