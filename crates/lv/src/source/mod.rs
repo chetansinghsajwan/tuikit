@@ -3,7 +3,7 @@
 //! a file of many gigabytes opens as fast as it can be scanned and costs memory per line, not per
 //! byte. A pipe cannot be read again, so its lines are kept.
 //!
-//! The file is checked on the runner's tick instead of through `ui::watch`: that watches whole
+//! The file is checked on the runner's tick instead of through `watch`: that watches whole
 //! folders (a log folder is large and busy), while this needs one file's size, and the size also
 //! tells when a log was rotated or truncated.
 

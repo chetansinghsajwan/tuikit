@@ -75,7 +75,7 @@ When the labels do not fit, a window around the active tab shows, with `‹N` an
 
 ## Live updates
 
-Tools that show files or git state follow changes made outside them (`ui::watch`), without polling.
+Tools that show files or git state follow changes made outside them (the `watch` crate), without polling.
 
 ## Configuration
 
@@ -129,11 +129,10 @@ Tool names: `gu`, `fe`, `tb`, `nu`, `hx-ui` (the helix docks; not `helix`, which
 
 ## Code
 
-| What                              | Where                              |
-| --------------------------------- | ---------------------------------- |
-| keys engine, popup, palette, help | `ui::keys`                         |
-| config                            | `ui::config`                       |
-| tabs                              | `ui::tabs`                         |
-| recent commands                   | `ui::recent`                       |
-| file watching                     | `ui::watch`                        |
-| choose-many popup, suggestions    | `ui::multi`, `ui::prompt::Suggest` |
+| What                                                         | Where                              |
+| ------------------------------------------------------------ | ---------------------------------- |
+| keys engine, popup, palette (with its recent commands), help | `ui::keys`                         |
+| config                                                       | `ui::config`                       |
+| tabs                                                         | `ui::tabs`                         |
+| file watching                                                | `watch` crate                      |
+| choose-many popup, suggestions                               | `ui::multi`, `ui::prompt::Suggest` |

@@ -158,7 +158,7 @@ impl Backend for Osc52 {
     }
 
     fn write(&self, text: &str) -> io::Result<()> {
-        ui::clipboard::copy(text)
+        clipboard::copy(text)
     }
 }
 

@@ -7,7 +7,7 @@ impl App {
     pub(super) fn commit_command(&mut self, id: &str) {
         let Some(k) = self.commits.get(self.lists[1].cursor()).cloned() else { return };
         match id {
-            "commit.copy_hash" => match ui::clipboard::copy(&k.oid) {
+            "commit.copy_hash" => match clipboard::copy(&k.oid) {
                 Ok(()) => self.show_message(format!("copied {} to the clipboard", k.short), false),
                 Err(e) => self.show_message(format!("could not copy: {e}"), true),
             },

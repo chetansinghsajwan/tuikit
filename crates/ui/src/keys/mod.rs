@@ -17,6 +17,7 @@ mod help;
 mod keymap;
 mod menu;
 mod palette;
+mod recent;
 
 pub use chord::{Chord, pressed};
 pub use commands::{Command, Commands, DefaultBinding, Group};

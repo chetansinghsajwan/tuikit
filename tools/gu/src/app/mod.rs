@@ -145,7 +145,7 @@ pub struct App {
     suggest: ui::prompt::Suggest,
 
     /// Changes made outside this screen (a commit in another terminal, a saved file) reload it.
-    watch: Option<ui::watch::Watch>,
+    watch: Option<watch::Watch>,
 }
 
 impl App {
@@ -153,7 +153,7 @@ impl App {
     pub fn new(dir: &Path) -> Option<App> {
         let repo = Repo::discover(dir)?;
         let root = repo.root().to_path_buf();
-        let watch = ui::watch::Watch::new(&root, || {});
+        let watch = watch::Watch::new(&root, || {});
 
         let mut files = Panel::new(dir)?;
         files.set_title("Files");

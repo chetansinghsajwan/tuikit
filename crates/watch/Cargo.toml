@@ -1,0 +1,24 @@
+[package]
+name = "tuikit-watch"
+description = "Folder watch for tuikit: native file events, debounced, skipping git internals and build output"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "watch"
+doc-scrape-examples = true
+
+[dependencies]
+ignore.workspace = true
+log.workspace = true
+notify = { version = "8", default-features = false, features = [
+  "macos_fsevent",
+] }

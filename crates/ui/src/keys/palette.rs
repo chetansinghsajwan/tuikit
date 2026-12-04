@@ -38,9 +38,9 @@ pub fn choose(tool: &str, rows: &[Row], title: &str) -> Result<Option<&'static s
     use std::process::{Command, Stdio};
 
     // The commands run last come first (like VS Code and Zed), the rest in the tool's order.
-    let rows: Vec<&Row> = crate::recent::order(
+    let rows: Vec<&Row> = super::recent::order(
         rows.iter().filter(|r| !r.basic).collect(),
-        &crate::recent::load(tool),
+        &super::recent::load(tool),
         |r| r.id,
     );
 
@@ -105,7 +105,7 @@ pub fn choose(tool: &str, rows: &[Row], title: &str) -> Result<Option<&'static s
         return Err(failed(format!("`pick` returned an unknown command `{id}`")));
     };
 
-    crate::recent::record(tool, picked);
+    super::recent::record(tool, picked);
     Ok(Some(picked))
 }
 

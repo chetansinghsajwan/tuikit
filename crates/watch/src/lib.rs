@@ -8,6 +8,9 @@
 //! `.direnv`), symlinks (they lead into the Nix store, tens of thousands of folders) and git's
 //! object store are never entered. The folders are found on a background thread, so starting a
 //! watch never delays a tool's first frame.
+//!
+//! This is a crate of its own, not a module of `ui`, so that `notify` and `ignore`'s folder walk
+//! stay out of the dependency tree of the tools that do not watch anything.
 
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};

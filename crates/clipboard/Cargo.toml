@@ -1,0 +1,17 @@
+[package]
+name = "tuikit-clipboard"
+description = "Copy text to the system clipboard through the terminal (OSC 52), over ssh, tmux and zellij"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "clipboard"
+doc-scrape-examples = true

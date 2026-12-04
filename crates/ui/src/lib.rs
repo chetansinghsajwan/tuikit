@@ -5,7 +5,6 @@
 pub mod anim;
 pub mod ansi;
 pub mod bigtext;
-pub mod clipboard;
 pub mod components;
 pub mod config;
 pub mod dim;
@@ -20,7 +19,6 @@ pub mod nav;
 pub mod pill;
 pub mod popup;
 pub mod prompt;
-pub mod recent;
 pub mod scroll;
 pub mod subject;
 pub mod symbol;
@@ -29,7 +27,6 @@ pub mod text;
 pub mod theme;
 pub mod time;
 pub mod tree;
-pub mod watch;
 
 pub use components::pane::Pane;
 pub use components::{Component, Context};

@@ -20,5 +20,6 @@ log.workspace = true
 clap.workspace = true
 ratatui.workspace = true
 tuikit-app.workspace = true
+tuikit-clipboard.workspace = true
 tuikit-pick.workspace = true
 tuikit-ui.workspace = true
