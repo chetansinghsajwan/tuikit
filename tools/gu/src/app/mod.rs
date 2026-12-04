@@ -13,7 +13,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use tui_input::Input;
 use ui::components::footer::Footer;
-use ui::prompt::Typed;
+use ui::components::prompt::Typed;
 use ui::{Component, Pane, Theme};
 
 /// Running commands by id.
@@ -142,7 +142,7 @@ pub struct App {
     commit_files: Option<CommitFiles>,
 
     /// The options offered while a filter prompt is open.
-    suggest: ui::prompt::Suggest,
+    suggest: ui::components::prompt::Suggest,
 
     /// Changes made outside this screen (a commit in another terminal, a saved file) reload it.
     watch: Option<watch::Watch>,
@@ -320,7 +320,7 @@ impl App {
                         .unwrap_or_else(|_| "vi".into());
                     std::process::Command::new("sh")
                         .arg("-c")
-                        .arg(format!("{editor} {}", ui::popup::quote(&path.to_string_lossy())))
+                        .arg(format!("{editor} {}", app::floating::quote(&path.to_string_lossy())))
                         .status()
                         .map(|s| s.success())
                         .unwrap_or(false)

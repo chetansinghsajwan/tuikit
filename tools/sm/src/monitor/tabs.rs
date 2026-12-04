@@ -49,9 +49,9 @@ impl Tab {
 impl Monitor {
     /// Draws the strip of tabs in the first row of `area`.
     pub(super) fn draw_tabs(&self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
-        let labels: Vec<ui::tabs::Label> =
-            TABS.iter().map(|t| ui::tabs::Label::new(t.label())).collect();
-        ui::tabs::render(area, buf, cx, &labels, self.tab.index(), true);
+        let labels: Vec<ui::components::tabs::Label> =
+            TABS.iter().map(|t| ui::components::tabs::Label::new(t.label())).collect();
+        ui::components::tabs::render(area, buf, cx, &labels, self.tab.index(), true);
     }
 
     /// Draws the screen of the active tab in `body`.

@@ -14,7 +14,7 @@ use ratatui::text::Span;
 use std::collections::HashSet;
 use tui_input::Input;
 use ui::components::footer::Footer;
-use ui::prompt::Typed;
+use ui::components::prompt::Typed;
 use ui::{Component, Pane};
 
 pub use ui::symbol::Kind;
@@ -245,7 +245,7 @@ impl Panel {
     pub fn handle_event(&mut self, ev: &Event) -> Action {
         let Some(key) = keymap::pressed(ev) else { return Action::None };
         if let Mode::Filter(mut input) = std::mem::replace(&mut self.mode, Mode::Normal) {
-            match ui::prompt::typed(&mut input, ev) {
+            match ui::components::prompt::typed(&mut input, ev) {
                 Typed::Cancel => {
                     self.filter.clear();
                     self.rebuild();
@@ -373,7 +373,7 @@ impl Panel {
         let row = |i: usize| {
             let row = &rows[i];
             let mut spans = vec![
-                ui::tree::fold_mark(cx, row.folded),
+                ui::components::tree::fold_mark(cx, row.folded),
                 Span::styled(
                     format!("{} ", theme.icons.symbol(row.kind).glyph),
                     Style::new().fg(row.kind.color(theme)),

@@ -10,8 +10,8 @@ use ratatui::text::Span;
 use std::path::PathBuf;
 use tui_input::Input;
 use ui::components::footer::Footer;
+use ui::components::prompt::Typed;
 use ui::components::table::{Cell, Column, Row, Width};
-use ui::prompt::Typed;
 use ui::{Component, Pane};
 
 /// The widest a column is drawn.
@@ -147,7 +147,7 @@ impl Grid {
         let Some(key) = keymap::pressed(ev) else { return Request::None };
         match std::mem::replace(&mut self.mode, Mode::Normal) {
             Mode::Edit(mut input) => {
-                match ui::prompt::typed(&mut input, ev) {
+                match ui::components::prompt::typed(&mut input, ev) {
                     Typed::Submit(text) => {
                         self.change();
                         let (r, c) = self.cursor();
@@ -159,7 +159,7 @@ impl Grid {
                 return Request::None;
             }
             Mode::Find(mut input) => {
-                match ui::prompt::typed(&mut input, ev) {
+                match ui::components::prompt::typed(&mut input, ev) {
                     Typed::Submit(text) => {
                         self.find = text;
                         self.find_next(true);
@@ -170,7 +170,7 @@ impl Grid {
                 return Request::None;
             }
             Mode::Confirm(what) => {
-                let yes = ui::prompt::confirms(key.code)
+                let yes = ui::components::prompt::confirms(key.code)
                     && !matches!((what, key.code), (Confirm::Quit, KeyCode::Char('d')));
                 let quit_again = matches!((what, key.code), (Confirm::Quit, KeyCode::Char('q')));
                 if yes || quit_again {

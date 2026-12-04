@@ -205,7 +205,7 @@ impl App {
         match id {
             "switch.to" => {
                 let names = self.branches.iter().map(|b| b.name.clone()).collect();
-                self.suggest = ui::prompt::Suggest::new(names);
+                self.suggest = ui::components::prompt::Suggest::new(names);
                 self.mode = Mode::Prompt(PromptKind::SwitchTo, Input::default());
             }
             _ => return false,

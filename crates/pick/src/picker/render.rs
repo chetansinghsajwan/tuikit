@@ -218,7 +218,7 @@ impl Picker {
             ]);
             Paragraph::new(line).render(row, buf);
             if focused {
-                ui::prompt::cursor(buf, row, label, input.visual_cursor());
+                ui::components::prompt::cursor(buf, row, label, input.visual_cursor());
             }
         }
     }
@@ -265,12 +265,12 @@ impl Picker {
             ..inner
         };
 
-        let prompt = ui::prompt::line(cx, "> ", self.input.value());
+        let prompt = ui::components::prompt::line(cx, "> ", self.input.value());
         Paragraph::new(prompt).render(prompt_area, buf);
         if show_count {
             buf.set_string(inner.right() - cw, inner.y, &count, Style::new().fg(c.muted.into()));
         }
-        ui::prompt::cursor(buf, prompt_area, "> ", self.input.visual_cursor());
+        ui::components::prompt::cursor(buf, prompt_area, "> ", self.input.visual_cursor());
 
         // A rule under the prompt, then the header lines, then the list.
         let sep = u16::from(self.separator && inner.height > 3);

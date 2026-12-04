@@ -16,8 +16,8 @@ use tabs::Tab;
 use tui_input::Input;
 use ui::Component;
 use ui::components::footer::{Footer, Notice};
+use ui::components::prompt::Typed;
 use ui::components::table::Table;
-use ui::prompt::Typed;
 
 /// The values the bars show, each gliding to the latest reading.
 mod glide;
@@ -206,7 +206,7 @@ impl Monitor {
     /// Feeds a key to the filter prompt or the question.
     fn typing(&mut self, ev: &Event) -> Request {
         match std::mem::replace(&mut self.mode, Mode::Normal) {
-            Mode::Filter(mut input) => match ui::prompt::typed(&mut input, ev) {
+            Mode::Filter(mut input) => match ui::components::prompt::typed(&mut input, ev) {
                 Typed::Submit(text) => {
                     self.options.filter = text;
                     self.list.reset();

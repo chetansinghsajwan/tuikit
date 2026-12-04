@@ -38,7 +38,7 @@ pub(super) fn files_lines(
         Span::styled(format!("−{removed}"), Style::new().fg(c.git.deleted.into())),
     ]));
     let biggest = changes.iter().map(|f| f.added + f.removed).max().unwrap_or(1).max(1);
-    let counts = ui::tree::CountWidths::of(
+    let counts = ui::components::tree::CountWidths::of(
         changes.iter().map(|f| (!f.binary).then_some((f.added, f.removed))),
     );
     for f in changes.iter().take(MAX_ROWS) {
@@ -57,7 +57,7 @@ pub(super) fn files_lines(
             Span::styled(name, Style::new().fg(kind_color)),
             Span::raw(" ".repeat(pad)),
         ];
-        spans.extend(ui::tree::line_counts(
+        spans.extend(ui::components::tree::line_counts(
             cx,
             (!f.binary).then_some((f.added, f.removed)),
             counts,

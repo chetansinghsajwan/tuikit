@@ -151,7 +151,7 @@ impl App {
                 let accent = Style::new().fg(c.accent.into());
                 match &self.ref_rows[i] {
                     RefRow::Section { key, label, count } => {
-                        let mut spans = ui::tree::group(
+                        let mut spans = ui::components::tree::group(
                             cx,
                             0,
                             self.folded.contains(key),
@@ -159,12 +159,13 @@ impl App {
                             label,
                             accent.add_modifier(Modifier::BOLD),
                         );
-                        spans.push(ui::tree::count(cx, *count));
+                        spans.push(ui::components::tree::count(cx, *count));
                         (Line::from(spans), String::new())
                     }
                     RefRow::Folder { key, name, depth, count } => {
-                        let mut spans = ui::tree::dir(cx, *depth, name, !self.folded.contains(key));
-                        spans.push(ui::tree::count(cx, *count));
+                        let mut spans =
+                            ui::components::tree::dir(cx, *depth, name, !self.folded.contains(key));
+                        spans.push(ui::components::tree::count(cx, *count));
                         (Line::from(spans), String::new())
                     }
                     RefRow::Item { index, name, depth } => {
@@ -179,7 +180,7 @@ impl App {
                         // Indentation guides, like the files tree: a thin line at each level.
                         (
                             Line::from(vec![
-                                ui::tree::guides(cx, *depth),
+                                ui::components::tree::guides(cx, *depth),
                                 Span::styled(name.clone(), style),
                             ]),
                             ago(b.time),

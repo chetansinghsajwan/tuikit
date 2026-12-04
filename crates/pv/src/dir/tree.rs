@@ -133,7 +133,7 @@ fn flatten(
     // Remarks (`… 3 more`) start under the names, after the guides and the icon column.
     let remark = |text: String, style: Style| {
         Line::from(vec![
-            ui::tree::guides(walk.cx, level - 1),
+            ui::components::tree::guides(walk.cx, level - 1),
             Span::styled(format!("  {text}"), style),
         ])
     };

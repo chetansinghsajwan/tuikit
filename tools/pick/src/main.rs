@@ -135,9 +135,9 @@ fn without_app(cli: &Cli) -> Option<u8> {
         );
         return Some(Exit::Failed.into());
     }
-    if ui::popup::wanted(cli.no_popup) {
+    if app::floating::wanted(cli.no_popup) {
         let percent = ui::Theme::load().layout.popup_percent;
-        match ui::popup::run(std::env::args_os().skip(1).collect(), percent) {
+        match app::floating::run(std::env::args_os().skip(1).collect(), percent) {
             Ok(code) => return Some(u8::try_from(code).unwrap_or(Exit::Cancelled.into())),
             Err(e) => eprintln!("pick: popup unavailable ({e}); using this terminal"),
         }

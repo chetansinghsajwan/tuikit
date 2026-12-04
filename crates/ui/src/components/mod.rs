@@ -17,14 +17,26 @@ pub mod help;
 /// The which-key menu.
 pub mod menu;
 
+/// The popup to choose several things at once.
+pub mod multi;
+
 /// The bordered pane with a title.
 pub mod pane;
 
 /// The popup over a screen.
 pub mod popup;
 
+/// The one-line prompt and its suggestions.
+pub mod prompt;
+
+/// The tab strip, with its model.
+pub mod tabs;
+
 /// The table every list is drawn with.
 pub mod table;
+
+/// The rows of a tree.
+pub mod tree;
 
 use crate::anim::{self, Motion};
 use crate::theme::Theme;

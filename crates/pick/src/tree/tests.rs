@@ -12,7 +12,7 @@ fn e(idx: u32, path: &str) -> Entry {
 /// The rows that enclose row `at`, as the picker pins them: any shallower row above encloses.
 fn ancestors(rows: &[Row], at: usize) -> Vec<usize> {
     let depths: Vec<usize> = rows.iter().map(|r| usize::from(row_depth(r))).collect();
-    ui::tree::ancestors(&depths, |_| true, at)
+    ui::components::tree::ancestors(&depths, |_| true, at)
 }
 
 #[test]

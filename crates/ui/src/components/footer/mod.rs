@@ -47,7 +47,7 @@ impl Footer<'_> {
     pub fn line(&self, cx: &Context) -> Line<'static> {
         let c = &cx.theme.colors;
         match self {
-            Footer::Prompt { label, text, .. } => crate::prompt::line(cx, label, text),
+            Footer::Prompt { label, text, .. } => crate::components::prompt::line(cx, label, text),
             Footer::Question(q) => {
                 Line::from(Span::styled(q.clone(), Style::new().fg(c.warning.into())))
             }
@@ -69,7 +69,7 @@ impl Component for Footer<'_> {
     fn render(self, cx: &Context, area: Rect, buf: &mut Buffer) {
         Paragraph::new(self.line(cx)).render(area, buf);
         if let Footer::Prompt { label, cursor, .. } = self {
-            crate::prompt::cursor(buf, area, label, cursor);
+            crate::components::prompt::cursor(buf, area, label, cursor);
         }
     }
 }

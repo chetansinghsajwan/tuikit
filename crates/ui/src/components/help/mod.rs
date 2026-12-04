@@ -99,13 +99,13 @@ impl Help {
             String::new()
         };
         let line = if self.searching || !self.query.is_empty() {
-            crate::prompt::line(cx, "/ ", &self.query)
+            crate::components::prompt::line(cx, "/ ", &self.query)
         } else {
             Line::from(Span::styled(hint, Style::new().fg(c.muted.into())))
         };
         Paragraph::new(line).render(Rect { height: 1, ..inner }, buf);
         if self.searching {
-            crate::prompt::cursor(
+            crate::components::prompt::cursor(
                 buf,
                 Rect { height: 1, ..inner },
                 "/ ",

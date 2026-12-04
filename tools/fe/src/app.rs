@@ -35,7 +35,7 @@ struct Preview {
 /// The state of the running explorer: its tabs, the preview cache and the properties pane.
 pub struct FileExplorer {
     opts: Options,
-    tabs: ui::tabs::Tabs<Panel>,
+    tabs: ui::components::tabs::Tabs<Panel>,
     preview: Option<Preview>,
     scroll: ui::core::PreviewScroll,
     show_meta: bool,
@@ -55,7 +55,7 @@ impl app::App for FileExplorer {
         let dir = opts.dir.canonicalize()?;
         let panel_opts = panel_opts(&opts);
         Ok(FileExplorer {
-            tabs: ui::tabs::Tabs::new(Panel::new(dir, panel_opts)),
+            tabs: ui::components::tabs::Tabs::new(Panel::new(dir, panel_opts)),
             preview: None,
             scroll: Default::default(),
             show_meta: true,
@@ -287,9 +287,11 @@ impl FileExplorer {
     /// Draws the tab titles, shortened so they stay unique.
     fn tab_bar(&self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
         let roots: Vec<&Path> = self.tabs.iter().map(|tab| tab.root()).collect();
-        let labels: Vec<ui::tabs::Label> =
-            ui::tabs::short_titles(&roots).into_iter().map(ui::tabs::Label::new).collect();
-        ui::tabs::render(area, buf, cx, &labels, self.tabs.active_index(), true);
+        let labels: Vec<ui::components::tabs::Label> = ui::components::tabs::short_titles(&roots)
+            .into_iter()
+            .map(ui::components::tabs::Label::new)
+            .collect();
+        ui::components::tabs::render(area, buf, cx, &labels, self.tabs.active_index(), true);
     }
 
     /// Draws the preview pane for the file under the cursor, rebuilding the preview only when the
@@ -384,7 +386,7 @@ fn open_with(cmd: &str, path: &Path) -> Result<(), String> {
     if cmd.trim().is_empty() {
         return Ok(());
     }
-    let script = format!("{cmd} {}", ui::popup::quote(&path.to_string_lossy()));
+    let script = format!("{cmd} {}", app::floating::quote(&path.to_string_lossy()));
     log::info!("opens {} with {cmd}", path.display());
     match Command::new("sh").arg("-c").arg(script).status() {
         Ok(s) if s.success() => Ok(()),

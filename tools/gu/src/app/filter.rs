@@ -5,7 +5,7 @@ use super::*;
 impl App {
     /// The filter popup: message, authors, categories, branches and date, with what is set chosen.
     pub(super) fn open_filter(&mut self) {
-        use ui::multi::{Kind, Multi, Section};
+        use ui::components::multi::{Kind, Multi, Section};
 
         // The authors and categories of the history, the most frequent first.
         /// How often each author or category appears, to list the common ones first.
@@ -60,11 +60,11 @@ impl App {
     }
 
     /// A key in the filter popup: keep it open, drop it, or apply the choices as the commit filter.
-    pub(super) fn popup_key(&mut self, mut popup: ui::multi::Multi, key: &KeyEvent) {
+    pub(super) fn popup_key(&mut self, mut popup: ui::components::multi::Multi, key: &KeyEvent) {
         match popup.key(key) {
-            ui::multi::Outcome::Open => self.mode = Mode::Popup(popup),
-            ui::multi::Outcome::Cancel => {}
-            ui::multi::Outcome::Apply => {
+            ui::components::multi::Outcome::Open => self.mode = Mode::Popup(popup),
+            ui::components::multi::Outcome::Cancel => {}
+            ui::components::multi::Outcome::Apply => {
                 self.filter.text = popup.chosen("Message").first().cloned().unwrap_or_default();
                 self.filter.authors = popup.chosen("Author").to_vec();
                 self.filter.categories = popup.chosen("Category").to_vec();

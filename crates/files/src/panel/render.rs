@@ -86,7 +86,7 @@ impl Panel {
         let c = &theme.colors;
         match &self.mode {
             Mode::Prompt(kind, input) => {
-                Some(ui::prompt::line(cx, Self::prompt_label(kind), input.value()))
+                Some(ui::components::prompt::line(cx, Self::prompt_label(kind), input.value()))
             }
             Mode::Confirm(kind, targets) => {
                 let what = if targets.len() == 1 {
@@ -151,7 +151,7 @@ impl Panel {
             let footer_area = Rect { y, height: 1, ..inner };
             Paragraph::new(line).render(footer_area, buf);
             if let Mode::Prompt(kind, input) = &self.mode {
-                ui::prompt::cursor(
+                ui::components::prompt::cursor(
                     buf,
                     footer_area,
                     Self::prompt_label(kind),
@@ -210,7 +210,7 @@ impl Panel {
                 Vec::new()
             };
 
-            ui::tree::FileRow {
+            ui::components::tree::FileRow {
                 depth: usize::from(row.depth),
                 name: &row.name,
                 is_dir: row.is_dir,
@@ -229,7 +229,7 @@ impl Panel {
             }
             .row(cx)
         };
-        let mut columns = ui::tree::file_columns();
+        let mut columns = ui::components::tree::file_columns();
         columns[0].min = NAME_BEFORE_COLUMNS;
         list.view(self.rows.len(), &columns, row)
             .pane(area)

@@ -12,16 +12,11 @@ pub mod highlight;
 pub mod icons;
 pub mod job;
 pub mod layout;
-pub mod multi;
 pub mod pill;
-pub mod popup;
-pub mod prompt;
 pub mod subject;
 pub mod symbol;
-pub mod tabs;
 pub mod text;
 pub mod theme;
-pub mod tree;
 
 pub use components::pane::Pane;
 pub use components::{Component, Context};

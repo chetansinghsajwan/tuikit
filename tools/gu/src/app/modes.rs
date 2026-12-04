@@ -67,7 +67,7 @@ impl App {
                 return;
             }
         }
-        match ui::prompt::typed(&mut input, ev) {
+        match ui::components::prompt::typed(&mut input, ev) {
             Typed::Cancel => {}
             Typed::Submit(value) => match kind {
                 PromptKind::Search => self.search_submit(kind, value),

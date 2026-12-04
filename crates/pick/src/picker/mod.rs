@@ -522,7 +522,7 @@ impl Picker {
                 self.field = Field::Query
             }
             _ => {
-                if ui::prompt::edit(input, ev).is_some() {
+                if ui::components::prompt::edit(input, ev).is_some() {
                     self.restart_grep();
                 }
             }
@@ -601,7 +601,7 @@ impl Picker {
                 }
             }
             _ => {
-                if ui::prompt::edit(&mut self.input, ev).is_some() {
+                if ui::components::prompt::edit(&mut self.input, ev).is_some() {
                     self.reparse();
                 }
             }

@@ -61,7 +61,7 @@ In text, `ctrl-h` `ctrl-l` jump by words and stop at the end of a line first.
 
 ## Tabs
 
-One system for every tool (`ui::tabs`): open next to the active tab, close (the last tab stays), reopen (10 kept), next and previous with wrap, jump, move, duplicate.
+One system for every tool (`ui::components::tabs`): open next to the active tab, close (the last tab stays), reopen (10 kept), next and previous with wrap, jump, move, duplicate.
 
 | Key               | Command                                                     |
 | ----------------- | ----------------------------------------------------------- |
@@ -129,12 +129,12 @@ Tool names: `gu`, `fe`, `tb`, `nu`, `hx-ui` (the helix docks; not `helix`, which
 
 ## Code
 
-| What                                             | Where                              |
-| ------------------------------------------------ | ---------------------------------- |
-| keys engine, commands, bindings, Quick Keys data | `keymap` crate                     |
-| Quick Keys popup, help                           | `ui::components::menu`, `::help`   |
-| command palette, recent commands                 | `app`                              |
-| config                                           | `config` crate                     |
-| tabs                                             | `ui::tabs`                         |
-| file watching                                    | `watch` crate                      |
-| choose-many popup, suggestions                   | `ui::multi`, `ui::prompt::Suggest` |
+| What                                             | Where                                                      |
+| ------------------------------------------------ | ---------------------------------------------------------- |
+| keys engine, commands, bindings, Quick Keys data | `keymap` crate                                             |
+| Quick Keys popup, help                           | `ui::components::menu`, `::help`                           |
+| command palette, recent commands                 | `app`                                                      |
+| config                                           | `config` crate                                             |
+| tabs                                             | `ui::components::tabs`                                     |
+| file watching                                    | `watch` crate                                              |
+| choose-many popup, suggestions                   | `ui::components::multi`, `ui::components::prompt::Suggest` |

@@ -62,7 +62,7 @@ pub(super) struct Extra<'a> {
     pub(super) size: bool,
 }
 
-/// One entry as the common file-tree row (`ui::tree::file_row`): guides, icon, git-colored name, and with a
+/// One entry as the common file-tree row (`ui::components::tree::file_row`): guides, icon, git-colored name, and with a
 /// width the right column (permissions, age) and the git sign. The name shrinks to leave them room.
 pub(super) fn row(
     depth: usize,
@@ -92,7 +92,7 @@ pub(super) fn row(
                 state.map(|(ch, kind)| (ch, git::kind_color(theme, kind))).into_iter().collect();
         }
     }
-    let row = ui::tree::FileRow {
+    let row = ui::components::tree::FileRow {
         depth,
         name: &e.name,
         is_dir: e.is_dir,
@@ -105,7 +105,7 @@ pub(super) fn row(
         signs,
         ..Default::default()
     };
-    ui::tree::file_row_line(cx, &row, opts.width)
+    ui::components::tree::file_row_line(cx, &row, opts.width)
 }
 
 /// A size in bytes as `512 B`, `3.4 K`, `12 M`, `1.2 G` (powers of 1024).

@@ -14,8 +14,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tui_input::Input;
 use ui::components::footer::Footer;
+use ui::components::prompt::Typed;
 use ui::components::table::Table;
-use ui::prompt::Typed;
 use ui::{Component, Pane, Theme};
 
 /// How often the lists are reread while the screen is open.
@@ -195,13 +195,15 @@ impl App {
     fn typing(&mut self, ev: &Event) {
         let Event::Key(key) = ev else { return };
         match std::mem::replace(&mut self.mode, Mode::Normal) {
-            Mode::Password(ssid, mut input) => match ui::prompt::typed(&mut input, ev) {
-                Typed::Cancel => {}
-                Typed::Submit(password) => self.start_wifi(ssid, Some(password)),
-                Typed::Editing => self.mode = Mode::Password(ssid, input),
-            },
+            Mode::Password(ssid, mut input) => {
+                match ui::components::prompt::typed(&mut input, ev) {
+                    Typed::Cancel => {}
+                    Typed::Submit(password) => self.start_wifi(ssid, Some(password)),
+                    Typed::Editing => self.mode = Mode::Password(ssid, input),
+                }
+            }
             Mode::ForgetWifi(ssid) => {
-                if ui::prompt::confirms(key.code) {
+                if ui::components::prompt::confirms(key.code) {
                     match self.wifi.forget(&ssid) {
                         Ok(()) => self.show_message(format!("forgot {ssid}"), false),
                         Err(e) => self.show_message(e.to_string(), true),
@@ -210,7 +212,7 @@ impl App {
                 }
             }
             Mode::ForgetDevice(address, name) => {
-                if ui::prompt::confirms(key.code) {
+                if ui::components::prompt::confirms(key.code) {
                     match self.bt.remove(&address) {
                         Ok(()) => self.show_message(format!("forgot {name}"), false),
                         Err(e) => self.show_message(e.to_string(), true),

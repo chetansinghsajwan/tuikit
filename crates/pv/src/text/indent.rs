@@ -23,5 +23,5 @@ pub(super) fn indent_depths(text: &str) -> (Vec<usize>, usize) {
         .collect();
     let unit =
         own.iter().take(400).flatten().copied().filter(|n| *n >= 2).min().unwrap_or(4).clamp(2, 8);
-    (ui::tree::indent_levels(&own), unit)
+    (ui::components::tree::indent_levels(&own), unit)
 }

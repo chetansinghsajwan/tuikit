@@ -11,8 +11,8 @@ use std::io::IsTerminal;
 use std::path::PathBuf;
 use tui_input::Input;
 use ui::components::footer::Notice;
+use ui::components::prompt::Typed;
 use ui::components::table::Table;
-use ui::prompt::Typed;
 
 /// Drawing: the columns, a row, the facts line and the footer.
 mod draw;
@@ -187,7 +187,7 @@ impl Viewer {
         let Mode::Search(mut input) = std::mem::replace(&mut self.mode, Mode::Normal) else {
             return Request::None;
         };
-        match ui::prompt::typed(&mut input, ev) {
+        match ui::components::prompt::typed(&mut input, ev) {
             Typed::Submit(text) => {
                 self.search = Search::new(&text);
                 if self.search.is_some() {

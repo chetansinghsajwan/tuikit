@@ -15,16 +15,16 @@ impl App {
     /// Draw the tab strip and the screen of the active tab.
     pub fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         let labels = [
-            ui::tabs::Label::new("Status"),
-            ui::tabs::Label::new("Commits"),
-            ui::tabs::Label::new("Refs"),
+            ui::components::tabs::Label::new("Status"),
+            ui::components::tabs::Label::new("Commits"),
+            ui::components::tabs::Label::new("Refs"),
         ];
         let active = match self.tab {
             Tab::Status => 0,
             Tab::Commits => 1,
             Tab::Refs => 2,
         };
-        ui::tabs::render(Rect { height: 1, ..area }, buf, cx, &labels, active, true);
+        ui::components::tabs::render(Rect { height: 1, ..area }, buf, cx, &labels, active, true);
         let rest = Rect { y: area.y + 1, height: area.height.saturating_sub(1), ..area };
         match self.tab {
             Tab::Status => self.render_panes(rest, buf, cx),
@@ -65,31 +65,33 @@ impl App {
             return;
         }
 
-        let counts = ui::tree::CountWidths::of(
+        let counts = ui::components::tree::CountWidths::of(
             cf.changes.iter().map(|f| (!f.binary).then_some((f.added, f.removed))),
         );
 
         let rows = &cf.rows;
         let row = |i: usize| {
             let file_row = match &rows[i] {
-                FileRow::Folder { label, depth, count, folded, .. } => ui::tree::FileRow {
-                    depth: *depth,
-                    name: label,
-                    is_dir: true,
-                    is_open: !*folded,
-                    count: Some(*count),
-                    ..Default::default()
-                },
+                FileRow::Folder { label, depth, count, folded, .. } => {
+                    ui::components::tree::FileRow {
+                        depth: *depth,
+                        name: label,
+                        is_dir: true,
+                        is_open: !*folded,
+                        count: Some(*count),
+                        ..Default::default()
+                    }
+                }
                 FileRow::File { change, depth } => {
                     let color = pv::git::kind_color(theme, change.kind);
                     // The line counts in aligned columns, left of the sign (the table drops them when
                     // there is no room).
-                    let trailing = ui::tree::line_counts(
+                    let trailing = ui::components::tree::line_counts(
                         cx,
                         (!change.binary).then_some((change.added, change.removed)),
                         counts,
                     );
-                    ui::tree::FileRow {
+                    ui::components::tree::FileRow {
                         depth: *depth,
                         name: change.path.rsplit('/').next().unwrap_or(&change.path),
                         tint: Some(color),
@@ -103,7 +105,7 @@ impl App {
             file_row.row(cx)
         };
 
-        let columns = ui::tree::file_columns();
+        let columns = ui::components::tree::file_columns();
         cf.list
             .view(rows.len(), &columns, row)
             .tree(|i| match &rows[i] {

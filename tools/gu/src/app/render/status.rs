@@ -26,11 +26,11 @@ impl App {
                     PromptKind::SwitchTo => "switch to (branch, tag or commit): ",
                     PromptKind::AddSubmodule => "submodule url [path]: ",
                 };
-                ui::prompt::cursor(buf, area, label, input.visual_cursor());
+                ui::components::prompt::cursor(buf, area, label, input.visual_cursor());
                 if matches!(kind, PromptKind::SwitchTo) {
                     self.suggest.render(cx, area, buf);
                 }
-                ui::prompt::line(cx, label, input.value())
+                ui::components::prompt::line(cx, label, input.value())
             }
             Mode::Confirm(cf) => {
                 let q = match cf {

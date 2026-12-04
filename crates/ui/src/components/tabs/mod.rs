@@ -1,5 +1,5 @@
-//! Tabs, the same in every tool: a model ([`Tabs`]) that owns the list and the active
-//! tab, and a strip ([`render`]) that draws it: numbered labels, the active one bold in
+//! Tabs, the same in every tool: a model ([`Tabs`](tabs::Tabs)) that owns the list and the active
+//! tab, and a strip ([`render`](tabs::render)) that draws it: numbered labels, the active one bold in
 //! the accent color, a marker for unsaved changes, and when the labels do
 //! not fit a window around the active tab with `‹N` / `N›` for the ones out of view.
 //!

@@ -39,11 +39,11 @@ pub(super) fn change_level() -> Notice {
 
 /// Runs the viewer on `path` and waits for it to end.
 fn show(path: &Path) -> io::Result<()> {
-    if ui::popup::wanted(false) {
+    if crate::floating::wanted(false) {
         let percent = ui::Theme::load().layout.popup_percent;
         let args: [OsString; 1] = [path.as_os_str().to_owned()];
 
-        return ui::popup::run_command(VIEWER, &args, percent);
+        return crate::floating::run_command(VIEWER, &args, percent);
     }
 
     let status = Command::new(VIEWER).arg(path).status()?;

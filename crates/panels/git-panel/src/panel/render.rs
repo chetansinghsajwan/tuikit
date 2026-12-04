@@ -85,7 +85,7 @@ impl Panel {
         let (rows, tree) = (&self.rows, self.tree);
         let row = |i: usize| {
             match &rows[i] {
-                Row::Folder { label, depth, count, folded, .. } => ui::tree::FileRow {
+                Row::Folder { label, depth, count, folded, .. } => ui::components::tree::FileRow {
                     depth: *depth,
                     name: label,
                     is_dir: true,
@@ -114,7 +114,7 @@ impl Panel {
                             (kind_char(k), pv::git::kind_color(theme, k))
                         })
                     };
-                    ui::tree::FileRow {
+                    ui::components::tree::FileRow {
                         depth: *depth,
                         name: &name,
                         tint: Some(pv::git::kind_color(theme, change.kind())),
@@ -126,7 +126,7 @@ impl Panel {
                 }
             }
         };
-        let columns = ui::tree::file_columns();
+        let columns = ui::components::tree::file_columns();
         self.list
             .view(rows.len(), &columns, row)
             .tree(|i| match &rows[i] {

@@ -12,7 +12,7 @@ use ratatui::widgets::{Paragraph, Widget};
 use std::path::{Path, PathBuf};
 use tui_input::Input;
 use ui::components::footer::Footer;
-use ui::prompt::Typed;
+use ui::components::prompt::Typed;
 use ui::{Component, Pane, layout};
 
 /// What the host should do after an event.
@@ -383,7 +383,7 @@ impl Panel {
     fn modal_key(&mut self, ev: &Event, key: &KeyEvent) -> Option<Outcome> {
         Some(match std::mem::replace(&mut self.mode, Mode::Normal) {
             Mode::Commit(input) => self.commit_key(input, ev),
-            Mode::Discard(rel_path, untracked) if ui::prompt::confirms(key.code) => {
+            Mode::Discard(rel_path, untracked) if ui::components::prompt::confirms(key.code) => {
                 let r = self.repo.discard(&rel_path, untracked);
                 self.finish(if untracked { "deleted" } else { "discarded" }, r)
             }
@@ -579,7 +579,7 @@ impl Panel {
     /// Handles a key while the commit message is typed: Enter commits, Esc cancels, anything else
     /// edits.
     fn commit_key(&mut self, mut input: Input, ev: &Event) -> Outcome {
-        match ui::prompt::typed(&mut input, ev) {
+        match ui::components::prompt::typed(&mut input, ev) {
             Typed::Cancel => Outcome::None,
             Typed::Submit(message) => match self.repo.create_commit(&message) {
                 Ok(summary) => {
@@ -608,7 +608,7 @@ impl Panel {
         let message = self.message.as_ref().map(|n| Footer::Notice(n).line(cx));
         match &self.mode {
             Mode::Commit(input) => {
-                let prompt = ui::prompt::line(cx, "commit: ", input.value());
+                let prompt = ui::components::prompt::line(cx, "commit: ", input.value());
                 message.into_iter().chain(std::iter::once(prompt)).collect()
             }
             Mode::Discard(rel_path, untracked) => {

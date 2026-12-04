@@ -124,7 +124,7 @@ pub(super) enum Mode {
     Confirm(Confirm),
 
     /// The filter popup.
-    Popup(ui::multi::Multi),
+    Popup(ui::components::multi::Multi),
 }
 
 /// A row of the Refs tree: a section (Branches, Remotes, Tags), a folder (`feature/`, `origin/`) or a ref.

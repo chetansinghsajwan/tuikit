@@ -19,7 +19,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use tui_input::Input;
 use ui::components::footer::Footer;
-use ui::prompt::Typed;
+use ui::components::prompt::Typed;
 use ui::{Component, Pane};
 
 /// The default keys of every domain's commands.
@@ -525,7 +525,7 @@ impl Panel {
 
     /// A key while a text prompt (new, rename, open with) is open: Enter submits, Esc drops it.
     fn prompt_key(&mut self, kind: PromptKind, mut input: Input, ev: &Event) -> Outcome {
-        match ui::prompt::typed(&mut input, ev) {
+        match ui::components::prompt::typed(&mut input, ev) {
             Typed::Cancel => Outcome::None,
             Typed::Submit(value) => match kind {
                 PromptKind::Create(dir) => self.create(&dir, &value),

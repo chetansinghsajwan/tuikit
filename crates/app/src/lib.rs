@@ -84,7 +84,7 @@ impl Host for Term {
     }
 
     fn overlay(&mut self, f: &mut dyn FnMut()) -> io::Result<()> {
-        if ui::popup::wanted(false) {
+        if floating::wanted(false) {
             f();
             Ok(())
         } else {
@@ -252,6 +252,9 @@ mod commands;
 
 /// The exit codes of the tools.
 pub mod exit;
+
+/// A tool that shows a picker or a panel in a floating pane of zellij.
+pub mod floating;
 
 /// The shared commands on the log.
 mod logs;

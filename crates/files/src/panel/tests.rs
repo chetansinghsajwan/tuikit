@@ -107,9 +107,9 @@ fn a_folder_with_several_kinds_of_change_shows_a_sign_for_each_in_a_fixed_order(
 }
 
 /// The scope the cursor is in, as the table works it out for the highlighted indent guide.
-fn active_scope(p: &Panel) -> Option<ui::tree::Scope> {
+fn active_scope(p: &Panel) -> Option<ui::components::tree::Scope> {
     let depths: Vec<usize> = p.rows.iter().map(|r| usize::from(r.depth)).collect();
-    ui::tree::active_scope(&depths, p.list.cursor())
+    ui::components::tree::active_scope(&depths, p.list.cursor())
 }
 
 #[test]

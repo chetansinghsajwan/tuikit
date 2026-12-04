@@ -5,8 +5,8 @@ use super::layout::{Column, GAP, Kind, Overflow, Placed, SEPARATED_GAP, Width, r
 use super::row::{self, Cell, Row, Rows, State, title_width};
 use super::scroll::{follow_cursor, scroll_margin};
 use super::state::Table;
+use crate::components::tree;
 use crate::components::{Component, Context};
-use crate::tree;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
