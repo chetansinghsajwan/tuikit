@@ -2,13 +2,13 @@
 
 use super::*;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use ui::keys::{Command, DefaultBinding};
+use ui::keys::{Binding, Command};
 
 /// The tool's own command in the tests.
 const OWN: &[Command] =
     &[Command { id: "thing.do", name: "do", desc: "do the thing", basic: false }];
 /// The default keys of [`OWN`].
-const OWN_KEYS: &[DefaultBinding] = &[DefaultBinding { id: "thing.do", keys: &["t"] }];
+const OWN_KEYS: &[Binding] = &[Binding { id: "thing.do", keys: &["t"] }];
 
 /// An app with a cursor over ten rows, that can pretend to be typing.
 #[derive(Default)]
@@ -262,7 +262,7 @@ fn the_help_lists_the_shared_and_the_own_commands() {
 #[test]
 fn a_command_id_registered_twice_is_reported() {
     const CLASH: &[Command] = &[Command { id: "nav.up", name: "up", desc: "again", basic: false }];
-    const KEYS: &[DefaultBinding] = &[DefaultBinding { id: "nav.up", keys: &["x"] }];
+    const KEYS: &[Binding] = &[Binding { id: "nav.up", keys: &["x"] }];
     let mut set = Commands::of(CLASH, KEYS);
     assert!(set.problems().is_empty());
     set.add(CLASH, &[]);
@@ -274,10 +274,10 @@ fn each_context_has_its_own_keymap() {
     let _ = ui::config::init_default();
     const ONE: &[Command] =
         &[Command { id: "one.do", name: "one", desc: "in the first", basic: false }];
-    const ONE_KEYS: &[DefaultBinding] = &[DefaultBinding { id: "one.do", keys: &["x"] }];
+    const ONE_KEYS: &[Binding] = &[Binding { id: "one.do", keys: &["x"] }];
     const TWO: &[Command] =
         &[Command { id: "two.do", name: "two", desc: "in the second", basic: false }];
-    const TWO_KEYS: &[DefaultBinding] = &[DefaultBinding { id: "two.do", keys: &["x"] }];
+    const TWO_KEYS: &[Binding] = &[Binding { id: "two.do", keys: &["x"] }];
     let mut s = Fake {
         contexts: vec![Commands::of(ONE, ONE_KEYS), Commands::of(TWO, TWO_KEYS)],
         ..Fake::default()
@@ -331,7 +331,7 @@ fn dynamic_tabs_can_be_opened_and_a_bound_number_key_stays_the_screens() {
     let _ = ui::config::init_default();
     const ONE: &[Command] =
         &[Command { id: "focus.one", name: "one", desc: "focus one", basic: false }];
-    const KEYS: &[DefaultBinding] = &[DefaultBinding { id: "focus.one", keys: &["1"] }];
+    const KEYS: &[Binding] = &[Binding { id: "focus.one", keys: &["1"] }];
     let mut s = Fake {
         tabs: true,
         dynamic: true,

@@ -62,7 +62,7 @@ pub use types::{Columns, Outcome, PanelOptions, Search};
 /// domain's own table.
 pub(crate) fn commands() -> ui::keys::Commands {
     let mut set = ui::keys::Commands::default();
-    for (commands, bindings) in [
+    for (commands, default_bindings) in [
         (commands::NAV, binds::NAV),
         (commands::ITEM, binds::ITEM),
         (commands::SEARCH, binds::SEARCH),
@@ -71,7 +71,7 @@ pub(crate) fn commands() -> ui::keys::Commands {
         (commands::BOOKMARK, binds::BOOKMARK),
         (commands::GENERAL, binds::GENERAL),
     ] {
-        set.add(commands, bindings);
+        set.add(commands, default_bindings);
     }
     set
 }

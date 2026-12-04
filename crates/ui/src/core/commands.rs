@@ -25,7 +25,7 @@ pub const NAV_COMMANDS: &[Command] = &[
     Command { id: "nav.bottom", name: "bottom", desc: "go to the last row", basic: true },
 ];
 
-/// The shared preview commands, registered when the screen offers a [`PreviewScroll`]. `preview.up` and
+/// The shared preview commands, registered when the screen offers a [`PreviewScroll`](super::PreviewScroll). `preview.up` and
 /// `preview.down` scroll half a page (`ctrl-u`, `ctrl-d`); `top` and `bottom` have no default key and
 /// are there for the palette and for the user's own bindings.
 pub const PREVIEW_COMMANDS: &[Command] = &[

@@ -4,9 +4,14 @@ use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModif
 /// already in the character).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Chord {
-    pub(super) code: KeyCode,
-    pub(super) ctrl: bool,
-    pub(super) alt: bool,
+    /// The key itself.
+    pub code: KeyCode,
+
+    /// Whether ctrl is held.
+    pub ctrl: bool,
+
+    /// Whether alt is held.
+    pub alt: bool,
 }
 
 impl Chord {

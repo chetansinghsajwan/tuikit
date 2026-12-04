@@ -1,6 +1,6 @@
 use super::chord::Chord;
 
-/// A named thing a tool can do. Which keys run it is a separate matter (see [`DefaultBinding`]): an
+/// A named thing a tool can do. Which keys run it is a separate matter (see [`Binding`]): an
 /// command with no binding stays reachable from the command palette.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Command {
@@ -16,10 +16,11 @@ pub struct Command {
     pub basic: bool,
 }
 
-/// The default binding of a command: the keys that run it, by its id (see the module docs for the syntax). A binding
-/// whose id names no registered command is ignored.
+/// The keys that run a command, by its id (see the module docs for the syntax). A tool declares
+/// the default ones; the user's own replace them. A binding whose id names no registered command
+/// is a mistake.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DefaultBinding {
+pub struct Binding {
     pub id: &'static str,
     pub keys: &'static [&'static str],
 }
@@ -29,21 +30,21 @@ pub struct DefaultBinding {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Commands {
     pub commands: Vec<Command>,
-    pub default_bindings: Vec<DefaultBinding>,
+    pub default_bindings: Vec<Binding>,
 }
 
 impl Commands {
-    /// A set from one table of commands and one of bindings.
-    pub fn of(commands: &[Command], bindings: &[DefaultBinding]) -> Commands {
+    /// A set from one table of commands and one of default bindings.
+    pub fn of(commands: &[Command], default_bindings: &[Binding]) -> Commands {
         let mut set = Commands::default();
-        set.add(commands, bindings);
+        set.add(commands, default_bindings);
         set
     }
 
-    /// Adds a table of commands and a table of bindings to the set.
-    pub fn add(&mut self, commands: &[Command], bindings: &[DefaultBinding]) {
+    /// Adds a table of commands and a table of default bindings to the set.
+    pub fn add(&mut self, commands: &[Command], default_bindings: &[Binding]) {
         self.commands.extend_from_slice(commands);
-        self.default_bindings.extend_from_slice(bindings);
+        self.default_bindings.extend_from_slice(default_bindings);
     }
 
     /// What is wrong with the set, one line each (empty when it is sound): a command with no name or

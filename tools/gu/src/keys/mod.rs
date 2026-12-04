@@ -3,7 +3,7 @@
 //! the common ones, plus what is specific to the pane.
 
 use commands::{BRANCHES, COMMIT_FILES, COMMITS, COMMON, GLOBAL, STASHES, SUBMODULES};
-use ui::keys::{Command, Commands, DefaultBinding};
+use ui::keys::{Binding, Command, Commands};
 
 /// The default keys of every pane's commands.
 mod binds;
@@ -15,7 +15,7 @@ pub use commands::GROUPS;
 
 /// The commands of the Branches, Commits, Stashes and Submodules panes (0, 1, 2, 3).
 pub fn pane_commands(pane: usize) -> Commands {
-    let (commands, keys): (&[Command], &[DefaultBinding]) = match pane {
+    let (commands, keys): (&[Command], &[Binding]) = match pane {
         0 => (BRANCHES, binds::BRANCHES),
         1 => (COMMITS, binds::COMMITS),
         2 => (STASHES, binds::STASHES),

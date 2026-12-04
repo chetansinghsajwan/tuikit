@@ -95,7 +95,7 @@ impl PreviewScroll {
         self.offset = row.min(self.max());
     }
 
-    /// Runs the shared command `id`; false when `id` is not one of [`COMMANDS`].
+    /// Runs the shared command `id`; false when `id` is not one of [`PREVIEW_COMMANDS`](crate::core::PREVIEW_COMMANDS).
     pub fn run(&mut self, id: &str) -> bool {
         match id {
             "preview.up" => self.half_up(),

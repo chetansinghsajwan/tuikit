@@ -1,21 +1,21 @@
 //! The default keys of the monitor's commands.
 
-use ui::keys::DefaultBinding;
+use ui::keys::Binding;
 
 /// The default keys of [`COMMANDS`](super::COMMANDS).
-pub const DEFAULT_BINDINGS: &[DefaultBinding] = &[
-    DefaultBinding { id: "sort.next", keys: &["s", "leader s n"] },
-    DefaultBinding { id: "sort.reverse", keys: &["r", "leader s r"] },
-    DefaultBinding { id: "view.tree", keys: &["t", "leader v t"] },
-    DefaultBinding { id: "filter.start", keys: &["/", "f"] },
-    DefaultBinding { id: "filter.clear", keys: &["esc"] },
-    DefaultBinding { id: "proc.details", keys: &["enter", "i", "leader p i"] },
-    DefaultBinding { id: "proc.term", keys: &["x", "leader p t"] },
-    DefaultBinding { id: "proc.kill", keys: &["X", "leader p k"] },
-    DefaultBinding { id: "panel.cpu", keys: &["leader w c"] },
-    DefaultBinding { id: "panel.memory", keys: &["leader w m"] },
-    DefaultBinding { id: "panel.network", keys: &["leader w n"] },
-    DefaultBinding { id: "panel.processes", keys: &["leader w p"] },
-    DefaultBinding { id: "panel.sensors", keys: &["leader w s"] },
-    DefaultBinding { id: "quit", keys: &["q", "ctrl-c"] },
+pub const DEFAULT_BINDINGS: &[Binding] = &[
+    Binding { id: "sort.next", keys: &["s", "leader s n"] },
+    Binding { id: "sort.reverse", keys: &["r", "leader s r"] },
+    Binding { id: "view.tree", keys: &["t", "leader v t"] },
+    Binding { id: "filter.start", keys: &["/", "f"] },
+    Binding { id: "filter.clear", keys: &["esc"] },
+    Binding { id: "proc.details", keys: &["enter", "i", "leader p i"] },
+    Binding { id: "proc.term", keys: &["x", "leader p t"] },
+    Binding { id: "proc.kill", keys: &["X", "leader p k"] },
+    Binding { id: "panel.cpu", keys: &["leader w c"] },
+    Binding { id: "panel.memory", keys: &["leader w m"] },
+    Binding { id: "panel.network", keys: &["leader w n"] },
+    Binding { id: "panel.processes", keys: &["leader w p"] },
+    Binding { id: "panel.sensors", keys: &["leader w s"] },
+    Binding { id: "quit", keys: &["q", "ctrl-c"] },
 ];

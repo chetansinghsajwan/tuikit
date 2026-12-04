@@ -321,7 +321,7 @@ fn space_opens_the_leader_menu_with_the_commands_and_the_palette_and_help_ask_th
     assert_eq!(press(&mut p, "?"), Outcome::Help);
     let extra = ui::keys::Commands::of(
         &[ui::keys::Command { id: "pane.next", name: "next pane", desc: "x", basic: true }],
-        &[ui::keys::DefaultBinding { id: "pane.next", keys: &["tab"] }],
+        &[ui::keys::Binding { id: "pane.next", keys: &["tab"] }],
     );
     let mut p = Panel::with_commands(&d, "space", extra, &[]).unwrap();
     assert_eq!(
