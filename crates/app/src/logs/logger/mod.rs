@@ -1,5 +1,5 @@
 //! The log every tool keeps: what it did and what went wrong, written to a file a log viewer
-//! can open from inside the tool. `app::main` starts it, so a tool only calls
+//! can open from inside the tool. `main` starts it, so a tool only calls
 //! `log::info!` and friends.
 //!
 //! The file is `$XDG_STATE_HOME/<tool>/<tool>.log` (default `~/.local/state`). One line is
@@ -63,7 +63,7 @@ impl Log for FileLogger {
 /// Opens the log of `tool` and makes it the destination of every `log::` macro; returns the path.
 /// `None` when the log cannot be opened: the tool then runs without one. Calling it again does
 /// nothing.
-pub fn init(tool: &str) -> Option<&'static Path> {
+pub(crate) fn init(tool: &str) -> Option<&'static Path> {
     if let Some(path) = PATH.get() {
         return Some(path);
     }
@@ -82,18 +82,13 @@ pub fn init(tool: &str) -> Option<&'static Path> {
 }
 
 /// The path of the log of this process, or `None` before `init` or when it could not be opened.
-pub fn path() -> Option<&'static Path> {
+pub(super) fn path() -> Option<&'static Path> {
     PATH.get().map(PathBuf::as_path)
-}
-
-/// The level the log is written at now.
-pub fn level() -> LevelFilter {
-    log::max_level()
 }
 
 /// Moves the level one step noisier (error, warn, info, debug, trace) and back to error after
 /// trace; returns the new level.
-pub fn next_level() -> LevelFilter {
+pub(super) fn next_level() -> LevelFilter {
     let next = after(log::max_level());
     log::set_max_level(next);
     next
@@ -117,7 +112,7 @@ fn after(level: LevelFilter) -> LevelFilter {
 fn start_level(tool: &str) -> LevelFilter {
     let env = std::env::var("UI_LOG").ok().and_then(|word| level_of(tool, "$UI_LOG", word.trim()));
     let config = || {
-        let word = crate::config::get().log_level.as_deref()?;
+        let word = ui::config::get().log_level.as_deref()?;
         level_of(tool, "log_level", word)
     };
     env.or_else(config).unwrap_or(DEFAULT_LEVEL)

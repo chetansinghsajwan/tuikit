@@ -34,7 +34,7 @@ pub struct Config {
     /// How fast motion plays: 1.0 as designed, 2.0 twice as fast (see `anim::speed`).
     pub animation_speed: Option<f32>,
 
-    /// How much the tool writes to its log: `error`, `warn`, `info`, `debug` or `trace` (see `logging`).
+    /// How much the tool writes to its log: `error`, `warn`, `info`, `debug` or `trace` (the runner reads it).
     pub log_level: Option<String>,
 
     /// Command id -> its keys.

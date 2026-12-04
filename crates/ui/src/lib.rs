@@ -15,7 +15,6 @@ pub mod icons;
 pub mod job;
 pub mod keys;
 pub mod layout;
-pub mod logging;
 pub mod multi;
 pub mod nav;
 pub mod pill;

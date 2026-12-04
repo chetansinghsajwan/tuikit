@@ -292,7 +292,7 @@ pub fn main<A: App>(tool: &'static str, args: A::Args) -> std::process::ExitCode
     for problem in &problems {
         eprintln!("{tool}: {problem}");
     }
-    ui::logging::init(tool);
+    logs::init(tool);
     log::info!("{tool} starts");
     for problem in &problems {
         log::warn!("config: {problem}");
