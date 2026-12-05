@@ -5884,8 +5884,10 @@ dependencies = [
 name = "tuikit-lv"
 version = "0.1.0"
 dependencies = [
+ "jiff",
  "log",
  "ratatui",
+ "serde_json",
  "tui-input",
  "tuikit-app",
  "tuikit-keymap",

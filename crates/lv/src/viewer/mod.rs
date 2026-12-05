@@ -2,9 +2,11 @@
 //! search, whether it follows the end).
 
 use crate::level::Level;
+use crate::record::Record;
 use crate::search::Search;
 use crate::source::{Change, Source};
 use app::{App, Host, Navigable, Request};
+use jiff::tz::TimeZone;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use std::io::IsTerminal;
@@ -16,6 +18,8 @@ use ui::components::table::Table;
 
 /// Drawing: the columns, a row, the facts line and the footer.
 mod draw;
+
+use draw::Seen;
 
 /// What the footer is busy with: nothing, or a search being typed.
 enum Mode {
@@ -39,23 +43,30 @@ pub struct Viewer {
     /// The cursor, the scroll and the widths of the rows shown.
     list: Table,
 
-    /// The lines the level filter lets through, as line numbers in order; `None` when it lets all.
+    /// The records the level filter lets through, as record numbers in order; `None` when it lets all.
     shown: Option<Vec<usize>>,
 
-    /// Lines below this level are hidden; `Unknown` shows everything.
+    /// Records below this level are hidden; `Unknown` shows everything.
     min_level: Level,
 
-    /// Whether the cursor stays on the newest line as the log grows. It is on while the cursor is on
+    /// Whether the cursor stays on the newest record as the log grows. It is on while the cursor is on
     /// the last row, so moving up stops it and moving back down starts it again.
     is_following: bool,
     search: Option<Search>,
     mode: Mode,
     message: Option<Notice>,
+
+    /// The zone times are shown in.
+    zone: TimeZone,
+
+    /// Which optional columns the first records have anything for, and how many were looked at.
+    seen: Seen,
+    looked_at: usize,
 }
 
 impl Viewer {
-    /// Opens `source` with the cursor on its newest line and following it, or on the first line when
-    /// `at_top`.
+    /// Opens `source` with the cursor on its newest record and following it, or on the first record
+    /// when `at_top`.
     pub fn new(source: Source, at_top: bool) -> Viewer {
         let mut viewer = Viewer {
             source,
@@ -66,7 +77,11 @@ impl Viewer {
             search: None,
             mode: Mode::Normal,
             message: None,
+            zone: TimeZone::system(),
+            seen: Seen::default(),
+            looked_at: 0,
         };
+        viewer.look_for_columns();
         viewer.list.set_len(viewer.count());
         if !at_top {
             viewer.list.move_to_bottom();
@@ -74,26 +89,38 @@ impl Viewer {
         viewer
     }
 
+    /// Looks at the first records for a time and a subject, so the log shows those columns when it
+    /// has them. A few hundred are enough to tell the format.
+    fn look_for_columns(&mut self) {
+        const SAMPLE: usize = 200;
+        while self.looked_at < self.source.len().min(SAMPLE) && self.seen != Seen::BOTH {
+            let record = Record::parse(&self.source.text(self.looked_at));
+            self.seen.time |= record.time.is_some();
+            self.seen.subject |= !record.subject.is_empty();
+            self.looked_at += 1;
+        }
+    }
+
     /// How many rows are shown.
     fn count(&self) -> usize {
         self.shown.as_ref().map_or_else(|| self.source.len(), Vec::len)
     }
 
-    /// The line number a row shows.
-    fn line_at(&self, row: usize) -> usize {
+    /// The record number a row shows.
+    fn record_at(&self, row: usize) -> usize {
         self.shown.as_ref().map_or(row, |shown| shown.get(row).copied().unwrap_or(row))
     }
 
-    /// The line under the cursor, if there are lines.
-    fn selected_line(&self) -> Option<usize> {
-        (self.count() > 0).then(|| self.line_at(self.list.cursor()))
+    /// The record under the cursor, if there are records.
+    fn selected_record(&self) -> Option<usize> {
+        (self.count() > 0).then(|| self.record_at(self.list.cursor()))
     }
 
-    /// Puts the cursor on `line`, or on the first row after it when the filter hides it.
-    fn select_line(&mut self, line: usize) {
+    /// Puts the cursor on `record`, or on the first row after it when the filter hides it.
+    fn select_record(&mut self, record: usize) {
         let row = match &self.shown {
-            Some(shown) => shown.partition_point(|&shown| shown < line),
-            None => line,
+            Some(shown) => shown.partition_point(|&shown| shown < record),
+            None => record,
         };
         self.list.set_cursor(row);
         self.sync_follow();
@@ -109,28 +136,30 @@ impl Viewer {
         self.message = Some(Notice::new(text, is_error));
     }
 
-    /// Hides the lines below `level`, keeping the cursor on its line.
+    /// Hides the records below `level`, keeping the cursor on its record.
     fn set_min_level(&mut self, level: Level) {
-        let keep = self.selected_line();
+        let keep = self.selected_record();
         self.min_level = level;
         self.shown = (level > Level::Unknown)
             .then(|| (0..self.source.len()).filter(|&i| self.source.level(i) >= level).collect());
         self.list.set_len(self.count());
         match keep {
-            Some(line) => self.select_line(line),
+            Some(record) => self.select_record(record),
             None => self.sync_follow(),
         }
     }
 
-    /// Takes in the lines added at the end (`before` is how many there were); follows them when
-    /// following. The line that was last is looked at again: it may have been unfinished.
+    /// Takes in the records added at the end (`before` is how many there were); follows them when
+    /// following. The record that was last is looked at again: a continuation line may have made it
+    /// longer.
     fn extend(&mut self, before: usize) {
         let from = before.saturating_sub(1);
         if let Some(shown) = &mut self.shown {
-            shown.retain(|&line| line < from);
+            shown.retain(|&record| record < from);
             let min = self.min_level;
             shown.extend((from..self.source.len()).filter(|&i| self.source.level(i) >= min));
         }
+        self.look_for_columns();
         self.list.set_len(self.count());
         if self.is_following {
             self.list.move_to_bottom();
@@ -140,6 +169,9 @@ impl Viewer {
     /// Starts over after the file was replaced.
     fn restart(&mut self) {
         let level = self.min_level;
+        self.seen = Seen::default();
+        self.looked_at = 0;
+        self.look_for_columns();
         self.set_min_level(level);
         self.list.reset();
         self.list.set_len(self.count());
@@ -147,7 +179,7 @@ impl Viewer {
         self.is_following = true;
     }
 
-    /// Moves the cursor to the next (or previous) row whose line has the searched text, wrapping at
+    /// Moves the cursor to the next (or previous) row whose record has the searched text, wrapping at
     /// the ends. `from_cursor` lets the row under the cursor itself match (a search just typed).
     fn find(&mut self, is_forward: bool, from_cursor: bool) {
         let Some(search) = self.search.clone() else {
@@ -170,7 +202,7 @@ impl Viewer {
             } else {
                 ((first + count - step % count) % count, step > first)
             };
-            if search.is_match(&self.source.line(self.line_at(row))) {
+            if search.is_match(&self.source.text(self.record_at(row))) {
                 self.list.set_cursor(row);
                 self.sync_follow();
                 if wrapped {
@@ -179,7 +211,7 @@ impl Viewer {
                 return;
             }
         }
-        self.say(format!("no line has {}", search.text()), true);
+        self.say(format!("no record has {}", search.text()), true);
     }
 
     /// Feeds a key to the search prompt.
@@ -279,7 +311,7 @@ impl App for Viewer {
         self.say(format!("{keys} is not bound"), true);
     }
 
-    /// Looks for new lines; only draws again when there are some.
+    /// Looks for new records; only draws again when there are some.
     fn on_tick(&mut self) -> bool {
         let before = self.source.len();
         match self.source.refresh() {

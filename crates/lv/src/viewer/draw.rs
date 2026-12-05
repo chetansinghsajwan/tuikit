@@ -2,8 +2,10 @@
 
 use super::{Mode, Viewer};
 use crate::level::Level;
+use crate::record::{Record, stamp};
 use crate::search::Search;
 use crate::source::Source;
+use jiff::tz::TimeZone;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
@@ -13,23 +15,47 @@ use ui::components::footer::Footer;
 use ui::components::table::{Cell, Column, Row, Width};
 use ui::{Component, Pane};
 
-/// The columns: the line number, the level and the text. The number drops first when narrow, then
-/// the level; the text never drops.
-fn columns() -> Vec<Column> {
-    vec![
-        Column::new("line", "LINE", Width::Fit { max: 10 }).right().muted().priority(2),
-        Column::new("level", "LEVEL", Width::Fixed(5)).priority(1),
-        Column::new("message", "MESSAGE", Width::Flex(1)).min(10),
-    ]
+/// Which of the optional columns the log has anything for: a log with no time stamps shows no
+/// time column.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) struct Seen {
+    pub time: bool,
+    pub subject: bool,
+}
+
+impl Seen {
+    /// Every optional column is there, so there is nothing more to look for.
+    pub const BOTH: Seen = Seen { time: true, subject: true };
+}
+
+/// The columns: the serial number, the time, the level, the subject and the message. When narrow
+/// they drop in this order: the serial number, the subject, the time, the level; the message never
+/// drops.
+fn columns(seen: Seen) -> Vec<Column> {
+    let mut columns =
+        vec![Column::new("serial", "#", Width::Fit { max: 10 }).right().muted().priority(4)];
+    if seen.time {
+        columns.push(Column::new("time", "TIME", Width::Fixed(18)).muted().priority(2));
+    }
+    columns.push(Column::new("level", "LEVEL", Width::Fixed(5)).priority(1));
+    if seen.subject {
+        columns.push(Column::new("subject", "SUBJECT", Width::Fit { max: 24 }).muted().priority(3));
+    }
+    columns.push(Column::new("message", "MESSAGE", Width::Flex(1)).min(10));
+    columns
 }
 
 /// What replaces a tab, so the columns of a line up the same way on every row.
 const TAB: &str = "    ";
 
-/// `text` with tabs as blanks and other control characters as blanks too: they would move the
-/// cursor of the terminal, not draw.
+/// `text` on one line: a record's lines joined by one blank each, and tabs and other control
+/// characters as blanks too, as they would move the cursor of the terminal, not draw.
 fn plain(text: &str) -> String {
-    text.chars()
+    let mut lines = text.lines();
+    let first = lines.next().unwrap_or_default();
+    let joined = lines.fold(first.trim_end().to_string(), |all, line| all + " " + line.trim());
+    joined
+        .chars()
         .map(|c| match c {
             '\t' => TAB.to_string(),
             c if c.is_control() => " ".to_string(),
@@ -38,11 +64,18 @@ fn plain(text: &str) -> String {
         .collect()
 }
 
-/// The spans of a line's text: its own colors when it has any (escape codes), else plain with
+/// The spans of a log's message: its own colors when it has any (escape codes), else plain with
 /// the searched text marked.
 fn message(cx: &ui::Context, text: &str, search: Option<&Search>) -> Vec<Span<'static>> {
     if text.contains('\x1b') {
-        return ui::ansi::parse(text).into_iter().next().map(|l| l.spans).unwrap_or_default();
+        let mut spans = Vec::new();
+        for line in ui::ansi::parse(text) {
+            if !spans.is_empty() {
+                spans.push(Span::raw(" "));
+            }
+            spans.extend(line.spans);
+        }
+        return spans;
     }
     let text = plain(text);
     let hits = search.map(|s| s.ranges(&text)).unwrap_or_default();
@@ -64,24 +97,41 @@ fn message(cx: &ui::Context, text: &str, search: Option<&Search>) -> Vec<Span<'s
     spans
 }
 
-/// The row of line `line`. Its identity is its line number, so it never flashes as lines arrive.
-fn row(cx: &ui::Context, source: &Source, search: Option<&Search>, line: usize) -> Row {
+/// The row of record `index`. Its identity is its serial number, so it never flashes as records
+/// arrive.
+fn row(
+    cx: &ui::Context,
+    source: &Source,
+    search: Option<&Search>,
+    zone: &TimeZone,
+    seen: Seen,
+    index: usize,
+) -> Row {
     let c = &cx.theme.colors;
-    let level = source.level(line);
+    let level = source.level(index);
     let (color, is_tinted) = match level {
         Level::Fatal | Level::Error => (c.error, true),
         Level::Warn => (c.warning, true),
         Level::Info => (c.info, false),
         Level::Debug | Level::Trace | Level::Unknown => (c.muted, false),
     };
+    let record = Record::parse(&source.text(index));
+
+    let mut cells = vec![Cell::from(Span::raw((index + 1).to_string()))];
+    if seen.time {
+        cells.push(Cell::from(Span::raw(
+            record.time.map(|time| stamp::show(time, zone)).unwrap_or_default(),
+        )));
+    }
+    cells.push(Cell::from(Span::styled(level.label(), Style::new().fg(color.into()))));
+    if seen.subject {
+        cells.push(Cell::from(Span::raw(record.subject.clone())));
+    }
+    cells.push(Cell::new(message(cx, &record.message, search)));
     Row {
-        id: line as u64 + 1,
+        id: index as u64 + 1,
         content: 1,
-        cells: vec![
-            Cell::from(Span::raw((line + 1).to_string())),
-            Cell::from(Span::styled(level.label(), Style::new().fg(color.into()))),
-            Cell::new(message(cx, &source.line(line), search)),
-        ],
+        cells,
         tint: is_tinted.then(|| color.into()),
         ..Row::default()
     }
@@ -102,9 +152,9 @@ impl Viewer {
         let count = self.count();
 
         let mut facts = if count == total {
-            format!("{total} lines")
+            format!("{total} logs")
         } else {
-            format!("{count} of {total} lines")
+            format!("{count} of {total} logs")
         };
         if self.min_level > Level::Unknown {
             facts.push_str(&format!("  level {}+", self.min_level.label().to_ascii_lowercase()));
@@ -121,12 +171,13 @@ impl Viewer {
         Paragraph::new(Line::from(spans)).render(Rect { height: 1, ..inner }, buf);
         let rows = Rect { y: inner.y + 1, height: inner.height - 1, ..inner };
 
-        let empty = if total == 0 { "no lines yet" } else { "nothing matches" };
+        let empty = if total == 0 { "no logs yet" } else { "nothing matches" };
         let (source, shown, search) = (&self.source, &self.shown, self.search.as_ref());
+        let (zone, seen) = (&self.zone, self.seen);
         self.list
-            .view(count, &columns(), |i| {
-                let line = shown.as_ref().map_or(i, |shown| shown[i]);
-                row(cx, source, search, line)
+            .view(count, &columns(seen), |i| {
+                let index = shown.as_ref().map_or(i, |shown| shown[i]);
+                row(cx, source, search, zone, seen, index)
             })
             .header(true)
             .empty(empty)

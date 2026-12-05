@@ -4,7 +4,7 @@ use super::*;
 use app::NoHost;
 use ui::Theme;
 
-/// A log of six lines: three levels, one stack trace line.
+/// A log of five records in six lines: three levels, and a stack trace line in the third.
 fn log() -> Vec<String> {
     [
         "2026-11-29 INFO started",
@@ -38,40 +38,40 @@ fn viewer() -> Viewer {
 }
 
 #[test]
-fn it_opens_on_the_newest_line_and_follows() {
+fn it_opens_on_the_newest_log_and_follows() {
     let mut viewer = Viewer::new(Source::from_lines("app.log", log()), false);
-    assert_eq!(viewer.selected_line(), Some(5));
+    assert_eq!(viewer.selected_record(), Some(4));
     assert!(drawn(&mut viewer, 60, 12).iter().any(|l| l.contains("following")));
 }
 
 #[test]
-fn rows_show_the_level_and_the_text() {
+fn rows_show_the_serial_number_the_level_and_the_text() {
     let mut viewer = viewer();
     let screen = drawn(&mut viewer, 60, 12).join("\n");
-    assert!(screen.contains("ERROR") && screen.contains("2026-11-29 ERROR boom"));
-    assert!(screen.contains("6 lines"));
+    assert!(screen.contains("ERROR") && screen.contains("2026-11-29 ERROR boom at main.rs:1"));
+    assert!(screen.contains("5 logs"));
 }
 
 #[test]
-fn the_level_filter_keeps_serious_lines_and_the_trace_under_an_error() {
+fn the_level_filter_keeps_serious_logs_and_their_stack_trace() {
     let mut viewer = viewer();
     viewer.run_command("level.next", &mut NoHost); // debug
     viewer.run_command("level.next", &mut NoHost); // info
     viewer.run_command("level.next", &mut NoHost); // warn
-    assert_eq!(viewer.shown, Some(vec![2, 3, 4]));
+    assert_eq!(viewer.shown, Some(vec![2, 3]));
     let screen = drawn(&mut viewer, 60, 12).join("\n");
-    assert!(screen.contains("3 of 6 lines") && screen.contains("level warn+"));
+    assert!(screen.contains("2 of 5 logs") && screen.contains("level warn+"));
     assert!(!screen.contains("started"));
     viewer.run_command("level.all", &mut NoHost);
     assert_eq!(viewer.shown, None);
 }
 
 #[test]
-fn the_filter_keeps_the_cursor_on_its_line() {
+fn the_filter_keeps_the_cursor_on_its_log() {
     let mut viewer = viewer();
-    viewer.select_line(4);
+    viewer.select_record(3);
     viewer.set_min_level(Level::Warn);
-    assert_eq!(viewer.selected_line(), Some(4));
+    assert_eq!(viewer.selected_record(), Some(3));
 }
 
 #[test]
@@ -79,13 +79,13 @@ fn search_jumps_to_matches_and_wraps() {
     let mut viewer = viewer();
     viewer.search = Search::new("info");
     viewer.find(true, true);
-    assert_eq!(viewer.selected_line(), Some(0));
+    assert_eq!(viewer.selected_record(), Some(0));
     viewer.run_command("search.next", &mut NoHost);
-    assert_eq!(viewer.selected_line(), Some(5));
+    assert_eq!(viewer.selected_record(), Some(4));
     viewer.run_command("search.next", &mut NoHost);
-    assert_eq!(viewer.selected_line(), Some(0));
+    assert_eq!(viewer.selected_record(), Some(0));
     viewer.run_command("search.prev", &mut NoHost);
-    assert_eq!(viewer.selected_line(), Some(5));
+    assert_eq!(viewer.selected_record(), Some(4));
 }
 
 #[test]
@@ -93,7 +93,7 @@ fn a_search_with_no_match_says_so_and_stays_put() {
     let mut viewer = viewer();
     viewer.search = Search::new("zzz");
     viewer.find(true, false);
-    assert_eq!(viewer.selected_line(), Some(0));
+    assert_eq!(viewer.selected_record(), Some(0));
     assert!(viewer.message.as_ref().is_some_and(|m| m.text.contains("zzz")));
 }
 
@@ -107,26 +107,26 @@ fn moving_up_stops_following_and_the_bottom_starts_it() {
 }
 
 #[test]
-fn new_lines_move_a_following_cursor_and_leave_a_reading_one() {
+fn new_logs_move_a_following_cursor_and_leave_a_reading_one() {
     let mut viewer = Viewer::new(Source::from_lines("a", log()), false);
     viewer.source = Source::from_lines("a", [log(), vec!["ERROR late".into()]].concat());
-    viewer.extend(6);
-    assert_eq!(viewer.selected_line(), Some(6));
+    viewer.extend(5);
+    assert_eq!(viewer.selected_record(), Some(5));
 
     viewer.move_by(-3);
     viewer.source = Source::from_lines("a", [log(), vec!["x".into(), "y".into()]].concat());
-    viewer.extend(7);
-    assert_eq!(viewer.selected_line(), Some(3));
+    viewer.extend(6);
+    assert_eq!(viewer.selected_record(), Some(2));
 }
 
 #[test]
-fn new_lines_join_a_filtered_view_only_when_they_pass() {
+fn new_logs_join_a_filtered_view_only_when_they_pass() {
     let mut viewer = viewer();
     viewer.set_min_level(Level::Warn);
     viewer.source =
         Source::from_lines("a", [log(), vec!["INFO quiet".into(), "ERROR loud".into()]].concat());
-    viewer.extend(6);
-    assert_eq!(viewer.shown, Some(vec![2, 3, 4, 7]));
+    viewer.extend(5);
+    assert_eq!(viewer.shown, Some(vec![2, 3, 6]));
 }
 
 #[test]
@@ -138,5 +138,30 @@ fn a_screen_too_small_draws_nothing() {
 #[test]
 fn an_empty_log_says_so() {
     let mut viewer = Viewer::new(Source::from_lines("a", vec![]), false);
-    assert!(drawn(&mut viewer, 60, 12).iter().any(|l| l.contains("no lines yet")));
+    assert!(drawn(&mut viewer, 60, 12).iter().any(|l| l.contains("no logs yet")));
+}
+
+#[test]
+fn a_stamped_log_shows_the_time_and_the_subject_and_leaves_them_out_of_the_message() {
+    let lines = [
+        "2026-12-04 12:33:25.510 INFO  app: fe starts",
+        "2026-12-04T12:36:50.591 helix_lsp::transport [ERROR] server cancelled",
+        "    stray continuation",
+    ];
+    let mut viewer =
+        Viewer::new(Source::from_lines("fe.log", lines.map(String::from).to_vec()), true);
+    viewer.zone = jiff::tz::TimeZone::UTC;
+    let screen = drawn(&mut viewer, 100, 12);
+    let row = screen.iter().find(|l| l.contains("server cancelled")).expect("the row is drawn");
+    assert!(row.contains("12-04 12:36:50.591") && row.contains("helix_lsp::transport"));
+    assert!(row.contains("ERROR") && !row.contains("[ERROR]"));
+    assert!(row.contains("server cancelled stray continuation"));
+    assert!(screen.iter().any(|l| l.contains("TIME") && l.contains("SUBJECT")));
+}
+
+#[test]
+fn a_log_without_stamps_or_subjects_has_no_such_columns() {
+    let mut viewer = viewer();
+    let screen = drawn(&mut viewer, 80, 12).join("\n");
+    assert!(!screen.contains("TIME") && !screen.contains("SUBJECT"));
 }
