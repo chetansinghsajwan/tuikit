@@ -109,3 +109,8 @@ pub fn show(time: Timestamp, zone: &TimeZone) -> String {
         at.millisecond()
     )
 }
+
+/// `YYYY-MM-DD HH:MM:SS.mmm` of `time` in `zone`.
+pub fn show_full(time: Timestamp, zone: &TimeZone) -> String {
+    format!("{:04}-{}", time.to_zoned(zone.clone()).year(), show(time, zone))
+}

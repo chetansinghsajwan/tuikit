@@ -84,6 +84,12 @@ pub const COMMANDS: &[Command] = &[
         basic: true,
     },
     Command {
+        id: "view.preview",
+        name: "preview",
+        desc: "show or hide the preview: the whole log under the cursor, wrapped, for a long message",
+        basic: true,
+    },
+    Command {
         id: "time.toggle",
         name: "show time",
         desc: "show or hide the time column",

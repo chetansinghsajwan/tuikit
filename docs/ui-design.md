@@ -99,6 +99,7 @@ Every pane has a border and, when titles are on, a title with an icon. The focus
 - A number that measures a load (a percent, a rate, a temperature, a size against its limit) is colored by how hot it is, in the same heat gradient as the bars (`ui::components::graph::reading`, or the `heat` color of its ratio); a number with no scale (a pid, a count) keeps the normal or muted color. Never a bar behind a number.
 - A graph's scale steps through round values (1, 5, 10, 50, 100, 500, 1000, ...), `ui::components::graph::step_up`, so its labels read the same from one frame to the next; the axis labels the top, the middle when the graph is tall enough, and `0`.
 - A task list item's checkbox (`☑`, `☐`) is followed by two blank cells, as the glyph is drawn wide; wrapped lines indent to the text.
+- Text that does not fit on a line and has room below it wraps (`ui::text::wrap`): at blanks, inside a word only when the word alone is wider than the line; the line breaks and the indentation of the text stay. Text that has no room below it is cut with `…` (`ui::text::fit`).
 - Empty state: one muted line saying why (`clean: nothing to commit`, `nothing matches`).
 - The command line (`--help`, usage and parse errors) is colored from the theme by `app::cli::styles()`, which every tool passes to clap with `#[command(styles = app::cli::styles())]`: section names and usage in the accent, flags and commands in `info`, placeholders `muted`, errors `error`. Clap turns it off for a pipe, with `NO_COLOR` and with `--color never`.
 

@@ -10,7 +10,7 @@ use crate::zone;
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use ratatui::buffer::Buffer;
-use ratatui::layout::Rect;
+use ratatui::layout::{Constraint, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget};
@@ -82,7 +82,7 @@ fn plain(text: &str) -> String {
 
 /// The spans of a log's message: its own colors when it has any (escape codes), else plain with
 /// the searched text marked.
-fn message(cx: &ui::Context, text: &str, search: Option<&Search>) -> Vec<Span<'static>> {
+pub(super) fn message(cx: &ui::Context, text: &str, search: Option<&Search>) -> Vec<Span<'static>> {
     if text.contains('\x1b') {
         let mut spans = Vec::new();
         for line in ui::ansi::parse(text) {
@@ -167,8 +167,28 @@ fn row(cx: &ui::Context, rows: &Rows, index: usize, above: Option<usize>) -> Row
 }
 
 impl Viewer {
-    /// The pane: a line of facts, then the rows.
+    /// The body: the rows, and under them the preview when it is on and there is room.
     pub(super) fn draw_body(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
+        /// The fewest rows the list and the preview keep.
+        const LIST_MIN: u16 = 8;
+        const PREVIEW_MIN: u16 = 6;
+
+        let preview_height = (area.height * 2 / 5).max(PREVIEW_MIN);
+        if !self.show_preview || area.height < LIST_MIN + preview_height + cx.theme.layout.gap {
+            self.draw_list(cx, area, buf);
+            return;
+        }
+        let parts = ui::layout::rows(
+            cx,
+            area,
+            &[Constraint::Min(LIST_MIN), Constraint::Length(preview_height)],
+        );
+        self.draw_list(cx, parts[0], buf);
+        self.draw_preview(cx, parts[1], buf);
+    }
+
+    /// The pane: a line of facts, then the rows.
+    fn draw_list(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         let name = self.source.name().to_string();
         let inner = Pane::new().title(&name).focused(true).draw(cx, area, buf);
         if inner.height < 3 {
@@ -240,7 +260,7 @@ impl Viewer {
             Mode::Normal => match &self.message {
                 Some(notice) => Footer::Notice(notice),
                 None => Footer::Hint(
-                    "/ search  n N next prev  l level  g go to  f follow  G bottom  ? help  q quit"
+                    "/ search  n N next prev  l level  g go to  p preview  f follow  ? help  q quit"
                         .to_string(),
                 ),
             },

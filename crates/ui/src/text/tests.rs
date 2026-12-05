@@ -63,3 +63,18 @@ fn jumps_count_chars_not_bytes() {
     assert_eq!(next_alnum_start(text, 0), 3);
     assert_eq!(prev_alnum_start(text, 3), 0);
 }
+
+#[test]
+fn wrap_breaks_at_blanks_and_keeps_the_line_breaks_and_the_indent() {
+    assert_eq!(wrap("one two three", 7), ["one two", "three"]);
+    assert_eq!(wrap("one\n  two", 20), ["one", "  two"]);
+    assert_eq!(wrap("a\tb", 20), ["a    b"]);
+    assert_eq!(wrap("", 5), [""]);
+}
+
+#[test]
+fn wrap_cuts_a_word_wider_than_the_line_and_counts_cells() {
+    assert_eq!(wrap("abcdefghij", 4), ["abcd", "efgh", "ij"]);
+    assert_eq!(wrap("日本語日本語", 6), ["日本語", "日本語"]);
+    assert_eq!(wrap("x", 0), ["x"]);
+}

@@ -21,6 +21,7 @@ pub const DEFAULT_BINDINGS: &[Binding] = &[
     Binding { id: "nav.top", keys: &["g g", "home"] },
     Binding { id: "nav.bottom", keys: &["G", "end", "g e"] },
     Binding { id: "follow.toggle", keys: &["f", "leader v f"] },
+    Binding { id: "view.preview", keys: &["p", "leader v p"] },
     Binding { id: "time.toggle", keys: &["leader v t"] },
     Binding { id: "relative.toggle", keys: &["leader v r r"] },
     Binding { id: "relative.now", keys: &["leader v r n"] },

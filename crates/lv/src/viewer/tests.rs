@@ -262,3 +262,33 @@ fn go_to_a_time_jumps_to_the_first_log_at_or_after_it() {
     assert_eq!(viewer.selected_record(), Some(2));
     assert!(viewer.message.as_ref().is_some_and(|m| m.text.contains("before that time")));
 }
+
+#[test]
+fn the_preview_is_off_until_asked_and_shows_the_whole_log_wrapped() {
+    let long = "word ".repeat(30);
+    let lines = [
+        format!("2026-12-04 12:00:00.000 WARN  app: {long}"),
+        "2026-12-04 12:00:01.000 INFO  app: short".to_string(),
+    ];
+    let mut viewer = Viewer::new(Source::from_lines("a.log", lines.to_vec()), true);
+    viewer.zone = jiff::tz::TimeZone::UTC;
+    let has_preview = |screen: &[String]| screen.iter().any(|l| l.contains("#1 "));
+    assert!(!has_preview(&drawn(&mut viewer, 60, 30)));
+
+    viewer.run_command("view.preview", &mut NoHost);
+    let screen = drawn(&mut viewer, 60, 30);
+    assert!(has_preview(&screen));
+    assert!(screen.iter().any(|l| l.contains("2026-12-04 12:00:00.000") && l.contains("WARN")));
+    let wrapped = screen.iter().filter(|l| l.trim_matches('│').trim().starts_with("word")).count();
+    assert!(wrapped >= 3, "the 150 characters of the message wrap over several lines");
+
+    viewer.run_command("view.preview", &mut NoHost);
+    assert!(!has_preview(&drawn(&mut viewer, 60, 30)));
+}
+
+#[test]
+fn a_small_screen_keeps_the_list_and_leaves_the_preview_out() {
+    let mut viewer = viewer();
+    viewer.run_command("view.preview", &mut NoHost);
+    assert!(!drawn(&mut viewer, 60, 14).iter().any(|l| l.contains("#1 ")));
+}

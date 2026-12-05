@@ -22,6 +22,9 @@ use ui::components::table::Table;
 /// Drawing: the columns, a row, the facts line and the footer.
 mod draw;
 
+/// The preview of the log under the cursor.
+mod preview;
+
 use draw::{Columns, Seen};
 
 /// What the footer is busy with: nothing, or a text being typed for a command.
@@ -90,6 +93,12 @@ pub struct Viewer {
     show_time: bool,
     show_relative: bool,
 
+    /// Whether the preview shows, how it is scrolled, and which log it was last drawn for (so a
+    /// new log starts at its top).
+    show_preview: bool,
+    preview_scroll: ui::core::PreviewScroll,
+    preview_for: Option<usize>,
+
     /// The second the screen was last drawn for, so the relative time to now moves on.
     second: i64,
 
@@ -115,6 +124,9 @@ impl Viewer {
             relative: Relative::default(),
             show_time: true,
             show_relative: true,
+            show_preview: false,
+            preview_scroll: ui::core::PreviewScroll::default(),
+            preview_for: None,
             second: Timestamp::now().as_second(),
             seen: Seen::default(),
             looked_at: 0,
@@ -414,6 +426,7 @@ impl App for Viewer {
                     self.is_following = true;
                 }
             }
+            "view.preview" => self.show_preview = !self.show_preview,
             "time.toggle" => self.show_time = !self.show_time,
             "relative.toggle" => self.show_relative = !self.show_relative,
             "relative.now" => self.relative = Relative::Now,
@@ -459,6 +472,12 @@ impl App for Viewer {
 
     fn navigable(&mut self) -> Option<&mut dyn Navigable> {
         Some(self)
+    }
+
+    /// The preview scrolls with the shared keys, whether it shows or not: the keys are registered
+    /// once, when the viewer starts.
+    fn preview_scroll(&mut self) -> Option<&mut ui::core::PreviewScroll> {
+        Some(&mut self.preview_scroll)
     }
 }
 
