@@ -17,6 +17,7 @@ path = "src/main.rs"
 
 [dependencies]
 log.workspace = true
+tuikit-utils.workspace = true
 clap.workspace = true
 ratatui.workspace = true
 tui-input.workspace = true

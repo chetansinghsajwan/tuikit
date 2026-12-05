@@ -8,6 +8,8 @@ use std::io::{self, IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use utils::shell::quote;
+
 /// Environment variables the pane should see as this process does (a new pane
 /// otherwise inherits the zellij session's environment).
 const FORWARD_ENV: [&str; 3] = ["PATH", "UI_THEME", "XDG_CONFIG_HOME"];
@@ -17,11 +19,6 @@ pub fn wanted(no_popup_flag: bool) -> bool {
     !no_popup_flag
         && std::env::var_os("ZELLIJ").is_some()
         && std::env::var_os("PICK_NO_POPUP").is_none()
-}
-
-/// Single-quote `s` for `sh`.
-pub fn quote(s: &str) -> String {
-    format!("'{}'", s.replace('\'', r"'\''"))
 }
 
 /// The `--y` percent that centers a floating pane `p` percent tall in about `rows` rows.

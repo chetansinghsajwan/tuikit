@@ -5716,6 +5716,7 @@ dependencies = [
  "tuikit-config",
  "tuikit-keymap",
  "tuikit-ui",
+ "tuikit-utils",
 ]
 
 [[package]]
@@ -5791,6 +5792,7 @@ dependencies = [
  "tuikit-keymap",
  "tuikit-pv",
  "tuikit-ui",
+ "tuikit-utils",
  "unicode-width",
 ]
 
@@ -6082,6 +6084,9 @@ dependencies = [
 [[package]]
 name = "tuikit-utils"
 version = "0.1.0"
+dependencies = [
+ "log",
+]
 
 [[package]]
 name = "tuikit-watch"

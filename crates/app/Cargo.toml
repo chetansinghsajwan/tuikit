@@ -24,3 +24,4 @@ ratatui.workspace = true
 tuikit-config.workspace = true
 tuikit-keymap.workspace = true
 tuikit-ui.workspace = true
+tuikit-utils.workspace = true

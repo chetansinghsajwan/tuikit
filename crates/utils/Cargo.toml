@@ -1,6 +1,6 @@
 [package]
 name = "tuikit-utils"
-description = "Small shared helpers for tuikit: times as people read them"
+description = "Small shared helpers for tuikit: times as people read them, shell quoting, file facts, opening files"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,6 +11,9 @@ readme.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+log.workspace = true
 
 [lib]
 name = "utils"

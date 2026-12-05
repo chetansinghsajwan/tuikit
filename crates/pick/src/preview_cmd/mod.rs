@@ -7,6 +7,8 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
+use utils::shell::quote;
+
 /// A slow command must not freeze the picker.
 const TIMEOUT: Duration = Duration::from_millis(1500);
 
@@ -18,11 +20,6 @@ const MAX_OUTPUT: usize = 256 * 1024;
 pub struct PreviewCmd {
     pub cmd: String,
     pub delimiter: Option<String>,
-}
-
-/// Wrap `s` in single quotes for the shell, so a line cannot inject commands.
-fn quote(s: &str) -> String {
-    format!("'{}'", s.replace('\'', r"'\''"))
 }
 
 /// Split `line` on `delimiter`, or on whitespace when there is none.

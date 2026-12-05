@@ -320,7 +320,7 @@ impl App {
                         .unwrap_or_else(|_| "vi".into());
                     std::process::Command::new("sh")
                         .arg("-c")
-                        .arg(format!("{editor} {}", app::floating::quote(&path.to_string_lossy())))
+                        .arg(format!("{editor} {}", utils::shell::quote(&path.to_string_lossy())))
                         .status()
                         .map(|s| s.success())
                         .unwrap_or(false)
