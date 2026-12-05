@@ -263,7 +263,7 @@ pub mod floating;
 mod logs;
 
 /// The command palette, with the history of the commands run from it.
-mod palette;
+pub mod palette;
 
 use commands::{DYNAMIC_TABS, LOG_GROUP, LOGS, RUNNER, TAB_GROUP, TABS};
 use palette::choose;

@@ -38,12 +38,12 @@ fn read(path: &Path) -> io::Result<Vec<String>> {
 }
 
 /// The ids last run in `tool`, newest first.
-pub(super) fn load(tool: &str) -> Vec<String> {
+pub fn load(tool: &str) -> Vec<String> {
     path(tool).map(|p| load_from(&p)).unwrap_or_default()
 }
 
 /// Remember that `id` was just run in `tool`.
-pub(super) fn record(tool: &str, id: &str) {
+pub fn record(tool: &str, id: &str) {
     if let Some(p) = path(tool) {
         record_to(&p, id);
     }
@@ -91,7 +91,7 @@ fn record_to(path: &Path, id: &str) {
 }
 
 /// `items` with the recently used ones first (newest first), the rest in their order.
-pub(super) fn order<T>(items: Vec<T>, recent: &[String], id_of: impl Fn(&T) -> &str) -> Vec<T> {
+pub fn order<T>(items: Vec<T>, recent: &[String], id_of: impl Fn(&T) -> &str) -> Vec<T> {
     let mut first: Vec<Option<T>> = (0..recent.len()).map(|_| None).collect();
     let mut rest = Vec::new();
     for item in items {

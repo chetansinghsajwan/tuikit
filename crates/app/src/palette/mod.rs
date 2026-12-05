@@ -4,7 +4,8 @@
 use crate::exit::Exit;
 use keymap::Row;
 
-mod recent;
+/// The history of the commands run, which a host with its own palette (helix) keeps too.
+pub mod recent;
 
 /// Let the user pick one of `rows` by name with the shared picker (`pick`, which must be
 /// on `PATH`): the command palette of `tool`. Basic rows (movement and the like) are left out, the
