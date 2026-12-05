@@ -67,7 +67,9 @@ fn list(dir: PathBuf, git: bool) -> Result<u8, String> {
         .and_then(|w| w.parse().ok())
         .or_else(|| ratatui::crossterm::terminal::size().ok().map(|(w, _)| w))
         .unwrap_or(100);
+
     let opts = pv::Options { width: Some(width), height: None, git, focus: None };
+
     let listing = pv::preview(
         pv::Source::Listing(&dir),
         &ui::Context::new(&ui::Theme::load()),
@@ -76,6 +78,7 @@ fn list(dir: PathBuf, git: bool) -> Result<u8, String> {
     )
     .map_err(|e| format!("{}: {e}", dir.display()))?;
     print!("{}", pv::ansi::to_ansi(&listing.lines));
+
     Ok(0)
 }
 
@@ -94,6 +97,7 @@ fn main() -> ExitCode {
             }
         };
     }
+
     // The local `app` module shadows the crate of the same name.
     ::app::main::<app::FileExplorer>("fe", cli.into())
 }

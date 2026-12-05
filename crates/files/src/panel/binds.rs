@@ -39,8 +39,8 @@ pub(super) const SEARCH: &[Binding] = &[
 
 /// The default keys of [`VIEW`](super::commands::VIEW).
 pub(super) const VIEW: &[Binding] = &[
-    Binding { id: "view.hidden", keys: &[".", "leader v h"] },
-    Binding { id: "view.ignored", keys: &["I", "leader v I"] },
+    Binding { id: "view.show_hidden", keys: &[".", "leader v h"] },
+    Binding { id: "view.show_ignored", keys: &["I", "leader v I"] },
     Binding { id: "view.columns", keys: &["leader v c"] },
     Binding { id: "view.refresh", keys: &["R", "leader v r"] },
     Binding { id: "view.tables_as_text", keys: &["leader v t"] },

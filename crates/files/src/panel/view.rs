@@ -6,11 +6,11 @@ impl Panel {
     /// Runs one of this domain's commands by id.
     pub(super) fn run_view_command(&mut self, id: &str) -> Outcome {
         match id {
-            "view.ignored" => {
+            "view.show_ignored" => {
                 self.show_ignored = !self.show_ignored;
                 self.rebuild();
             }
-            "view.hidden" => {
+            "view.show_hidden" => {
                 self.opts.hidden = !self.opts.hidden;
                 self.rebuild();
             }

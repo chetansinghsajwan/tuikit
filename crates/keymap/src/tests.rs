@@ -12,7 +12,7 @@ fn k(c: char) -> KeyEvent {
 const COMMANDS: [Command; 5] = [
     Command { id: "nav.down", name: "down", desc: "move down", basic: false },
     Command { id: "view.columns", name: "columns", desc: "cycle the columns", basic: false },
-    Command { id: "view.hidden", name: "hidden", desc: "toggle hidden files", basic: false },
+    Command { id: "view.show_hidden", name: "hidden", desc: "toggle hidden files", basic: false },
     Command { id: "find", name: "find", desc: "find files", basic: false },
     Command { id: "page.down", name: "page down", desc: "half a page", basic: false },
 ];
@@ -20,7 +20,7 @@ const COMMANDS: [Command; 5] = [
 const DEFAULT_BINDINGS: [Binding; 5] = [
     Binding { id: "nav.down", keys: &["j", "down"] },
     Binding { id: "view.columns", keys: &["leader v c"] },
-    Binding { id: "view.hidden", keys: &[".", "leader v h"] },
+    Binding { id: "view.show_hidden", keys: &[".", "leader v h"] },
     Binding { id: "find", keys: &["/", "leader f"] },
     Binding { id: "page.down", keys: &["ctrl-d"] },
 ];
@@ -38,7 +38,7 @@ fn single_keys_and_aliases_run_and_unbound_keys_are_the_callers() {
     let mut m = map();
     assert_eq!(m.feed(&k('j')), Feed::Run("nav.down"));
     assert_eq!(m.feed(&KeyEvent::new(KeyCode::Down, KeyModifiers::NONE)), Feed::Run("nav.down"));
-    assert_eq!(m.feed(&k('.')), Feed::Run("view.hidden"));
+    assert_eq!(m.feed(&k('.')), Feed::Run("view.show_hidden"));
     assert_eq!(
         m.feed(&KeyEvent::new(KeyCode::Char('d'), KeyModifiers::CONTROL)),
         Feed::Run("page.down")
@@ -105,7 +105,7 @@ fn rebind_replaces_keys() {
     assert_eq!(m.rebind("nav.down", &["n"]), Ok(()));
     assert_eq!(m.feed(&k('n')), Feed::Run("nav.down"));
     assert_eq!(m.feed(&k('j')), Feed::Unbound);
-    assert_eq!(m.keys_of("view.hidden"), ". / space v h");
+    assert_eq!(m.keys_of("view.show_hidden"), ". / space v h");
 }
 
 #[test]
@@ -163,7 +163,7 @@ fn rows_list_every_command_with_its_keys() {
     let m = map();
     let rows = m.rows();
     assert_eq!(rows.len(), COMMANDS.len());
-    let hidden = rows.iter().find(|r| r.id == "view.hidden").unwrap();
+    let hidden = rows.iter().find(|r| r.id == "view.show_hidden").unwrap();
     assert_eq!(hidden.keys, ". / space v h");
 }
 

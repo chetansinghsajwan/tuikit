@@ -20,7 +20,7 @@ fn rows() -> Vec<Row> {
     };
     vec![
         row("view.columns", "columns", "space v c", "cycle the columns"),
-        row("view.hidden", "hidden", ". / space v h", "toggle hidden files"),
+        row("view.show_hidden", "hidden", ". / space v h", "toggle hidden files"),
         row("page.down", "page down", "ctrl-d", "half a page"),
     ]
 }

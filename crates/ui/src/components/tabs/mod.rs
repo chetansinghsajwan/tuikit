@@ -34,7 +34,7 @@ impl<T> Tabs<T> {
     }
 
     /// How many tabs are open.
-    pub fn len(&self) -> usize {
+    pub fn count(&self) -> usize {
         self.items.len()
     }
 

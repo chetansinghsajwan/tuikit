@@ -4,4 +4,4 @@ use keymap::Binding;
 
 /// The default keys of [`COMMANDS`].
 pub(crate) const DEFAULT_BINDINGS: &[Binding] =
-    &[Binding { id: "view.properties", keys: &["leader v i"] }];
+    &[Binding { id: "view.meta", keys: &["leader v i"] }];

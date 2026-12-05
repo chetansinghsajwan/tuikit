@@ -110,13 +110,13 @@ pub(super) const SEARCH: &[Command] = &[
 /// The commands of what the list shows.
 pub(super) const VIEW: &[Command] = &[
     Command {
-        id: "view.hidden",
+        id: "view.show_hidden",
         name: "hidden files",
         desc: "show or hide dot files",
         basic: false,
     },
     Command {
-        id: "view.ignored",
+        id: "view.show_ignored",
         name: "ignored files",
         desc: "show or hide the entries .gitignore and the other ignore files hide",
         basic: false,

@@ -10,8 +10,8 @@ use ratatui::layout::Rect;
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget};
-use std::fs::{self, File};
-use std::io::{self, Read};
+use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use ui::Pane;
@@ -88,8 +88,30 @@ impl app::App for FileExplorer {
         Ok(0)
     }
 
+    /// Draws the tab bar (when there are several tabs), the list and the preview.
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
-        self.draw(area, buf, cx);
+        let mut body = area;
+
+        // Draw the tab bar if there are several tabs, and reduce the body area.
+        if self.tabs.count() > 1 {
+            let bar = Rect { height: 1, ..area };
+            body = Rect { y: area.y + 1, height: area.height.saturating_sub(1), ..area };
+            self.tab_bar(bar, buf, cx);
+        }
+
+        let (list, preview): (Rect, Option<Rect>) = if self.opts.preview && body.width >= 60 {
+            let [l, p] = ui::layout::main_preview(cx, body);
+            (l, Some(p))
+        } else {
+            (body, None)
+        };
+
+        // Render after deciding the area for each piece.
+        self.tabs.active_mut().render(list, buf, cx, true);
+        if let Some(area) = preview {
+            self.render_preview(area, buf, cx);
+        }
+
         self.shown = self.dirsize.as_ref().map(DirSize::state);
     }
 
@@ -237,7 +259,7 @@ impl FileExplorer {
                 }
             }
             Outcome::OpenWith(path, cmd) => {
-                let result = with_suspended(host, || open_with(&cmd, &path))
+                let result = with_suspended(host, || utils::open::with_command(&cmd, &path))
                     .unwrap_or_else(|e| Err(e.to_string()));
                 self.show_failure(result);
                 self.panel().refresh();
@@ -250,9 +272,9 @@ impl FileExplorer {
         Request::None
     }
 
-    /// A command of the app itself (the properties pane).
+    /// A command of the app itself (the meta pane).
     fn command(&mut self, id: &str) {
-        if id == "view.properties" {
+        if id == "view.meta" {
             self.show_meta = !self.show_meta;
         }
     }
@@ -261,26 +283,6 @@ impl FileExplorer {
     fn show_failure(&mut self, result: Result<(), String>) {
         if let Err(e) = result {
             self.panel().notify(e, true);
-        }
-    }
-
-    /// Draws the tab bar (when there are several tabs), the list and the preview.
-    fn draw(&mut self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
-        let mut body = area;
-        if self.tabs.len() > 1 {
-            let bar = Rect { height: 1, ..area };
-            body = Rect { y: area.y + 1, height: area.height.saturating_sub(1), ..area };
-            self.tab_bar(bar, buf, cx);
-        }
-        let (list, preview) = if self.opts.preview && body.width >= 60 {
-            let [l, p] = ui::layout::main_preview(cx, body);
-            (l, Some(p))
-        } else {
-            (body, None)
-        };
-        self.tabs.active_mut().render(list, buf, cx, true);
-        if let Some(area) = preview {
-            self.render_preview(area, buf, cx);
         }
     }
 
@@ -351,71 +353,41 @@ impl FileExplorer {
     }
 }
 
-/// Guesses whether a file is text by looking for a zero byte in its first 8 KiB.
-fn is_text(path: &Path) -> bool {
-    let mut buf = [0u8; 8192];
-    File::open(path)
-        .and_then(|mut f| f.read(&mut buf))
-        .map(|n| !buf[..n].contains(&0))
-        .unwrap_or(false)
-}
-
 /// Open with the editor (text) or the system opener (anything else).
 fn open(path: &Path) -> Result<(), String> {
-    if is_text(path) {
-        let editor = std::env::var("VISUAL")
-            .or_else(|_| std::env::var("EDITOR"))
-            .unwrap_or_else(|_| "vi".into());
-        open_with(&editor, path)
-    } else {
-        let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
-        log::info!("opens {} with {opener}", path.display());
-        Command::new(opener)
-            .arg(path)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .map(|_| ())
-            .map_err(|e| format!("{opener}: {e}"))
+    if utils::file::is_text(path) {
+        return utils::open::with_command(&utils::open::editor()?, path);
     }
-}
 
-/// Run `cmd path` through `sh` and wait for it.
-fn open_with(cmd: &str, path: &Path) -> Result<(), String> {
-    if cmd.trim().is_empty() {
-        return Ok(());
-    }
-    let script = format!("{cmd} {}", app::floating::quote(&path.to_string_lossy()));
-    log::info!("opens {} with {cmd}", path.display());
-    match Command::new("sh").arg("-c").arg(script).status() {
-        Ok(s) if s.success() => Ok(()),
-        Ok(s) => {
-            log::warn!("{cmd} exited with {s}");
-            Err(format!("{cmd} exited with {s}"))
-        }
-        Err(e) => {
-            log::warn!("{cmd} did not start: {e}");
-            Err(format!("{cmd}: {e}"))
-        }
-    }
+    let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+    log::info!("opening {} with {opener}", path.display());
+    Command::new(opener)
+        .arg(path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("{opener}: {e}"))
 }
 
 /// Run `pick` over `root` and return the chosen path.
 fn search(kind: &Search, root: &Path) -> Option<PathBuf> {
+    let mut cmd = Command::new("pick");
+
     let (flag, dir) = match kind {
         Search::Files => ("--files", root),
         Search::Grep => ("--grep", root),
         Search::Here(dir) => ("--files", dir.as_path()),
     };
-    let mut cmd = Command::new("pick");
-
     cmd.arg(flag).arg(".");
+
     if matches!(kind, Search::Here(_)) {
         // Names in this folder only: its files and its folders, not what is below them.
         cmd.args(["--dirs", "--max-depth", "1", "--flat"]);
     }
-    log::debug!("search in {}", dir.display());
+
+    log::debug!("searching in {}", dir.display());
     let out = cmd
         .current_dir(dir)
         .stdin(Stdio::null())
@@ -423,6 +395,7 @@ fn search(kind: &Search, root: &Path) -> Option<PathBuf> {
         .output()
         .inspect_err(|e| log::warn!("pick did not start: {e}"))
         .ok()?;
+
     if !out.status.success() {
         return None;
     }
@@ -437,15 +410,16 @@ fn search(kind: &Search, root: &Path) -> Option<PathBuf> {
 fn bulk_rename(root: &Path, paths: &[PathBuf]) -> Result<usize, String> {
     let tmp = std::env::temp_dir().join(format!("files-rename-{}.txt", std::process::id()));
     fs::write(&tmp, ops::bulk_rename_text(root, paths)).map_err(|e| e.to_string())?;
-    let editor = std::env::var("VISUAL")
-        .or_else(|_| std::env::var("EDITOR"))
-        .unwrap_or_else(|_| "vi".into());
-    let edited =
-        open_with(&editor, &tmp).and_then(|()| fs::read_to_string(&tmp).map_err(|e| e.to_string()));
+
+    let edited = utils::open::editor()
+        .and_then(|editor| utils::open::with_command(&editor, &tmp))
+        .and_then(|()| fs::read_to_string(&tmp).map_err(|e| e.to_string()));
     let _ = fs::remove_file(&tmp);
+
     let moves = ops::plan_bulk_rename(root, paths, &edited?)?;
     ops::apply_moves(&moves).map_err(|e| e.to_string())?;
     log::info!("renamed {} items in bulk", moves.len());
+
     Ok(moves.len())
 }
 

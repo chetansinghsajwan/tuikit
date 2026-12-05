@@ -8,7 +8,7 @@ fn open_close_next_prev_goto_and_reorder() {
     let mut t = Tabs::new("a");
     t.open_tab("b");
     t.open_tab("c"); // a b c, c active
-    assert_eq!((t.len(), t.active_index(), *t.active()), (3, 2, "c"));
+    assert_eq!((t.count(), t.active_index(), *t.active()), (3, 2, "c"));
     t.select_next();
     assert_eq!(*t.active(), "a"); // wraps
     t.select_prev();
