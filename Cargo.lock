@@ -5890,6 +5890,7 @@ dependencies = [
  "serde_json",
  "tui-input",
  "tuikit-app",
+ "tuikit-config",
  "tuikit-keymap",
  "tuikit-ui",
  "tuikit-utils",

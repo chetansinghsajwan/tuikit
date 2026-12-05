@@ -41,10 +41,15 @@ impl Commands {
         set
     }
 
-    /// Adds a table of commands and a table of default bindings to the set.
+    /// Adds a table of commands and a table of default bindings to the set. A binding for a command
+    /// that already has one replaces it, so a tool can give a shared command (`nav.top`) its own
+    /// keys, as the shared table is added first.
     pub fn add(&mut self, commands: &[Command], default_bindings: &[Binding]) {
         self.commands.extend_from_slice(commands);
-        self.default_bindings.extend_from_slice(default_bindings);
+        for binding in default_bindings {
+            self.default_bindings.retain(|own| own.id != binding.id);
+            self.default_bindings.push(binding.clone());
+        }
     }
 
     /// What is wrong with the set, one line each (empty when it is sound): a command with no name or

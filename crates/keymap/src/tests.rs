@@ -166,3 +166,39 @@ fn rows_list_every_command_with_its_keys() {
     let hidden = rows.iter().find(|r| r.id == "view.hidden").unwrap();
     assert_eq!(hidden.keys, ". / space v h");
 }
+
+#[test]
+fn a_binding_added_later_replaces_the_keys_of_the_same_command() {
+    let _ = config::init_default();
+    let mut set = Commands::of(&COMMANDS, &DEFAULT_BINDINGS);
+    set.add(&[], &[Binding { id: "nav.down", keys: &["x"] }]);
+    assert_eq!(set.default_bindings.iter().filter(|b| b.id == "nav.down").count(), 1);
+    assert_eq!(set.problems(), Vec::<String>::new());
+    let mut m = Keymap::new("space", &set, &GROUPS);
+    assert_eq!(m.feed(&k('x')), Feed::Run("nav.down"));
+    assert_eq!(m.feed(&k('j')), Feed::Unbound);
+}
+
+#[test]
+fn a_prefix_that_is_not_the_leader_opens_a_menu_named_by_its_group() {
+    let _ = config::init_default();
+    const MOVE: [Command; 2] = [
+        Command { id: "go.top", name: "top", desc: "first row", basic: false },
+        Command { id: "go.end", name: "end", desc: "last row", basic: false },
+    ];
+    let set = Commands::of(
+        &MOVE,
+        &[Binding { id: "go.top", keys: &["g g"] }, Binding { id: "go.end", keys: &["g e"] }],
+    );
+    let mut m = Keymap::new("space", &set, &[Group { prefix: "g", name: "go to" }]);
+    assert_eq!(m.feed(&k('g')), Feed::Pending);
+    let menu = m.menu().unwrap();
+    assert_eq!(menu.title, "go to");
+    let shown: Vec<&str> = menu.entries.iter().map(|e| e.name.as_str()).collect();
+    assert_eq!(shown, vec!["end", "top"]);
+    assert_eq!(m.feed(&k('g')), Feed::Run("go.top"));
+
+    let mut unnamed = Keymap::new("space", &set, &[]);
+    unnamed.feed(&k('g'));
+    assert_eq!(unnamed.menu().unwrap().title, "g");
+}

@@ -240,7 +240,7 @@ impl Viewer {
             Mode::Normal => match &self.message {
                 Some(notice) => Footer::Notice(notice),
                 None => Footer::Hint(
-                    "/ search  n N next prev  l level  f follow  g G top bottom  ? help  q quit"
+                    "/ search  n N next prev  l level  g go to  f follow  G bottom  ? help  q quit"
                         .to_string(),
                 ),
             },

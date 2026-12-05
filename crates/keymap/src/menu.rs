@@ -56,11 +56,19 @@ impl Keymap {
         entries.sort_by(|a, b| {
             a.key.to_lowercase().cmp(&b.key.to_lowercase()).then(a.key.cmp(&b.key))
         });
-        let deeper: Vec<String> = self.pending.iter().skip(1).map(Chord::label).collect();
-        let title = if deeper.is_empty() {
-            MENU_TITLE.to_string()
+        let title = if self.pending[0] == self.leader {
+            let deeper: Vec<String> = self.pending.iter().skip(1).map(Chord::label).collect();
+            if deeper.is_empty() {
+                MENU_TITLE.to_string()
+            } else {
+                format!("{MENU_TITLE} · {}", deeper.join(" "))
+            }
         } else {
-            format!("{MENU_TITLE} · {}", deeper.join(" "))
+            // A prefix that is not the leader (`g`) is named by its group, else by its keys.
+            self.groups.iter().find(|(prefix, _)| *prefix == self.pending).map_or_else(
+                || self.pending.iter().map(Chord::label).collect::<Vec<_>>().join(" "),
+                |(_, name)| name.to_string(),
+            )
         };
         Some(Menu { title, entries })
     }

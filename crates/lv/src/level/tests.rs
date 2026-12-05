@@ -42,14 +42,3 @@ fn a_cut_inside_a_character_does_not_panic() {
     let line = "é".repeat(HEAD);
     assert_eq!(detect(&line), Level::Unknown);
 }
-
-#[test]
-fn the_filter_cycles_through_the_levels_and_back_to_all() {
-    let mut level = Level::Unknown;
-    let mut seen = Vec::new();
-    for _ in 0..5 {
-        level = level.next_filter();
-        seen.push(level);
-    }
-    assert_eq!(seen, [Level::Debug, Level::Info, Level::Warn, Level::Error, Level::Unknown]);
-}

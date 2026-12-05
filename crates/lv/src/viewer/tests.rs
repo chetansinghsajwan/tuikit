@@ -55,9 +55,7 @@ fn rows_show_the_serial_number_the_level_and_the_text() {
 #[test]
 fn the_level_filter_keeps_serious_logs_and_their_stack_trace() {
     let mut viewer = viewer();
-    viewer.run_command("level.next", &mut NoHost); // debug
-    viewer.run_command("level.next", &mut NoHost); // info
-    viewer.run_command("level.next", &mut NoHost); // warn
+    viewer.run_command("level.warn", &mut NoHost);
     assert_eq!(viewer.shown, Some(vec![2, 3]));
     let screen = drawn(&mut viewer, 60, 12).join("\n");
     assert!(screen.contains("2 of 5 logs") && screen.contains("level warn+"));
@@ -220,4 +218,47 @@ fn the_columns_can_be_hidden_and_the_zone_changed() {
 
     viewer.submit(Ask::Zone, "Mars/Olympus");
     assert!(viewer.message.as_ref().is_some_and(|m| m.text.contains("Mars/Olympus")));
+}
+
+#[test]
+fn each_level_key_filters_to_that_level_and_all_shows_everything() {
+    let mut viewer = viewer();
+    for (id, count) in
+        [("level.error", 1), ("level.warn", 2), ("level.info", 4), ("level.debug", 5)]
+    {
+        viewer.run_command(id, &mut NoHost);
+        assert_eq!(viewer.count(), count, "{id}");
+    }
+    viewer.run_command("level.trace", &mut NoHost);
+    assert_eq!(viewer.count(), 5);
+    viewer.run_command("level.all", &mut NoHost);
+    assert_eq!(viewer.shown, None);
+}
+
+#[test]
+fn go_to_a_serial_number_jumps_there_and_says_when_it_is_hidden_or_wrong() {
+    let mut viewer = viewer();
+    viewer.submit(Ask::GoSerial, "4");
+    assert_eq!(viewer.selected_record(), Some(3));
+
+    viewer.set_min_level(Level::Error);
+    viewer.submit(Ask::GoSerial, "1");
+    assert!(viewer.message.as_ref().is_some_and(|m| m.text.contains("hidden")));
+
+    viewer.submit(Ask::GoSerial, "99");
+    assert!(viewer.message.as_ref().is_some_and(|m| m.text.contains("not a serial number")));
+}
+
+#[test]
+fn go_to_a_time_jumps_to_the_first_log_at_or_after_it() {
+    let mut viewer = stamped_viewer();
+    viewer.submit(Ask::GoTime, "2026-12-04 12:00:01");
+    assert_eq!(viewer.selected_record(), Some(1));
+    viewer.submit(Ask::GoTime, "2026-12-04 12:00:03.250");
+    assert_eq!(viewer.selected_record(), Some(2));
+    viewer.submit(Ask::GoTime, "2026-12-04 11:00:00");
+    assert_eq!(viewer.selected_record(), Some(0));
+    viewer.submit(Ask::GoTime, "2027-01-01 00:00:00");
+    assert_eq!(viewer.selected_record(), Some(2));
+    assert!(viewer.message.as_ref().is_some_and(|m| m.text.contains("before that time")));
 }

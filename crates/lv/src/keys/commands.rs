@@ -30,15 +30,51 @@ pub const COMMANDS: &[Command] = &[
         basic: false,
     },
     Command {
-        id: "level.next",
-        name: "next level filter",
-        desc: "show only lines at or above the next level: debug, info, warn, error, then all",
+        id: "level.error",
+        name: "level error",
+        desc: "show only logs at errors only (and fatal)",
         basic: true,
+    },
+    Command {
+        id: "level.warn",
+        name: "level warn",
+        desc: "show only logs at warnings and above",
+        basic: true,
+    },
+    Command {
+        id: "level.info",
+        name: "level info",
+        desc: "show only logs at info and above",
+        basic: false,
+    },
+    Command {
+        id: "level.debug",
+        name: "level debug",
+        desc: "show only logs at debug and above",
+        basic: false,
+    },
+    Command {
+        id: "level.trace",
+        name: "level trace",
+        desc: "show only logs at everything that names a level, trace included",
+        basic: false,
     },
     Command {
         id: "level.all",
         name: "show all levels",
-        desc: "show every line again, whatever its level",
+        desc: "show every log again, whatever its level, those that name none too",
+        basic: true,
+    },
+    Command {
+        id: "go.serial",
+        name: "go to serial number",
+        desc: "type a serial number; the cursor jumps to that log",
+        basic: true,
+    },
+    Command {
+        id: "go.time",
+        name: "go to time",
+        desc: "type a time; the cursor jumps to the first log at or after it",
         basic: false,
     },
     Command {
@@ -88,7 +124,10 @@ pub const COMMANDS: &[Command] = &[
 
 /// Names for the key prefixes, shown when a prefix is pending.
 pub const GROUPS: &[Group] = &[
+    Group { prefix: "g", name: "go to" },
+    Group { prefix: "l", name: "level" },
     Group { prefix: "leader s", name: "search" },
+    Group { prefix: "leader v l", name: "level" },
     Group { prefix: "leader v", name: "view" },
     Group { prefix: "leader v r", name: "relative time" },
 ];

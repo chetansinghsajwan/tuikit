@@ -36,6 +36,8 @@ enum Ask {
     Search,
     RelativeAt,
     Zone,
+    GoSerial,
+    GoTime,
 }
 
 impl Ask {
@@ -45,6 +47,8 @@ impl Ask {
             Ask::Search => "/",
             Ask::RelativeAt => "relative to: ",
             Ask::Zone => "time zone: ",
+            Ask::GoSerial => "go to serial number: ",
+            Ask::GoTime => "go to time: ",
         }
     }
 }
@@ -257,6 +261,36 @@ impl Viewer {
         self.say(format!("no record has {}", search.text()), true);
     }
 
+    /// The time of record `index`, or of the nearest timed one before it: a few logs of a stamped
+    /// log have none (a stray line), and the search below needs a time at every probe.
+    fn time_near(&self, index: usize) -> Option<Timestamp> {
+        const REACH: usize = 64;
+        (index.saturating_sub(REACH)..=index)
+            .rev()
+            .find_map(|i| Record::parse(&self.source.text(i)).time)
+    }
+
+    /// Puts the cursor on the first log at or after `time`, or on the last when all are before it.
+    /// The logs are taken to be in order of time, which a log is.
+    fn go_to_time(&mut self, time: Timestamp) {
+        let (mut low, mut high) = (0, self.source.len());
+        while low < high {
+            let middle = low + (high - low) / 2;
+            if self.time_near(middle).is_some_and(|at| at < time) {
+                low = middle + 1;
+            } else {
+                high = middle;
+            }
+        }
+        if low >= self.source.len() {
+            self.say("every log is before that time", false);
+        }
+        match self.source.len().checked_sub(1) {
+            Some(last) => self.select_record(low.min(last)),
+            None => self.say("no logs yet", true),
+        }
+    }
+
     /// Opens the footer prompt for `ask`, with `text` to start from.
     fn ask(&mut self, ask: Ask, text: String) {
         self.mode = Mode::Prompt(ask, Input::new(text));
@@ -293,6 +327,19 @@ impl Viewer {
             Ask::Zone => match zone::parse(text) {
                 Ok(zone) => self.zone = zone,
                 Err(problem) => self.say(problem, true),
+            },
+            Ask::GoSerial => match text.trim().parse::<usize>() {
+                Ok(serial) if (1..=self.source.len()).contains(&serial) => {
+                    self.select_record(serial - 1);
+                    if self.selected_record() != Some(serial - 1) {
+                        self.say(format!("log {serial} is hidden by the level filter"), true);
+                    }
+                }
+                _ => self.say(format!("{text} is not a serial number of a log"), true),
+            },
+            Ask::GoTime => match relative::parse_reference(text, &self.zone, Timestamp::now()) {
+                Some(time) => self.go_to_time(time),
+                None => self.say(format!("{text} is not a time"), true),
             },
         }
     }
@@ -351,8 +398,14 @@ impl App for Viewer {
             "search.next" => self.find(true, false),
             "search.prev" => self.find(false, false),
             "search.clear" => self.search = None,
-            "level.next" => self.set_min_level(self.min_level.next_filter()),
+            "level.error" => self.set_min_level(Level::Error),
+            "level.warn" => self.set_min_level(Level::Warn),
+            "level.info" => self.set_min_level(Level::Info),
+            "level.debug" => self.set_min_level(Level::Debug),
+            "level.trace" => self.set_min_level(Level::Trace),
             "level.all" => self.set_min_level(Level::Unknown),
+            "go.serial" => self.ask(Ask::GoSerial, String::new()),
+            "go.time" => self.ask(Ask::GoTime, String::new()),
             "follow.toggle" => {
                 if self.is_following {
                     self.is_following = false;

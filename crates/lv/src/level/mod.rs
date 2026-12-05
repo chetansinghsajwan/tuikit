@@ -35,18 +35,6 @@ impl Level {
         }
     }
 
-    /// The level a filter set to `self` moves to: all, debug, info, warn, error, then all again.
-    /// Trace is below debug, so it only shows with "all".
-    pub fn next_filter(self) -> Level {
-        match self {
-            Level::Unknown | Level::Trace => Level::Debug,
-            Level::Debug => Level::Info,
-            Level::Info => Level::Warn,
-            Level::Warn => Level::Error,
-            Level::Error | Level::Fatal => Level::Unknown,
-        }
-    }
-
     /// The level a word names (`warn`, `WARNING`, `err`), ignoring case.
     pub fn parse(word: &str) -> Option<Level> {
         const NAMES: &[(&str, Level)] = &[
