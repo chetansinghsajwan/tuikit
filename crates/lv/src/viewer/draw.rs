@@ -3,8 +3,11 @@
 use super::{Mode, Viewer};
 use crate::level::Level;
 use crate::record::{Record, stamp};
+use crate::relative::Relative;
 use crate::search::Search;
 use crate::source::Source;
+use crate::zone;
+use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -28,18 +31,31 @@ impl Seen {
     pub const BOTH: Seen = Seen { time: true, subject: true };
 }
 
-/// The columns: the serial number, the time, the level, the subject and the message. When narrow
-/// they drop in this order: the serial number, the subject, the time, the level; the message never
-/// drops.
-fn columns(seen: Seen) -> Vec<Column> {
+/// Which optional columns are drawn.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) struct Columns {
+    pub time: bool,
+    pub relative: bool,
+    pub subject: bool,
+}
+
+/// The columns: the serial number, the time, the time relative to something, the level, the subject
+/// and the message. When narrow they drop in this order: the serial number, the subject, the
+/// relative time, the time, the level; the message never drops.
+fn columns(shown: Columns) -> Vec<Column> {
     let mut columns =
-        vec![Column::new("serial", "#", Width::Fit { max: 10 }).right().muted().priority(4)];
-    if seen.time {
+        vec![Column::new("serial", "#", Width::Fit { max: 10 }).right().muted().priority(5)];
+    if shown.time {
         columns.push(Column::new("time", "TIME", Width::Fixed(18)).muted().priority(2));
     }
+    if shown.relative {
+        columns.push(
+            Column::new("relative", "RELATIVE", Width::Fit { max: 12 }).right().muted().priority(3),
+        );
+    }
     columns.push(Column::new("level", "LEVEL", Width::Fixed(5)).priority(1));
-    if seen.subject {
-        columns.push(Column::new("subject", "SUBJECT", Width::Fit { max: 24 }).muted().priority(3));
+    if shown.subject {
+        columns.push(Column::new("subject", "SUBJECT", Width::Fit { max: 24 }).muted().priority(4));
     }
     columns.push(Column::new("message", "MESSAGE", Width::Flex(1)).min(10));
     columns
@@ -97,37 +113,50 @@ fn message(cx: &ui::Context, text: &str, search: Option<&Search>) -> Vec<Span<'s
     spans
 }
 
-/// The row of record `index`. Its identity is its serial number, so it never flashes as records
-/// arrive.
-fn row(
-    cx: &ui::Context,
-    source: &Source,
-    search: Option<&Search>,
-    zone: &TimeZone,
-    seen: Seen,
-    index: usize,
-) -> Row {
+/// What the rows are drawn from, besides the index of each.
+struct Rows<'a> {
+    source: &'a Source,
+    search: Option<&'a Search>,
+    zone: &'a TimeZone,
+    columns: Columns,
+    relative: Relative,
+
+    /// The moment the screen is drawn, for times counted from now.
+    now: Timestamp,
+}
+
+/// The row of record `index`; `above` is the record of the row above it, if any. Its identity is
+/// its serial number, so it never flashes as records arrive.
+fn row(cx: &ui::Context, rows: &Rows, index: usize, above: Option<usize>) -> Row {
     let c = &cx.theme.colors;
-    let level = source.level(index);
+    let level = rows.source.level(index);
     let (color, is_tinted) = match level {
         Level::Fatal | Level::Error => (c.error, true),
         Level::Warn => (c.warning, true),
         Level::Info => (c.info, false),
         Level::Debug | Level::Trace | Level::Unknown => (c.muted, false),
     };
-    let record = Record::parse(&source.text(index));
+    let record = Record::parse(&rows.source.text(index));
 
     let mut cells = vec![Cell::from(Span::raw((index + 1).to_string()))];
-    if seen.time {
+    if rows.columns.time {
         cells.push(Cell::from(Span::raw(
-            record.time.map(|time| stamp::show(time, zone)).unwrap_or_default(),
+            record.time.map(|time| stamp::show(time, rows.zone)).unwrap_or_default(),
+        )));
+    }
+    if rows.columns.relative {
+        let before = (rows.relative == Relative::Previous)
+            .then(|| above.and_then(|above| Record::parse(&rows.source.text(above)).time))
+            .flatten();
+        cells.push(Cell::from(Span::raw(
+            record.time.map(|time| rows.relative.text(time, before, rows.now)).unwrap_or_default(),
         )));
     }
     cells.push(Cell::from(Span::styled(level.label(), Style::new().fg(color.into()))));
-    if seen.subject {
+    if rows.columns.subject {
         cells.push(Cell::from(Span::raw(record.subject.clone())));
     }
-    cells.push(Cell::new(message(cx, &record.message, search)));
+    cells.push(Cell::new(message(cx, &record.message, rows.search)));
     Row {
         id: index as u64 + 1,
         content: 1,
@@ -162,6 +191,13 @@ impl Viewer {
         if let Some(search) = &self.search {
             facts.push_str(&format!("  search {}", search.text()));
         }
+        let shown_columns = self.columns();
+        if shown_columns.time || shown_columns.relative {
+            facts.push_str(&format!("  times in {}", zone::name(&self.zone)));
+        }
+        if shown_columns.relative {
+            facts.push_str(&format!("  relative to {}", self.relative.name()));
+        }
 
         let mut spans = vec![Span::styled(facts, muted)];
         if self.is_following {
@@ -172,12 +208,19 @@ impl Viewer {
         let rows = Rect { y: inner.y + 1, height: inner.height - 1, ..inner };
 
         let empty = if total == 0 { "no logs yet" } else { "nothing matches" };
-        let (source, shown, search) = (&self.source, &self.shown, self.search.as_ref());
-        let (zone, seen) = (&self.zone, self.seen);
+        let drawn = Rows {
+            source: &self.source,
+            search: self.search.as_ref(),
+            zone: &self.zone,
+            columns: shown_columns,
+            relative: self.relative,
+            now: Timestamp::now(),
+        };
+        let shown = &self.shown;
+        let record_at = |i: usize| shown.as_ref().map_or(i, |shown| shown[i]);
         self.list
-            .view(count, &columns(seen), |i| {
-                let index = shown.as_ref().map_or(i, |shown| shown[i]);
-                row(cx, source, search, zone, seen, index)
+            .view(count, &columns(shown_columns), |i| {
+                row(cx, &drawn, record_at(i), i.checked_sub(1).map(record_at))
             })
             .header(true)
             .empty(empty)
@@ -189,8 +232,8 @@ impl Viewer {
     /// The footer line: the search being typed, a message, or the hints.
     pub(super) fn draw_footer(&self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         let footer = match &self.mode {
-            Mode::Search(input) => Footer::Prompt {
-                label: "/",
+            Mode::Prompt(ask, input) => Footer::Prompt {
+                label: ask.label(),
                 text: input.value().into(),
                 cursor: input.visual_cursor(),
             },

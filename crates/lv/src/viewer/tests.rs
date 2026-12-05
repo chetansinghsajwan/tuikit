@@ -165,3 +165,59 @@ fn a_log_without_stamps_or_subjects_has_no_such_columns() {
     let screen = drawn(&mut viewer, 80, 12).join("\n");
     assert!(!screen.contains("TIME") && !screen.contains("SUBJECT"));
 }
+
+/// A viewer over stamped logs a second apart, shown in UTC.
+fn stamped_viewer() -> Viewer {
+    let lines = [
+        "2026-12-04 12:00:00.000 INFO  app: one",
+        "2026-12-04 12:00:01.250 INFO  app: two",
+        "2026-12-04 12:00:03.250 WARN  app: three",
+    ];
+    let mut viewer =
+        Viewer::new(Source::from_lines("a.log", lines.map(String::from).to_vec()), true);
+    viewer.zone = jiff::tz::TimeZone::UTC;
+    viewer
+}
+
+#[test]
+fn the_relative_column_counts_from_now_unless_told_otherwise() {
+    let mut viewer = stamped_viewer();
+    let screen = drawn(&mut viewer, 110, 12).join("\n");
+    assert!(screen.contains("RELATIVE") && screen.contains("relative to now"));
+    assert!(screen.contains("ago"));
+
+    viewer.run_command("relative.previous", &mut NoHost);
+    let screen = drawn(&mut viewer, 110, 12);
+    let row = |text: &str| screen.iter().find(|l| l.contains(text)).expect("the row").clone();
+    assert!(screen.join("\n").contains("relative to previous log"));
+    assert!(row("two").contains("+1.2s"));
+    assert!(row("three").contains("+2.0s"));
+}
+
+#[test]
+fn the_relative_column_can_count_from_a_typed_time() {
+    let mut viewer = stamped_viewer();
+    viewer.submit(Ask::RelativeAt, "2026-12-04 12:00:01");
+    let screen = drawn(&mut viewer, 110, 12);
+    let row = |text: &str| screen.iter().find(|l| l.contains(text)).expect("the row").clone();
+    assert!(row("one").contains("-1.0s") && row("three").contains("+2.2s"));
+
+    viewer.submit(Ask::RelativeAt, "later");
+    assert!(viewer.message.as_ref().is_some_and(|m| m.text.contains("not a time")));
+}
+
+#[test]
+fn the_columns_can_be_hidden_and_the_zone_changed() {
+    let mut viewer = stamped_viewer();
+    viewer.submit(Ask::Zone, "+05:30");
+    let screen = drawn(&mut viewer, 110, 12).join("\n");
+    assert!(screen.contains("12-04 17:30:00.000"));
+
+    viewer.run_command("relative.toggle", &mut NoHost);
+    viewer.run_command("time.toggle", &mut NoHost);
+    let screen = drawn(&mut viewer, 110, 12).join("\n");
+    assert!(!screen.contains("RELATIVE") && !screen.contains("TIME"));
+
+    viewer.submit(Ask::Zone, "Mars/Olympus");
+    assert!(viewer.message.as_ref().is_some_and(|m| m.text.contains("Mars/Olympus")));
+}

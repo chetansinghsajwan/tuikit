@@ -20,3 +20,15 @@ fn utc_is_a_date_and_a_time() {
     assert_eq!(utc(1_793_108_415), "2026-10-27 13:40");
     assert_eq!(utc(951_782_400 + 3600 * 5 + 60 * 7), "2000-02-29 05:07"); // leap day
 }
+
+#[test]
+fn a_span_is_given_to_the_precision_that_matters_at_its_size() {
+    use std::time::Duration;
+    assert_eq!(duration(Duration::from_millis(120)), "120ms");
+    assert_eq!(duration(Duration::from_millis(3250)), "3.2s");
+    assert_eq!(duration(Duration::from_secs(45)), "45s");
+    assert_eq!(duration(Duration::from_secs(303)), "5m 3s");
+    assert_eq!(duration(Duration::from_secs(300)), "5m");
+    assert_eq!(duration(Duration::from_secs(7500)), "2h 5m");
+    assert_eq!(duration(Duration::from_secs(3 * 86_400 + 4 * 3600)), "3d 4h");
+}

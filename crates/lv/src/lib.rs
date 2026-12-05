@@ -12,6 +12,9 @@ pub mod level;
 /// What a log says: its time, level, subject and message.
 pub mod record;
 
+/// The relative time column.
+pub mod relative;
+
 /// Finding text in a line.
 pub mod search;
 
@@ -20,3 +23,6 @@ pub mod source;
 
 /// The screen: the rows, the prompt and the footer.
 pub mod viewer;
+
+/// The zone times are shown in.
+pub mod zone;

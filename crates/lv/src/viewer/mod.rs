@@ -3,9 +3,12 @@
 
 use crate::level::Level;
 use crate::record::Record;
+use crate::relative::{self, Relative};
 use crate::search::Search;
 use crate::source::{Change, Source};
+use crate::zone;
 use app::{App, Host, Navigable, Request};
+use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -19,12 +22,31 @@ use ui::components::table::Table;
 /// Drawing: the columns, a row, the facts line and the footer.
 mod draw;
 
-use draw::Seen;
+use draw::{Columns, Seen};
 
-/// What the footer is busy with: nothing, or a search being typed.
+/// What the footer is busy with: nothing, or a text being typed for a command.
 enum Mode {
     Normal,
-    Search(Input),
+    Prompt(Ask, Input),
+}
+
+/// What a text typed in the footer is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ask {
+    Search,
+    RelativeAt,
+    Zone,
+}
+
+impl Ask {
+    /// The text shown before what is typed.
+    fn label(self) -> &'static str {
+        match self {
+            Ask::Search => "/",
+            Ask::RelativeAt => "relative to: ",
+            Ask::Zone => "time zone: ",
+        }
+    }
 }
 
 /// What the viewer starts from.
@@ -59,6 +81,14 @@ pub struct Viewer {
     /// The zone times are shown in.
     zone: TimeZone,
 
+    /// What the relative time column counts from, and whether the time columns show at all.
+    relative: Relative,
+    show_time: bool,
+    show_relative: bool,
+
+    /// The second the screen was last drawn for, so the relative time to now moves on.
+    second: i64,
+
     /// Which optional columns the first records have anything for, and how many were looked at.
     seen: Seen,
     looked_at: usize,
@@ -78,6 +108,10 @@ impl Viewer {
             mode: Mode::Normal,
             message: None,
             zone: TimeZone::system(),
+            relative: Relative::default(),
+            show_time: true,
+            show_relative: true,
+            second: Timestamp::now().as_second(),
             seen: Seen::default(),
             looked_at: 0,
         };
@@ -98,6 +132,15 @@ impl Viewer {
             self.seen.time |= record.time.is_some();
             self.seen.subject |= !record.subject.is_empty();
             self.looked_at += 1;
+        }
+    }
+
+    /// The columns to draw: the optional ones the log has something for and the user did not hide.
+    fn columns(&self) -> Columns {
+        Columns {
+            time: self.seen.time && self.show_time,
+            relative: self.seen.time && self.show_relative,
+            subject: self.seen.subject,
         }
     }
 
@@ -214,22 +257,44 @@ impl Viewer {
         self.say(format!("no record has {}", search.text()), true);
     }
 
-    /// Feeds a key to the search prompt.
+    /// Opens the footer prompt for `ask`, with `text` to start from.
+    fn ask(&mut self, ask: Ask, text: String) {
+        self.mode = Mode::Prompt(ask, Input::new(text));
+    }
+
+    /// Feeds a key to the footer prompt.
     fn typing(&mut self, ev: &ratatui::crossterm::event::Event) -> Request {
-        let Mode::Search(mut input) = std::mem::replace(&mut self.mode, Mode::Normal) else {
+        let Mode::Prompt(ask, mut input) = std::mem::replace(&mut self.mode, Mode::Normal) else {
             return Request::None;
         };
         match ui::components::prompt::typed(&mut input, ev) {
-            Typed::Submit(text) => {
-                self.search = Search::new(&text);
+            Typed::Submit(text) => self.submit(ask, &text),
+            Typed::Cancel => {}
+            Typed::Editing => self.mode = Mode::Prompt(ask, input),
+        }
+        Request::None
+    }
+
+    /// Carries out what was typed for `ask`.
+    fn submit(&mut self, ask: Ask, text: &str) {
+        match ask {
+            Ask::Search => {
+                self.search = Search::new(text);
                 if self.search.is_some() {
                     self.find(true, true);
                 }
             }
-            Typed::Cancel => {}
-            Typed::Editing => self.mode = Mode::Search(input),
+            Ask::RelativeAt => {
+                match relative::parse_reference(text, &self.zone, Timestamp::now()) {
+                    Some(time) => self.relative = Relative::At(time),
+                    None => self.say(format!("{text} is not a time"), true),
+                }
+            }
+            Ask::Zone => match zone::parse(text) {
+                Ok(zone) => self.zone = zone,
+                Err(problem) => self.say(problem, true),
+            },
         }
-        Request::None
     }
 }
 
@@ -270,7 +335,7 @@ impl App for Viewer {
 
     /// A search being typed: the keys are the prompt's.
     fn captures_input(&self, _ev: &ratatui::crossterm::event::Event) -> bool {
-        matches!(self.mode, Mode::Search(_))
+        matches!(self.mode, Mode::Prompt(..))
     }
 
     fn on_event(&mut self, ev: &ratatui::crossterm::event::Event, _host: &mut dyn Host) -> Request {
@@ -281,7 +346,7 @@ impl App for Viewer {
         match id {
             "search.start" => {
                 let text = self.search.as_ref().map(|s| s.text().to_string()).unwrap_or_default();
-                self.mode = Mode::Search(Input::new(text));
+                self.ask(Ask::Search, text);
             }
             "search.next" => self.find(true, false),
             "search.prev" => self.find(false, false),
@@ -296,6 +361,12 @@ impl App for Viewer {
                     self.is_following = true;
                 }
             }
+            "time.toggle" => self.show_time = !self.show_time,
+            "relative.toggle" => self.show_relative = !self.show_relative,
+            "relative.now" => self.relative = Relative::Now,
+            "relative.previous" => self.relative = Relative::Previous,
+            "relative.at" => self.ask(Ask::RelativeAt, String::new()),
+            "zone.set" => self.ask(Ask::Zone, zone::name(&self.zone)),
             "quit" => return Request::Quit,
             _ => {}
         }
@@ -311,10 +382,11 @@ impl App for Viewer {
         self.say(format!("{keys} is not bound"), true);
     }
 
-    /// Looks for new records; only draws again when there are some.
+    /// Looks for new records; only draws again when there are some, or when the second moved under
+    /// a time counted from now.
     fn on_tick(&mut self) -> bool {
         let before = self.source.len();
-        match self.source.refresh() {
+        let changed = match self.source.refresh() {
             Change::None => false,
             Change::Grew => {
                 self.extend(before);
@@ -324,7 +396,12 @@ impl App for Viewer {
                 self.restart();
                 true
             }
-        }
+        };
+        let second = Timestamp::now().as_second();
+        let counts_from_now = self.columns().relative && self.relative == Relative::Now;
+        let moved = counts_from_now && second != self.second;
+        self.second = second;
+        changed || moved
     }
 
     fn navigable(&mut self) -> Option<&mut dyn Navigable> {

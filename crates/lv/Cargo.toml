@@ -26,3 +26,4 @@ tui-input.workspace = true
 tuikit-app.workspace = true
 tuikit-keymap.workspace = true
 tuikit-ui.workspace = true
+tuikit-utils.workspace = true

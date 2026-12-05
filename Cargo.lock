@@ -5892,6 +5892,7 @@ dependencies = [
  "tuikit-app",
  "tuikit-keymap",
  "tuikit-ui",
+ "tuikit-utils",
 ]
 
 [[package]]

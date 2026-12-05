@@ -9,7 +9,7 @@ A terminal UI toolkit in Rust (on [ratatui](https://ratatui.rs)) and the tools b
 - **`fe`**: file explorer.
 - **`gu`**: multi-pane git screen.
 - **`tb`**: table editor (round-trips Markdown tables).
-- **`lv`**: log viewer (a file or a pipe, followed as it grows, one row per log with its serial number, time, level and subject, search, level filter).
+- **`lv`**: log viewer (a file or a pipe, followed as it grows, one row per log with its serial number, time, level and subject, search, level filter, relative time, time zone).
 - **`nu`**: network connections (Wi-Fi, Bluetooth); NetworkManager and BlueZ on Linux, CoreWLAN and IOBluetooth on macOS.
 - **`mdexport`**: Markdown to PDF through Typst.
 

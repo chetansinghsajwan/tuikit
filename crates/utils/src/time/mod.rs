@@ -16,6 +16,24 @@ pub fn ago(time: i64) -> String {
     }
 }
 
+/// How long a span is, to the precision that matters at its size: `120ms`, `3.2s`, `45s`, `5m 3s`,
+/// `2h 5m`, `3d 4h`. A unit that is zero is left out (`5m`, not `5m 0s`).
+pub fn duration(span: std::time::Duration) -> String {
+    let (millis, secs) = (span.as_millis(), span.as_secs());
+    let pair = |big: u64, small: u64, big_unit: &str, small_unit: &str| match small {
+        0 => format!("{big}{big_unit}"),
+        small => format!("{big}{big_unit} {small}{small_unit}"),
+    };
+    match secs {
+        0 => format!("{millis}ms"),
+        1..10 => format!("{}.{}s", secs, millis % 1000 / 100),
+        10..60 => format!("{secs}s"),
+        60..3600 => pair(secs / 60, secs % 60, "m", "s"),
+        3600..86_400 => pair(secs / 3600, secs % 3600 / 60, "h", "m"),
+        _ => pair(secs / 86_400, secs % 86_400 / 3600, "d", "h"),
+    }
+}
+
 /// `YYYY-MM-DD HH:MM` in UTC from seconds since the epoch.
 pub fn utc(secs: i64) -> String {
     let days = secs.div_euclid(86_400);
