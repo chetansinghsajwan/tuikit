@@ -1,12 +1,12 @@
 //! The explorer's commands and their default keys (see `docs/usage-design.md`): the shared verbs
 //! are single keys, everything else is under the leader menu. Each domain declares its own commands
-//! next to the code that runs them (`panel/<domain>.rs`); this module only combines them.
+//! next to the code that runs them (`browser/<domain>.rs`); this module only combines them.
 
 use keymap::{Binding, Commands, Group};
 use std::sync::LazyLock;
 
-/// What the panel itself does, from each domain's own table (see `panel`).
-pub static COMMANDS: LazyLock<Commands> = LazyLock::new(crate::panel::commands);
+/// What the browser itself does, from each domain's own table (see `browser`).
+pub static COMMANDS: LazyLock<Commands> = LazyLock::new(crate::browser::commands);
 
 /// Names for the leader-menu prefixes, so the menu can label each submenu.
 pub const GROUPS: &[Group] = &[
@@ -31,7 +31,7 @@ pub fn hosted_commands() -> Commands {
     }
 }
 
-/// The ids of `COMMANDS`, to tell the panel's own commands from a host's.
+/// The ids of `COMMANDS`, to tell the browser's own commands from a host's.
 pub fn is_own_command(id: &str) -> bool {
     COMMANDS.commands.iter().any(|a| a.id == id)
 }

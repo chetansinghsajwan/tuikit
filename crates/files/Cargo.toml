@@ -1,6 +1,6 @@
 [package]
 name = "tuikit-files"
-description = "File explorer panel for tuikit"
+description = "File browser for tuikit"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

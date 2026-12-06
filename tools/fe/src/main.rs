@@ -1,7 +1,7 @@
 //! `fe`: the standalone file explorer (tree, preview pane, tabs) on the same
-//! panel the editors embed.
+//! browser the editors embed.
 
-/// The explorer itself: terminal setup, tabs, preview and the commands around the shared panel.
+/// The explorer itself: terminal setup, tabs, preview and the commands around the shared browser.
 mod app;
 
 /// The default keys of the explorer's own commands.
@@ -99,7 +99,7 @@ fn main() -> ExitCode {
     }
 
     // The local `app` module shadows the crate of the same name.
-    ::app::main::<app::FileExplorer>("fe", cli.into())
+    ::app::main::<app::App>("fe", cli.into())
 }
 
 impl From<Cli> for app::Options {

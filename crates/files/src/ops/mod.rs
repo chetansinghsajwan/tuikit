@@ -1,4 +1,4 @@
-//! File operations behind the panel's keys. Pure functions on paths, no UI:
+//! File operations behind the browser's keys. Pure functions on paths, no UI:
 //! every one either does the whole job or returns an error and leaves things as
 //! they were (as far as the filesystem allows).
 

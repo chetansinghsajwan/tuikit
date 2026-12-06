@@ -1,4 +1,4 @@
-//! The file browser panel: owns the tree, cursor, marks, prompts and background jobs, and turns
+//! The file browser: owns the tree, cursor, marks, prompts and background jobs, and turns
 //! keys into `Outcome`s for the host. Drawing and paste live in the submodules.
 
 use crate::bookmarks::{self, Bookmarks};
@@ -49,16 +49,16 @@ mod root;
 /// Finding files and contents through the host's picker.
 mod search;
 
-/// The panel's small shared types (rows, modes, options, commands).
+/// The browser's small shared types (rows, modes, options, commands).
 mod types;
 
 /// What the list shows: hidden and ignored files, the columns, refresh.
 mod view;
 use paste::*;
 use types::*;
-pub use types::{Columns, Outcome, PanelOptions, Search};
+pub use types::{BrowserOptions, Columns, Outcome, Search};
 
-/// Every command of the panel and its default keys, in the order the help lists them: each
+/// Every command of the browser and its default keys, in the order the help lists them: each
 /// domain's own table.
 pub(crate) fn commands() -> keymap::Commands {
     let mut set = keymap::Commands::default();
@@ -80,9 +80,9 @@ pub(crate) fn commands() -> keymap::Commands {
 mod tests;
 
 /// The file browser state: one root folder shown as a tree, plus everything a key can change.
-pub struct Panel {
+pub struct Browser {
     root: PathBuf,
-    opts: PanelOptions,
+    opts: BrowserOptions,
     expanded: BTreeSet<PathBuf>,
     rows: Vec<Row>,
 
@@ -118,16 +118,16 @@ pub struct Panel {
     preview_view: pv::View,
 }
 
-impl Panel {
-    /// Build a panel rooted at `root` and read the folders once, so it is ready to draw.
-    pub fn new(root: impl Into<PathBuf>, opts: PanelOptions) -> Self {
+impl Browser {
+    /// Build a browser rooted at `root` and read the folders once, so it is ready to draw.
+    pub fn new(root: impl Into<PathBuf>, opts: BrowserOptions) -> Self {
         let root = root.into();
         let root = root.canonicalize().unwrap_or(root);
         let opts_bookmarks = opts.bookmarks.clone();
         let mut all = keys::COMMANDS.clone();
         all.extend(&opts.commands);
         let keymap = keymap::Keymap::new(&opts.leader, &all, keys::GROUPS);
-        let mut p = Panel {
+        let mut p = Browser {
             root,
             opts,
             expanded: BTreeSet::new(),
@@ -161,7 +161,7 @@ impl Panel {
     }
 
     /// How the preview of the highlighted entry is to be drawn, as the reader has set it with the
-    /// panel's keys. The host passes it to `pv::preview`.
+    /// browser's keys. The host passes it to `pv::preview`.
     pub fn preview_view(&self) -> &pv::View {
         &self.preview_view
     }
@@ -382,7 +382,7 @@ impl Panel {
         matches!(self.mode, Mode::Prompt(..))
     }
 
-    /// Feed one terminal event to the panel and return what the host should do about it. Also
+    /// Feed one terminal event to the browser and return what the host should do about it. Also
     /// collects the end of a finished background paste.
     pub fn handle_event(&mut self, ev: &Event) -> Outcome {
         self.poll_job();
@@ -420,7 +420,7 @@ impl Panel {
         None
     }
 
-    /// Whether this event is the panel's own even though the host owns the keymap: a prompt, a
+    /// Whether this event is the browser's own even though the host owns the keymap: a prompt, a
     /// question or a bookmark wait is open, or a paste runs and the key cancels or refuses it.
     pub fn captures_input(&self, ev: &Event) -> bool {
         if self.is_busy() {
@@ -430,7 +430,7 @@ impl Panel {
         self.job.is_some() && matches!(key.code, KeyCode::Esc | KeyCode::Char('d' | 'D'))
     }
 
-    /// Feeds an event the panel claimed (see `captures`) when the host owns the keymap, and returns
+    /// Feeds an event the browser claimed (see `captures`) when the host owns the keymap, and returns
     /// what the host should do about it.
     pub fn handle_captured(&mut self, ev: &Event) -> Outcome {
         self.poll_job();
@@ -475,7 +475,7 @@ impl Panel {
         self.keymap.menu()
     }
 
-    /// The commands this panel offers (its own and the host's), for a palette or help.
+    /// The commands this browser offers (its own and the host's), for a palette or help.
     pub fn commands(&self) -> &[keymap::Command] {
         self.keymap.commands()
     }
@@ -653,7 +653,7 @@ impl Panel {
 }
 
 /// The rows are what the shared movement walks.
-impl ui::core::Navigable for Panel {
+impl ui::core::Navigable for Browser {
     fn move_by(&mut self, delta: isize) {
         self.list.move_by(delta);
     }

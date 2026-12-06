@@ -1,9 +1,9 @@
-//! The kinds of things a panel holds: options, modes, rows, prompts.
+//! The kinds of things a browser holds: options, modes, rows, prompts.
 
 use super::*;
 
-/// Settings a host chooses when it creates a panel.
-pub struct PanelOptions {
+/// Settings a host chooses when it creates a browser.
+pub struct BrowserOptions {
     /// Show hidden files (dot files). Toggle with `.`.
     pub hidden: bool,
 
@@ -23,14 +23,14 @@ pub struct PanelOptions {
     /// The leader key (a key name, see `keymap`).
     pub leader: String,
 
-    /// Commands of the host (tabs, a properties pane, ...) added to the keymap; the panel
+    /// Commands of the host (tabs, a properties pane, ...) added to the keymap; the browser
     /// returns `Outcome::Command(id)` when one runs.
     pub commands: keymap::Commands,
 }
 
-impl Default for PanelOptions {
+impl Default for BrowserOptions {
     fn default() -> Self {
-        PanelOptions {
+        BrowserOptions {
             hidden: true,
             git: true,
             columns: Columns::Off,
@@ -87,7 +87,7 @@ pub enum Outcome {
     /// The user chose a file to open.
     Open(PathBuf),
 
-    /// The user asked to leave the panel (Esc, `q`).
+    /// The user asked to leave the browser (Esc, `q`).
     Close,
 
     /// A file or (`true`) folder was created.
@@ -109,7 +109,7 @@ pub enum Outcome {
     /// The user asked for the keys help: the host shows `ui::components::help::Help`.
     Help,
 
-    /// A command the panel does not own (a host registered it in `PanelOptions::commands`): the host runs it.
+    /// A command the browser does not own (a host registered it in `BrowserOptions::commands`): the host runs it.
     Command(&'static str),
 
     /// Rename these paths together by editing their names in a text editor.
@@ -194,7 +194,7 @@ pub(super) enum BookmarkOp {
     Delete,
 }
 
-/// What the panel is waiting for: a normal key, a bookmark key, typed text or a confirmation.
+/// What the browser is waiting for: a normal key, a bookmark key, typed text or a confirmation.
 pub(super) enum Mode {
     Normal,
     Bookmark(BookmarkOp),

@@ -71,7 +71,7 @@ pub(super) struct Clip {
     pub(super) cut: bool,
 }
 
-impl Panel {
+impl Browser {
     /// Paste the clipboard into the folder under the cursor. Small pastes happen at
     /// once; big ones (over `background_bytes`) run on a thread with a progress line
     /// in the footer, and Esc cancels them.

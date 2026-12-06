@@ -5,7 +5,7 @@ use super::*;
 /// The fewest cells a name keeps before the size and time columns drop, so a sidebar shows names only.
 const NAME_BEFORE_COLUMNS: u16 = 20;
 
-impl Panel {
+impl Browser {
     /// The git letter and kind to show for a row, if it has a change.
     pub(super) fn git_state(&self, row: &Row) -> Option<(char, Kind)> {
         let (repo, status) = self.git.as_ref()?;
@@ -129,7 +129,7 @@ impl Panel {
         }
     }
 
-    /// Draw the panel in `area`; `focused` colors the border like any focused pane.
+    /// Draw the browser in `area`; `focused` colors the border like any focused pane.
     pub fn render(&mut self, area: Rect, buf: &mut Buffer, cx: &ui::Context, focused: bool) {
         let theme = cx.theme;
         self.poll_job();
@@ -164,7 +164,7 @@ impl Panel {
             }
         }
 
-        // The list is taken out so the rows can read the panel while it scrolls. The folders above the
+        // The list is taken out so the rows can read the browser while it scrolls. The folders above the
         // top row stay pinned at the top while scrolling (the table's tree), so the path is never lost.
         let mut list = std::mem::take(&mut self.list);
         let sizes = &self.dir_sizes;

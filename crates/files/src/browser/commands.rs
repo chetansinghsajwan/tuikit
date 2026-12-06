@@ -1,4 +1,4 @@
-//! The commands of every domain of the file panel, in the order the help lists them.
+//! The commands of every domain of the file browser, in the order the help lists them.
 
 use keymap::Command;
 

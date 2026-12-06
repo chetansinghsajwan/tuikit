@@ -1,4 +1,4 @@
-//! The default keys of the file panel's commands.
+//! The default keys of the file browser's commands.
 
 use keymap::Binding;
 

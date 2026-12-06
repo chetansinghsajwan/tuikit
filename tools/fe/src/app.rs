@@ -1,9 +1,9 @@
-//! The standalone explorer: tabs of the shared `Panel`, a preview and properties pane, and the
+//! The standalone explorer: tabs of the shared `Browser`, a preview and properties pane, and the
 //! //! hand-offs to the editor, `pick` and the system opener.
 
 use app::{Host, Navigable, Request, Tabbed, with_overlay, with_suspended};
 use files::meta::{self, DirSize, Meta};
-use files::{Outcome, Panel, PanelOptions, Search, ops};
+use files::{Browser, BrowserOptions, Outcome, Search, ops};
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::Event;
 use ratatui::layout::Rect;
@@ -33,9 +33,9 @@ struct Preview {
 }
 
 /// The state of the running explorer: its tabs, the preview cache and the properties pane.
-pub struct FileExplorer {
+pub struct App {
     opts: Options,
-    tabs: ui::components::tabs::Tabs<Panel>,
+    tabs: ui::components::tabs::Tabs<Browser>,
     preview: Option<Preview>,
     scroll: ui::core::PreviewScroll,
     show_meta: bool,
@@ -46,16 +46,16 @@ pub struct FileExplorer {
     shown: Option<(u64, bool)>,
 }
 
-impl app::App for FileExplorer {
+impl app::App for App {
     type Args = Options;
     type Error = io::Error;
 
     /// Opens the explorer on the folder of `opts`.
-    fn init(opts: Options) -> io::Result<FileExplorer> {
+    fn init(opts: Options) -> io::Result<App> {
         let dir = opts.dir.canonicalize()?;
-        let panel_opts = panel_opts(&opts);
-        Ok(FileExplorer {
-            tabs: ui::components::tabs::Tabs::new(Panel::new(dir, panel_opts)),
+        let browser_opts = browser_opts(&opts);
+        Ok(App {
+            tabs: ui::components::tabs::Tabs::new(Browser::new(dir, browser_opts)),
             preview: None,
             scroll: Default::default(),
             show_meta: true,
@@ -120,19 +120,19 @@ impl app::App for FileExplorer {
         self.tabs.active().captures_input(ev)
     }
 
-    /// The panel's own keys while it captures them.
+    /// The browser's own keys while it captures them.
     fn on_event(&mut self, ev: &Event, host: &mut dyn Host) -> Request {
         if self.tabs.active().captures_input(ev) {
-            let command = self.panel().handle_captured(ev);
+            let command = self.browser().handle_captured(ev);
             return self.carry_out(command, host);
         }
         Request::None
     }
 
-    /// The panel's commands run on the panel, the app's own (tabs, properties) here.
+    /// The browser's commands run on the browser, the app's own (tabs, properties) here.
     fn run_command(&mut self, id: &'static str, host: &mut dyn Host) -> Request {
         if files::keys::is_own_command(id) {
-            let command = self.panel().run(id);
+            let command = self.browser().run(id);
             self.carry_out(command, host)
         } else {
             self.command(id);
@@ -141,17 +141,17 @@ impl app::App for FileExplorer {
     }
 
     fn on_keypress(&mut self) {
-        self.panel().clear_message();
+        self.browser().clear_message();
     }
 
     fn on_unbound_keys(&mut self, keys: &str) {
-        self.panel().notify(format!("{keys} is not bound"), true);
+        self.browser().notify(format!("{keys} is not bound"), true);
     }
 
-    /// Lets the panel finish background work, and says when a folder count moved.
+    /// Lets the browser finish background work, and says when a folder count moved.
     fn on_tick(&mut self) -> bool {
         let props = self.dirsize.as_ref().map(DirSize::state) != self.shown;
-        self.panel().tick() || props
+        self.browser().tick() || props
     }
 
     fn navigable(&mut self) -> Option<&mut dyn Navigable> {
@@ -167,8 +167,8 @@ impl app::App for FileExplorer {
     }
 }
 
-/// The explorer's tabs are panels the user opens and closes.
-impl Tabbed for FileExplorer {
+/// The explorer's tabs are browsers the user opens and closes.
+impl Tabbed for App {
     fn tab_next(&mut self) {
         self.tabs.select_next();
     }
@@ -186,13 +186,13 @@ impl Tabbed for FileExplorer {
     }
 
     fn tab_open(&mut self) {
-        let root = self.panel().root().to_path_buf();
-        self.tabs.open_tab(Panel::new(root, panel_opts(&self.opts)));
+        let root = self.browser().root().to_path_buf();
+        self.tabs.open_tab(Browser::new(root, browser_opts(&self.opts)));
     }
 
     fn tab_reopen(&mut self) {
         if !self.tabs.reopen_tab() {
-            self.panel().notify("no closed tab to reopen", false);
+            self.browser().notify("no closed tab to reopen", false);
         }
     }
 
@@ -206,24 +206,24 @@ impl Tabbed for FileExplorer {
 
     fn tab_close(&mut self) {
         if !self.tabs.close_tab() {
-            self.panel().notify("this is the last tab (q quits)", false);
+            self.browser().notify("this is the last tab (q quits)", false);
         }
     }
 }
 
-impl FileExplorer {
-    /// The panel of the active tab.
-    fn panel(&mut self) -> &mut Panel {
+impl App {
+    /// The browser of the active tab.
+    fn browser(&mut self) -> &mut Browser {
         self.tabs.active_mut()
     }
 
-    /// Carries out what the panel asked for: open, search, rename, close or a command.
+    /// Carries out what the browser asked for: open, search, rename, close or a command.
     fn carry_out(&mut self, outcome: Outcome, host: &mut dyn Host) -> Request {
         match outcome {
             Outcome::Open(path) => {
                 if let Some(file) = &self.opts.chooser_file {
                     if let Err(e) = fs::write(file, path.as_os_str().as_encoded_bytes()) {
-                        self.panel().notify(e.to_string(), true);
+                        self.browser().notify(e.to_string(), true);
                         return Request::None;
                     }
                     return Request::Quit;
@@ -231,7 +231,7 @@ impl FileExplorer {
                 let result =
                     with_suspended(host, || open(&path)).unwrap_or_else(|e| Err(e.to_string()));
                 self.show_failure(result);
-                self.panel().refresh();
+                self.browser().refresh();
             }
             Outcome::Close => {
                 if !self.tabs.close_tab() {
@@ -239,30 +239,30 @@ impl FileExplorer {
                 }
             }
             Outcome::Search(kind) => {
-                let root = self.panel().root().to_path_buf();
+                let root = self.browser().root().to_path_buf();
                 if let Ok(Some(found)) = with_overlay(host, || search(&kind, &root)) {
-                    self.panel().reveal(&found);
+                    self.browser().reveal(&found);
                 }
             }
             Outcome::BulkRename(paths) => {
-                let root = self.panel().root().to_path_buf();
+                let root = self.browser().root().to_path_buf();
                 let result = with_suspended(host, || bulk_rename(&root, &paths))
                     .unwrap_or_else(|e| Err(e.to_string()));
-                self.panel().clear_marks();
-                self.panel().refresh();
+                self.browser().clear_marks();
+                self.browser().refresh();
                 match result {
-                    Ok(n) => self.panel().notify(
+                    Ok(n) => self.browser().notify(
                         format!("renamed {n} item{}", if n == 1 { "" } else { "s" }),
                         false,
                     ),
-                    Err(e) => self.panel().notify(e, true),
+                    Err(e) => self.browser().notify(e, true),
                 }
             }
             Outcome::OpenWith(path, cmd) => {
                 let result = with_suspended(host, || utils::open::with_command(&cmd, &path))
                     .unwrap_or_else(|e| Err(e.to_string()));
                 self.show_failure(result);
-                self.panel().refresh();
+                self.browser().refresh();
             }
             Outcome::Command(id) => self.command(id),
             Outcome::Help => return Request::Help,
@@ -279,10 +279,10 @@ impl FileExplorer {
         }
     }
 
-    /// Shows a failure from an external command as an error notice on the panel.
+    /// Shows a failure from an external command as an error notice on the browser.
     fn show_failure(&mut self, result: Result<(), String>) {
         if let Err(e) = result {
-            self.panel().notify(e, true);
+            self.browser().notify(e, true);
         }
     }
 
@@ -320,7 +320,7 @@ impl FileExplorer {
             return;
         }
 
-        let raw_tables = self.panel().preview_view().raw_tables;
+        let raw_tables = self.browser().preview_view().raw_tables;
         let key = (path.clone(), inner.width, inner.height, raw_tables);
         if self.preview.as_ref().is_none_or(|p| p.key != key) {
             // A file is drawn whole (up to `pv::SCROLLABLE_LINES`) so the pane can scroll; a folder is fitted to the pane.
@@ -331,7 +331,7 @@ impl FileExplorer {
                 focus: None,
             };
             let lines =
-                pv::preview(pv::Source::Path(&path), cx, &opts, self.panel().preview_view())
+                pv::preview(pv::Source::Path(&path), cx, &opts, self.browser().preview_view())
                     .map(|made| made.lines)
                     .map_err(|e| e.to_string());
             if self.preview.as_ref().is_none_or(|p| p.key.0 != key.0) {
@@ -423,7 +423,7 @@ fn bulk_rename(root: &Path, paths: &[PathBuf]) -> Result<usize, String> {
     Ok(moves.len())
 }
 
-impl FileExplorer {
+impl App {
     /// Draw the properties pane at the bottom of `area`; returns what is left for the preview.
     fn render_meta(
         &mut self,
@@ -463,13 +463,13 @@ impl FileExplorer {
     }
 }
 
-/// The panel options of a tab: the standalone app's columns. The runner owns the keys, so the
-/// panel's own keymap stays empty of host commands.
-fn panel_opts(o: &Options) -> PanelOptions {
-    PanelOptions {
+/// The browser options of a tab: the standalone app's columns. The runner owns the keys, so the
+/// browser's own keymap stays empty of host commands.
+fn browser_opts(o: &Options) -> BrowserOptions {
+    BrowserOptions {
         hidden: o.hidden,
         git: o.git,
         columns: files::Columns::Full,
-        ..PanelOptions::default()
+        ..BrowserOptions::default()
     }
 }

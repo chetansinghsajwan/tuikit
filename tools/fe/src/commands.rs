@@ -2,7 +2,7 @@
 
 use keymap::Command;
 
-/// The standalone app's own commands, registered next to the panel's. The tabs come from the runner.
+/// The standalone app's own commands, registered next to the browser's. The tabs come from the runner.
 pub(crate) const COMMANDS: &[Command] = &[Command {
     id: "view.meta",
     name: "properties",

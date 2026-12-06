@@ -2,7 +2,7 @@
 
 use super::*;
 
-impl Panel {
+impl Browser {
     /// Runs one of this domain's commands by id.
     pub(super) fn run_bookmark_command(&mut self, id: &str) -> Outcome {
         match id {

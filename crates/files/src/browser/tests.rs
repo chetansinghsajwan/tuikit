@@ -1,4 +1,4 @@
-//! Tests for the panel: tree building, navigation, prompts, paste and drawing.
+//! Tests for the browser: tree building, navigation, prompts, paste and drawing.
 
 use super::*;
 use ratatui::crossterm::event::KeyModifiers;
@@ -19,13 +19,13 @@ fn tree(name: &str) -> PathBuf {
     d.canonicalize().unwrap()
 }
 
-/// A plain key press with no modifiers, as the panel receives it.
+/// A plain key press with no modifiers, as the browser receives it.
 fn key(c: KeyCode) -> Event {
     Event::Key(KeyEvent::new(c, KeyModifiers::NONE))
 }
 
 /// Type a leader sequence: the leader key, then each key of `seq`.
-fn leader(p: &mut Panel, seq: &str) {
+fn leader(p: &mut Browser, seq: &str) {
     p.handle_event(&key(KeyCode::Char(' ')));
     for c in seq.chars() {
         p.handle_event(&key(KeyCode::Char(c)));
@@ -33,16 +33,16 @@ fn leader(p: &mut Panel, seq: &str) {
 }
 
 /// The row names as an indented list, to compare whole trees at a glance.
-fn names(p: &Panel) -> Vec<String> {
+fn names(p: &Browser) -> Vec<String> {
     p.rows.iter().map(|r| format!("{}{}", "  ".repeat(r.depth.into()), r.name)).collect()
 }
 
-/// A panel over `d` with git, bookmarks and background pastes off, so tests are predictable.
-fn panel(d: &Path) -> Panel {
+/// A browser over `d` with git, bookmarks and background pastes off, so tests are predictable.
+fn browser(d: &Path) -> Browser {
     let _ = config::init_default();
-    Panel::new(
+    Browser::new(
         d,
-        PanelOptions {
+        BrowserOptions {
             hidden: false,
             git: false,
             columns: Columns::Off,
@@ -82,9 +82,9 @@ fn a_folder_with_several_kinds_of_change_shows_a_sign_for_each_in_a_fixed_order(
     fs::remove_file(d.join("src/b.rs")).unwrap();
     fs::write(d.join("src/c.rs"), "new\n").unwrap();
     let d = d.canonicalize().unwrap();
-    let p = &mut Panel::new(
+    let p = &mut Browser::new(
         &d,
-        PanelOptions {
+        BrowserOptions {
             hidden: false,
             git: true,
             columns: Columns::Off,
@@ -107,7 +107,7 @@ fn a_folder_with_several_kinds_of_change_shows_a_sign_for_each_in_a_fixed_order(
 }
 
 /// The scope the cursor is in, as the table works it out for the highlighted indent guide.
-fn active_scope(p: &Panel) -> Option<ui::components::tree::Scope> {
+fn active_scope(p: &Browser) -> Option<ui::components::tree::Scope> {
     let depths: Vec<usize> = p.rows.iter().map(|r| usize::from(r.depth)).collect();
     ui::components::tree::active_scope(&depths, p.list.cursor())
 }
@@ -115,9 +115,9 @@ fn active_scope(p: &Panel) -> Option<ui::components::tree::Scope> {
 #[test]
 fn the_active_indent_guide_is_the_scope_the_cursor_is_in() {
     let d = tree("guide");
-    let mut p = panel(&d);
+    let mut p = browser(&d);
     p.reveal(&d.join("src/deep/inner.txt"));
-    let at = |p: &Panel, name: &str| p.rows.iter().position(|r| r.name == name).unwrap();
+    let at = |p: &Browser, name: &str| p.rows.iter().position(|r| r.name == name).unwrap();
     let (src, deep) = (at(&p, "src"), at(&p, "deep"));
     // On a file: the folder that holds it, from the folder row to the end of its contents.
     let s = active_scope(&p).unwrap();
@@ -135,7 +135,7 @@ fn wanted_width_fits_the_longest_name_on_screen() {
     let d = tree("wanted");
     let long = "a-name-that-is-forty-characters-long.txt";
     fs::write(d.join(long), "x").unwrap();
-    let mut p = panel(&d);
+    let mut p = browser(&d);
     let theme = Theme::default();
     let mut buf = Buffer::empty(Rect::new(0, 0, 30, 12));
     p.render(Rect::new(0, 0, 30, 12), &mut buf, &ui::Context::new(&theme), true);
@@ -153,13 +153,13 @@ fn wanted_width_fits_the_longest_name_on_screen() {
 
 #[test]
 fn lists_dirs_first_and_hides_dotfiles() {
-    let p = panel(&tree("list"));
+    let p = browser(&tree("list"));
     assert_eq!(names(&p), vec!["docs", "src", "README.md"]);
 }
 
 #[test]
 fn expand_collapse_and_left_navigation() {
-    let mut p = panel(&tree("expand"));
+    let mut p = browser(&tree("expand"));
     p.handle_event(&key(KeyCode::Down)); // src
     p.handle_event(&key(KeyCode::Right));
     assert_eq!(names(&p), vec!["docs", "src", "  deep", "  main.rs", "README.md"]);
@@ -178,7 +178,7 @@ fn expand_collapse_and_left_navigation() {
 #[test]
 fn enter_opens_files_and_toggles_hidden() {
     let d = tree("open");
-    let mut p = panel(&d);
+    let mut p = browser(&d);
     p.handle_event(&key(KeyCode::Char('G'))); // README.md
     assert_eq!(p.handle_event(&key(KeyCode::Enter)), Outcome::Open(d.join("README.md")));
     p.handle_event(&key(KeyCode::Char('.')));
@@ -191,7 +191,7 @@ fn enter_opens_files_and_toggles_hidden() {
 #[test]
 fn reveal_expands_to_the_file_and_refresh_keeps_the_cursor() {
     let d = tree("reveal");
-    let mut p = panel(&d);
+    let mut p = browser(&d);
     p.reveal(&d.join("src/deep/inner.txt"));
     assert_eq!(p.current().unwrap(), d.join("src/deep/inner.txt"));
     fs::write(d.join("src/zzz.txt"), "z").unwrap();
@@ -212,7 +212,7 @@ fn reveal_expands_to_the_file_and_refresh_keeps_the_cursor() {
 #[test]
 fn pasting_a_path_without_a_name_reports_it_was_skipped() {
     let d = tree("noname");
-    let mut p = panel(&d);
+    let mut p = browser(&d);
     p.clip = Some(Clip { paths: vec![PathBuf::from("/"), d.join("README.md")], cut: false });
     cursor_on(&mut p, "docs");
     p.handle_event(&key(KeyCode::Char('p')));
@@ -238,7 +238,10 @@ fn a_failing_git_status_shows_a_notice() {
 
     // A corrupt index makes the status fail.
     fs::write(d.join(".git/index"), "not an index").unwrap();
-    let p = Panel::new(&d, PanelOptions { git: true, bookmarks: None, ..PanelOptions::default() });
+    let p = Browser::new(
+        &d,
+        BrowserOptions { git: true, bookmarks: None, ..BrowserOptions::default() },
+    );
     assert!(
         p.message.as_ref().is_some_and(|n| n.is_error && n.text.contains("git status failed")),
         "{:?}",
@@ -270,7 +273,7 @@ fn respects_gitignore_and_shows_git_state() {
     fs::write(d.join("README.md"), "changed").unwrap();
     fs::write(d.join("src/new.rs"), "n").unwrap();
 
-    let mut p = Panel::new(&d, PanelOptions::default());
+    let mut p = Browser::new(&d, BrowserOptions::default());
     assert!(
         !names(&p).contains(&"docs".to_string()),
         "gitignored folder is hidden: {:?}",
@@ -302,7 +305,7 @@ fn renders_a_pane_with_the_root_name_and_scrolls() {
     for i in 0..30 {
         fs::write(d.join(format!("file{i:02}.txt")), "x").unwrap();
     }
-    let mut p = panel(&d);
+    let mut p = browser(&d);
     let area = Rect::new(0, 0, 30, 8);
     let mut buf = Buffer::empty(area);
     p.render(area, &mut buf, &ui::Context::new(&Theme::default()), true);
@@ -320,14 +323,14 @@ fn renders_a_pane_with_the_root_name_and_scrolls() {
 }
 
 /// Type `s` into an open prompt, one key at a time.
-fn type_text(p: &mut Panel, s: &str) {
+fn type_text(p: &mut Browser, s: &str) {
     for c in s.chars() {
         p.handle_event(&key(KeyCode::Char(c)));
     }
 }
 
 /// Move the cursor to the row named `name`.
-fn cursor_on(p: &mut Panel, name: &str) {
+fn cursor_on(p: &mut Browser, name: &str) {
     let i = p
         .rows
         .iter()
@@ -339,7 +342,7 @@ fn cursor_on(p: &mut Panel, name: &str) {
 #[test]
 fn a_creates_in_the_folder_under_the_cursor_and_reports_it() {
     let d = tree("create");
-    let mut p = panel(&d);
+    let mut p = browser(&d);
     cursor_on(&mut p, "src");
     p.handle_event(&key(KeyCode::Char('a')));
     type_text(&mut p, "new.rs");
@@ -357,7 +360,7 @@ fn a_creates_in_the_folder_under_the_cursor_and_reports_it() {
 #[test]
 fn creating_something_that_exists_shows_an_error_and_esc_cancels_the_prompt() {
     let d = tree("exists");
-    let mut p = panel(&d);
+    let mut p = browser(&d);
     cursor_on(&mut p, "README.md");
     p.handle_event(&key(KeyCode::Char('a')));
     type_text(&mut p, "README.md");
@@ -375,14 +378,14 @@ fn creating_something_that_exists_shows_an_error_and_esc_cancels_the_prompt() {
     assert_eq!(p.handle_event(&key(KeyCode::Esc)), Outcome::None);
     assert!(matches!(p.mode, Mode::Normal));
     assert!(!d.join("abc").exists());
-    // Esc in normal mode still closes the panel.
+    // Esc in normal mode still closes the browser.
     assert_eq!(p.handle_event(&key(KeyCode::Esc)), Outcome::Close);
 }
 
 #[test]
 fn r_renames_with_the_name_prefilled_and_keeps_folders_open() {
     let d = tree("rename");
-    let mut p = panel(&d);
+    let mut p = browser(&d);
     cursor_on(&mut p, "src");
     p.handle_event(&key(KeyCode::Right)); // open src
     cursor_on(&mut p, "src");
@@ -403,7 +406,7 @@ fn r_renames_with_the_name_prefilled_and_keeps_folders_open() {
 #[test]
 fn d_asks_first_and_deletes_the_marked_items_only_when_pressed_again() {
     let d = tree("delete");
-    let mut p = panel(&d);
+    let mut p = browser(&d);
     cursor_on(&mut p, "docs");
     p.handle_event(&key(KeyCode::Tab)); // mark docs, cursor moves down
     cursor_on(&mut p, "README.md");
@@ -423,7 +426,7 @@ fn d_asks_first_and_deletes_the_marked_items_only_when_pressed_again() {
 #[test]
 fn y_then_p_copies_and_x_then_p_moves_with_unique_names() {
     let d = tree("paste");
-    let mut p = panel(&d);
+    let mut p = browser(&d);
     // Copy README.md into docs/, twice: the second one gets a new name.
     cursor_on(&mut p, "README.md");
     p.handle_event(&key(KeyCode::Char('y')));
@@ -456,9 +459,9 @@ fn y_then_p_copies_and_x_then_p_moves_with_unique_names() {
 #[test]
 fn footer_shows_the_prompt_and_messages_in_the_render() {
     let d = tree("footer");
-    let mut p = panel(&d);
+    let mut p = browser(&d);
     let area = Rect::new(0, 0, 40, 8);
-    let draw = |p: &mut Panel| {
+    let draw = |p: &mut Browser| {
         let mut b = Buffer::empty(area);
         p.render(area, &mut b, &ui::Context::new(&Theme::default()), true);
         (0..8)
@@ -481,7 +484,7 @@ fn footer_shows_the_prompt_and_messages_in_the_render() {
 #[test]
 fn bookmarks_save_jump_and_delete() {
     let d = tree("bookmarks");
-    let mut p = panel(&d);
+    let mut p = browser(&d);
     leader(&mut p, "bs");
     p.handle_event(&key(KeyCode::Char('a'))); // bookmark a = docs
     leader(&mut p, "bj");
@@ -505,9 +508,9 @@ fn columns_show_size_and_time_for_files_when_wide() {
     let _ = config::init_default();
     let d = tree("columns");
     std::fs::write(d.join("README.md"), vec![b'x'; 2048]).unwrap();
-    let mut p = Panel::new(
+    let mut p = Browser::new(
         &d,
-        PanelOptions {
+        BrowserOptions {
             hidden: false,
             git: false,
             columns: Columns::SizeTime,
@@ -537,9 +540,9 @@ fn linemodes_cycle_and_show_permissions_and_folder_sizes() {
     let _ = config::init_default();
     let d = tree("linemodes");
     std::fs::write(d.join("src/main.rs"), vec![b'x'; 3000]).unwrap();
-    let mut p = Panel::new(
+    let mut p = Browser::new(
         &d,
-        PanelOptions {
+        BrowserOptions {
             hidden: false,
             git: false,
             columns: Columns::SizeTime,
@@ -550,7 +553,7 @@ fn linemodes_cycle_and_show_permissions_and_folder_sizes() {
         },
     );
     let area = Rect::new(0, 0, 70, 8);
-    let draw = |p: &mut Panel| {
+    let draw = |p: &mut Browser| {
         let mut buf = Buffer::empty(area);
         p.render(area, &mut buf, &ui::Context::new(&Theme::default()), true);
         (0..8)
@@ -584,9 +587,9 @@ fn a_big_paste_runs_in_the_background_and_reports_when_done() {
     let _ = config::init_default();
     let d = tree("bgpaste");
     std::fs::write(d.join("big.bin"), vec![7u8; 3 << 20]).unwrap();
-    let mut p = Panel::new(
+    let mut p = Browser::new(
         &d,
-        PanelOptions {
+        BrowserOptions {
             hidden: false,
             git: false,
             columns: Columns::Off,
@@ -596,7 +599,7 @@ fn a_big_paste_runs_in_the_background_and_reports_when_done() {
             commands: keymap::Commands::default(),
         },
     );
-    let find = |p: &mut Panel, name: &str| {
+    let find = |p: &mut Browser, name: &str| {
         let rows = p.rows.iter().position(|r| r.name == name).unwrap();
         p.list.set_cursor(rows);
     };
@@ -637,7 +640,7 @@ fn a_big_paste_runs_in_the_background_and_reports_when_done() {
 #[test]
 fn the_leader_opens_a_menu_and_space_no_longer_toggles_folders() {
     let d = tree("leader");
-    let mut p = panel(&d);
+    let mut p = browser(&d);
     assert!(p.menu().is_none());
     p.handle_event(&key(KeyCode::Char(' ')));
     let menu = p.menu().expect("the leader starts a sequence");
@@ -679,9 +682,9 @@ fn the_leader_opens_a_menu_and_space_no_longer_toggles_folders() {
         &[keymap::Command { id: "tab.new", name: "new tab", desc: "x", basic: false }],
         &[keymap::Binding { id: "tab.new", keys: &["leader t n"] }],
     );
-    let mut p = Panel::new(
+    let mut p = Browser::new(
         &d,
-        PanelOptions {
+        BrowserOptions {
             hidden: false,
             git: false,
             columns: Columns::Off,
@@ -703,7 +706,7 @@ fn scrolling_keeps_the_parent_folders_pinned_at_the_top() {
     for i in 0..30 {
         std::fs::write(d.join(format!("src/deep/er/f{i:02}.txt")), "x").unwrap();
     }
-    let mut p = panel(&d);
+    let mut p = browser(&d);
     p.reveal(&d.join("src/deep/er/f29.txt"));
     let area = Rect::new(0, 0, 40, 8);
     let mut buf = Buffer::empty(area);
