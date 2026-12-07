@@ -1,8 +1,9 @@
 //! Opening a file with another program.
 
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
 
+use crate::file::is_text;
 use crate::shell::quote;
 
 /// The editor named by `$EDITOR`. It is an error when it is unset or empty: no editor is
@@ -35,6 +36,55 @@ pub fn with_command(command: &str, path: &Path) -> Result<(), String> {
             Err(format!("{command}: {e}"))
         }
     }
+}
+
+/// A way to open a path: a name to show and the command that does it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Opener {
+    pub name: String,
+    pub command: String,
+}
+
+/// The ways to open a path that need no typing: the editor, when `$EDITOR` is set, and the system
+/// opener.
+pub fn openers() -> Vec<Opener> {
+    let mut openers = Vec::new();
+
+    if let Ok(editor) = editor() {
+        openers.push(Opener { name: format!("editor ({editor})"), command: editor });
+    }
+
+    let opener = system_opener();
+    openers.push(Opener { name: format!("system opener ({opener})"), command: opener.to_string() });
+    openers
+}
+
+/// The program that opens a path the way the desktop does: `open` on macOS, `xdg-open` elsewhere.
+pub fn system_opener() -> &'static str {
+    if cfg!(target_os = "macos") { "open" } else { "xdg-open" }
+}
+
+/// Opens `path` the way a person expects: a text file in `$EDITOR` (waits for it to close),
+/// anything else in the system opener (does not wait).
+pub fn auto(path: &Path) -> Result<(), String> {
+    if !path.exists() {
+        return Err(format!("{} does not exist", path.display()));
+    }
+
+    if is_text(path) {
+        return with_command(&editor()?, path);
+    }
+
+    let opener = system_opener();
+    log::info!("opening {} with {opener}", path.display());
+    Command::new(opener)
+        .arg(path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("{opener}: {e}"))
 }
 
 #[cfg(test)]

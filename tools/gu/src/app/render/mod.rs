@@ -147,8 +147,22 @@ impl App {
 
     /// The popup over everything else (the runner draws the menu and the help above it).
     pub(super) fn render_overlays(&mut self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
-        if let Mode::Popup(p) = &self.mode {
-            p.render(area, buf, cx);
+        match &self.mode {
+            Mode::Popup(p) => p.render(area, buf, cx),
+            Mode::Prompt(kind, input) => {
+                let Some(title) = kind.popup_title() else { return };
+                ui::components::prompt::popup(cx, title, input, area, buf);
+
+                // The names to pick from sit above the popup.
+                if matches!(kind, PromptKind::SwitchTo) {
+                    let rect = ui::components::prompt::popup_rect(cx, input, area);
+                    self.suggest.render(cx, rect, buf);
+                }
+            }
+            Mode::Normal | Mode::Confirm(_) => {}
         }
+
+        // The commit message typed in the files panel.
+        self.files.render_overlay(area, buf, cx);
     }
 }

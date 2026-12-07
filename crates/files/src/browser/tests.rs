@@ -745,3 +745,40 @@ fn scrolling_keeps_the_parent_folders_pinned_at_the_top() {
         .collect();
     assert!(text[1].contains("docs"), "{text:#?}");
 }
+
+#[test]
+fn open_with_lists_the_openers_and_the_last_row_asks_for_a_command() {
+    let d = tree("open-with");
+    let mut p = browser(&d);
+    cursor_on(&mut p, "README.md");
+    let theme = Theme::default();
+    let cx = ui::Context::still(&theme);
+    let area = Rect::new(0, 0, 60, 20);
+    let shown = |p: &Browser| {
+        let mut b = Buffer::empty(area);
+        p.render_overlay(area, &mut b, &cx);
+        (0..area.height)
+            .flat_map(|y| (0..area.width).map(move |x| (x, y)))
+            .map(|(x, y)| b[(x, y)].symbol().to_string())
+            .collect::<String>()
+    };
+
+    // The first row is picked with its number: the system opener is always there.
+    p.run("item.open_with");
+    let list = shown(&p);
+    assert!(list.contains("open with") && list.contains("other command"), "{list}");
+    let system = utils::open::openers().len();
+    let got = p.handle_event(&key(KeyCode::Char(char::from(b'0' + system as u8))));
+    assert_eq!(got, Outcome::OpenWith(d.join("README.md"), utils::open::system_opener().into()));
+
+    // The last row opens the prompt for a command to type, and Enter sends it.
+    p.run("item.open_with");
+    p.handle_event(&key(KeyCode::Char(char::from(b'1' + system as u8))));
+    assert!(p.is_typing());
+    type_text(&mut p, "less");
+    assert_eq!(
+        p.handle_event(&key(KeyCode::Enter)),
+        Outcome::OpenWith(d.join("README.md"), "less".into())
+    );
+    assert!(!p.is_busy());
+}

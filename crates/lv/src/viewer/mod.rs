@@ -33,7 +33,7 @@ enum Mode {
     Prompt(Ask, Input),
 }
 
-/// What a text typed in the footer is for.
+/// What a typed text is for: the search in the footer, the others in a popup.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Ask {
     Search,
@@ -44,14 +44,15 @@ enum Ask {
 }
 
 impl Ask {
-    /// The text shown before what is typed.
-    fn label(self) -> &'static str {
+    /// The title of the popup that asks this, or `None` for the search, which stays in the footer
+    /// because the matches change as you type.
+    fn popup_title(self) -> Option<&'static str> {
         match self {
-            Ask::Search => "/",
-            Ask::RelativeAt => "relative to: ",
-            Ask::Zone => "time zone: ",
-            Ask::GoSerial => "go to serial number: ",
-            Ask::GoTime => "go to time: ",
+            Ask::Search => None,
+            Ask::RelativeAt => Some("relative to"),
+            Ask::Zone => Some("time zone"),
+            Ask::GoSerial => Some("go to serial number"),
+            Ask::GoTime => Some("go to time"),
         }
     }
 }
@@ -303,12 +304,12 @@ impl Viewer {
         }
     }
 
-    /// Opens the footer prompt for `ask`, with `text` to start from.
+    /// Opens the prompt for `ask`, with `text` to start from.
     fn ask(&mut self, ask: Ask, text: String) {
         self.mode = Mode::Prompt(ask, Input::new(text));
     }
 
-    /// Feeds a key to the footer prompt.
+    /// Feeds a key to the prompt.
     fn typing(&mut self, ev: &ratatui::crossterm::event::Event) -> Request {
         let Mode::Prompt(ask, mut input) = std::mem::replace(&mut self.mode, Mode::Normal) else {
             return Request::None;
@@ -390,6 +391,7 @@ impl App for Viewer {
         let body = Rect { height: area.height - 1, ..area };
         self.draw_body(cx, body, buf);
         self.draw_footer(cx, footer, buf);
+        self.draw_prompt_popup(cx, area, buf);
     }
 
     /// A search being typed: the keys are the prompt's.

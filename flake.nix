@@ -36,6 +36,7 @@
       lv = "tuikit-lv-cli";
       nu = "tuikit-nu";
       mdexport = "tuikit-mdexport";
+      op = "tuikit-op";
     };
 
     # The part of this repo a build needs, so editing anything else (nix files, docs)

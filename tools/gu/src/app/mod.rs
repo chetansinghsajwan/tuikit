@@ -314,19 +314,12 @@ impl App {
             Outcome::Help => Request::Help,
             Outcome::Edit(path) => {
                 log::info!("edits {}", path.display());
-                let ok = app::with_suspended(host, || {
-                    let editor = std::env::var("VISUAL")
-                        .or_else(|_| std::env::var("EDITOR"))
-                        .unwrap_or_else(|_| "vi".into());
-                    std::process::Command::new("sh")
-                        .arg("-c")
-                        .arg(format!("{editor} {}", utils::shell::quote(&path.to_string_lossy())))
-                        .status()
-                        .map(|s| s.success())
-                        .unwrap_or(false)
+                let result = app::with_suspended(host, || {
+                    utils::open::editor()
+                        .and_then(|editor| utils::open::with_command(&editor, &path))
                 })
-                .unwrap_or(false);
-                self.edited(ok);
+                .unwrap_or_else(|e| Err(e.to_string()));
+                self.edited(result);
                 Request::None
             }
         }

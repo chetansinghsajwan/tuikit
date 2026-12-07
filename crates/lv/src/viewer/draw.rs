@@ -249,14 +249,22 @@ impl Viewer {
             .render(cx, rows, buf);
     }
 
+    /// The popup of the prompt being typed, over the whole screen; the search has none.
+    pub(super) fn draw_prompt_popup(&self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
+        let Mode::Prompt(ask, input) = &self.mode else { return };
+        let Some(title) = ask.popup_title() else { return };
+        ui::components::prompt::popup(cx, title, input, area, buf);
+    }
+
     /// The footer line: the search being typed, a message, or the hints.
     pub(super) fn draw_footer(&self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         let footer = match &self.mode {
-            Mode::Prompt(ask, input) => Footer::Prompt {
-                label: ask.label(),
+            Mode::Prompt(super::Ask::Search, input) => Footer::Prompt {
+                label: "/",
                 text: input.value().into(),
                 cursor: input.visual_cursor(),
             },
+            Mode::Prompt(..) => Footer::Hint(String::new()),
             Mode::Normal => match &self.message {
                 Some(notice) => Footer::Notice(notice),
                 None => Footer::Hint(

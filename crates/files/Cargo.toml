@@ -33,6 +33,7 @@ tuikit-git.workspace = true
 tuikit-keymap.workspace = true
 tuikit-pv.workspace = true
 tuikit-ui.workspace = true
+tuikit-utils.workspace = true
 
 [dev-dependencies]
 tuikit-config.workspace = true

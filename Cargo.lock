@@ -5814,6 +5814,7 @@ dependencies = [
  "tuikit-keymap",
  "tuikit-pv",
  "tuikit-ui",
+ "tuikit-utils",
 ]
 
 [[package]]
@@ -5945,6 +5946,15 @@ dependencies = [
  "objc2-foundation",
  "objc2-io-bluetooth",
  "zbus",
+]
+
+[[package]]
+name = "tuikit-op"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "tuikit-app",
+ "tuikit-utils",
 ]
 
 [[package]]

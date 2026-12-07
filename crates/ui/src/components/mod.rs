@@ -5,6 +5,9 @@
 //! memory, comes from the `Context` instead, so it is not threaded through each call and a test builds its
 //! own `Context` with a fresh `Motion` instead of sharing the process-wide one.
 
+/// The popup to pick one thing from a short list.
+pub mod choose;
+
 /// The footer line.
 pub mod footer;
 

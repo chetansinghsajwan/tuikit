@@ -1,0 +1,21 @@
+[package]
+name = "tuikit-op"
+description = "op: open a path in the editor or the system opener"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "op"
+doc-scrape-examples = true
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+tuikit-app.workspace = true
+tuikit-utils.workspace = true

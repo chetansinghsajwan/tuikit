@@ -128,10 +128,10 @@ impl App {
     }
 
     /// Call after the editor the host opened for `Outcome::Edit` returns.
-    pub fn edited(&mut self, ok: bool) {
+    pub fn edited(&mut self, result: Result<(), String>) {
         self.reload_all();
-        if !ok {
-            self.show_message("the editor exited with an error", true);
+        if let Err(e) = result {
+            self.show_message(e, true);
         }
     }
 

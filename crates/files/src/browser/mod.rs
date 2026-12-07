@@ -445,6 +445,7 @@ impl Browser {
     fn modal_key(&mut self, ev: &Event, key: &KeyEvent) -> Option<Outcome> {
         Some(match std::mem::replace(&mut self.mode, Mode::Normal) {
             Mode::Prompt(kind, input) => self.prompt_key(kind, input, ev),
+            Mode::Choose(path, choose, openers) => self.choose_key(path, choose, openers, key),
             Mode::Confirm(kind, targets) => self.confirm_key(kind, targets, key),
             Mode::Bookmark(op) => self.bookmark_key(op, key),
             Mode::Normal => return None,
@@ -537,6 +538,28 @@ impl Browser {
                 Outcome::None
             }
         }
+    }
+
+    /// A key while the ways to open a file are listed: a pick opens the file with it, and the last
+    /// row asks for a command to type.
+    fn choose_key(
+        &mut self,
+        path: PathBuf,
+        mut choose: ui::components::choose::Choose,
+        openers: Vec<utils::open::Opener>,
+        key: &KeyEvent,
+    ) -> Outcome {
+        use ui::components::choose::Choice;
+
+        match choose.key(key) {
+            Choice::Cancel => {}
+            Choice::Open => self.mode = Mode::Choose(path, choose, openers),
+            Choice::Picked(i) => match openers.get(i) {
+                Some(opener) => return Outcome::OpenWith(path, opener.command.clone()),
+                None => self.mode = Mode::Prompt(PromptKind::OpenWith(path), Input::default()),
+            },
+        }
+        Outcome::None
     }
 
     /// The key typed after a bookmark command: it is the bookmark's name, and the open operation

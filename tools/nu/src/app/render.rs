@@ -20,6 +20,11 @@ impl App {
             Focus::Bluetooth => self.details_bluetooth(right, buf, cx),
         }
         self.render_status(status, buf, cx);
+
+        if let Mode::Password(ssid, input) = &self.mode {
+            let title = format!("password for {ssid}");
+            ui::components::prompt::popup_secret(cx, &title, input, area, buf);
+        }
     }
 
     /// A pane with the list `rows` drawn in it: each entry is `(left, right, highlighted tint)`.
@@ -260,11 +265,7 @@ impl App {
         let theme = cx.theme;
         let _c = &theme.colors;
         let footer = match &self.mode {
-            Mode::Password(ssid, input) => Footer::Prompt {
-                label: &format!("password for {ssid}: "),
-                text: ui::components::footer::mask(input.value()),
-                cursor: input.visual_cursor(),
-            },
+            Mode::Password(..) => Footer::Hint(String::new()),
             Mode::ForgetWifi(ssid) => Footer::Question(format!("Forget {ssid}? (d again or y)")),
             Mode::ForgetDevice(_, name) => {
                 Footer::Question(format!("Forget {name}? (d again or y)"))

@@ -86,7 +86,7 @@ impl Browser {
         let theme = cx.theme;
         let c = &theme.colors;
         match &self.mode {
-            Mode::Prompt(..) => None,
+            Mode::Prompt(..) | Mode::Choose(..) => None,
             Mode::Confirm(kind, targets) => {
                 let what = if targets.len() == 1 {
                     targets[0]
@@ -128,12 +128,17 @@ impl Browser {
         }
     }
 
-    /// Draws what floats over the screen: the open prompt, as a popup centred in `area`. A host calls
+    /// Draws what floats over the screen: the open prompt or the list of ways to open a file, as a popup
+    /// centred in `area`. A host calls
     /// it after everything else is drawn, with the most room it has, so the popup is not cut to the
     /// browser's own pane.
     pub fn render_overlay(&self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
-        if let Mode::Prompt(kind, input) = &self.mode {
-            ui::components::prompt::popup(cx, Self::prompt_title(kind), input, area, buf);
+        match &self.mode {
+            Mode::Prompt(kind, input) => {
+                ui::components::prompt::popup(cx, Self::prompt_title(kind), input, area, buf);
+            }
+            Mode::Choose(_, choose, _) => choose.render(area, buf, cx),
+            Mode::Normal | Mode::Confirm(..) | Mode::Bookmark(_) => {}
         }
     }
 

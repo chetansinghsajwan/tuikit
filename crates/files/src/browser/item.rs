@@ -61,8 +61,12 @@ impl Browser {
             "item.paste" => return self.paste(),
             "item.open_with" => {
                 if let Some(row) = self.rows.get(self.table.cursor()) {
-                    self.mode =
-                        Mode::Prompt(PromptKind::OpenWith(row.path.clone()), Input::default());
+                    let path = row.path.clone();
+                    let openers = utils::open::openers();
+                    let mut names: Vec<String> = openers.iter().map(|o| o.name.clone()).collect();
+                    names.push("other command".into());
+                    let choose = ui::components::choose::Choose::new("open with", names);
+                    self.mode = Mode::Choose(path, choose, openers);
                 }
             }
             "item.bulk_rename" => {

@@ -37,7 +37,15 @@ impl Panel {
         self.render_preview(preview_area, buf, cx);
     }
 
-    /// Draws the change list pane with its footer (prompt or message).
+    /// Draws what floats over the screen: the commit message being typed, as a popup centred in
+    /// `area`. A host calls it after everything else is drawn, with the most room it has.
+    pub fn render_overlay(&self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
+        if let Mode::Commit(input) = &self.mode {
+            ui::components::prompt::popup(cx, "commit message", input, area, buf);
+        }
+    }
+
+    /// Draws the change list pane with its footer (a question or message).
     pub(super) fn render_list(
         &mut self,
         area: Rect,
@@ -67,15 +75,6 @@ impl Panel {
                 .enumerate()
             {
                 Paragraph::new(line).render(Rect { y: top + i as u16, height: 1, ..inner }, buf);
-            }
-            if let Mode::Commit(input) = &self.mode {
-                // The prompt is the last footer row.
-                let (x, y) = (inner.x + 8 + input.visual_cursor() as u16, inner.bottom() - 1);
-                if x < inner.right()
-                    && let Some(cell) = buf.cell_mut((x, y))
-                {
-                    cell.set_style(Style::new().add_modifier(Modifier::REVERSED));
-                }
             }
             inner.height -= rows;
             if inner.height == 0 {

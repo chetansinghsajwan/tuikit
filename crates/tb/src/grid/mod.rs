@@ -346,6 +346,14 @@ impl Grid {
         self.show_message(format!("{} not found", self.find), true);
     }
 
+    /// Draws the cell being edited as a popup over `area`. The find box stays in the footer, since
+    /// the cursor moves to the matches as you type.
+    pub fn render_overlay(&self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
+        if let Mode::Edit(input) = &self.mode {
+            ui::components::prompt::popup(cx, "edit cell", input, area, buf);
+        }
+    }
+
     /// Draws the table with a row-number gutter, the header and a footer, scrolling to keep the
     /// cursor in view.
     pub fn render(&mut self, area: Rect, buf: &mut Buffer, cx: &ui::Context, focused: bool) {
@@ -372,11 +380,7 @@ impl Grid {
         inner.height -= 1;
 
         let footer = match &self.mode {
-            Mode::Edit(i) => Footer::Prompt {
-                label: "edit: ",
-                text: i.value().into(),
-                cursor: i.visual_cursor(),
-            },
+            Mode::Edit(_) => Footer::Hint(String::new()),
             Mode::Find(i) => Footer::Prompt {
                 label: "find: ",
                 text: i.value().into(),
@@ -461,6 +465,7 @@ impl app::App for Grid {
     /// Draws the table, always focused since it is the only pane.
     fn render(&mut self, cx: &ui::Context, area: Rect, buf: &mut Buffer) {
         Grid::render(self, area, buf, cx, true);
+        self.render_overlay(area, buf, cx);
     }
 
     /// A cell, the find box or a question is open: the keys are theirs.

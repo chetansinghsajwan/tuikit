@@ -9,29 +9,13 @@ impl App {
         let theme = cx.theme;
         let c = &theme.colors;
         let line = match &self.mode {
-            Mode::Prompt(kind, input) => {
-                let label = match kind {
-                    PromptKind::Search => "search: ",
-                    PromptKind::NewBranch => "new branch: ",
-                    PromptKind::NewStash => "stash message: ",
-                    PromptKind::RenameBranch(_) => "rename to: ",
-                    PromptKind::RenameTag(_) => "rename tag to: ",
-                    PromptKind::RenameRemote(_) => "rename remote to: ",
-                    PromptKind::RenameRemoteBranch(_) => "rename on the remote to: ",
-                    PromptKind::RenameFolder { .. } => "rename folder to: ",
-                    PromptKind::BranchAt(_) => "new branch here: ",
-                    PromptKind::TagAt(_) => "tag name: ",
-                    PromptKind::Reword(_) => "message: ",
-                    PromptKind::Amend(_) => "amend with message: ",
-                    PromptKind::SwitchTo => "switch to (branch, tag or commit): ",
-                    PromptKind::AddSubmodule => "submodule url [path]: ",
-                };
+            // The search is the only prompt in the status bar, the others are popups.
+            Mode::Prompt(kind, input) if kind.popup_title().is_none() => {
+                let label = "search: ";
                 ui::components::prompt::cursor(buf, area, label, input.visual_cursor());
-                if matches!(kind, PromptKind::SwitchTo) {
-                    self.suggest.render(cx, area, buf);
-                }
                 ui::components::prompt::line(cx, label, input.value())
             }
+            Mode::Prompt(..) => Line::default(),
             Mode::Confirm(cf) => {
                 let q = match cf {
                     Confirm::DeleteBranch { name, force } => {

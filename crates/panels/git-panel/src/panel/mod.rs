@@ -6,7 +6,7 @@ use git::{Kind, Repo, Side};
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{Event, KeyEvent};
 use ratatui::layout::Rect;
-use ratatui::style::{Modifier, Style};
+use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget};
 use std::path::{Path, PathBuf};
@@ -601,16 +601,12 @@ impl Panel {
         }
     }
 
-    /// The footer rows: the commit prompt, a discard question, or the last
-    /// message. While the commit prompt is open an error (a refused commit) is
-    /// shown above it, so it is not hidden by what you are typing.
+    /// The footer rows: a discard question or the last message. While the commit popup is open an
+    /// error (a refused commit) shows here, under the popup.
     fn footer(&self, cx: &ui::Context) -> Vec<Line<'static>> {
         let message = self.message.as_ref().map(|n| Footer::Notice(n).line(cx));
         match &self.mode {
-            Mode::Commit(input) => {
-                let prompt = ui::components::prompt::line(cx, "commit: ", input.value());
-                message.into_iter().chain(std::iter::once(prompt)).collect()
-            }
+            Mode::Commit(_) => message.into_iter().collect(),
             Mode::Discard(rel_path, untracked) => {
                 let what = if *untracked { "Delete" } else { "Discard" };
                 vec![Footer::Question(format!("{what} {}? d again", rel_path.display())).line(cx)]

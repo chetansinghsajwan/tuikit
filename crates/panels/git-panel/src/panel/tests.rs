@@ -74,7 +74,10 @@ fn press(p: &mut Panel, s: &str) -> Outcome {
 fn draw(p: &mut Panel) -> Vec<String> {
     let area = Rect::new(0, 0, 100, 16);
     let mut b = Buffer::empty(area);
-    p.render(area, &mut b, &ui::Context::new(&Theme::default()));
+    let theme = Theme::default();
+    let cx = ui::Context::new(&theme);
+    p.render(area, &mut b, &cx);
+    p.render_overlay(area, &mut b, &cx);
     (0..16).map(|y| (0..100).map(|x| b[(x, y)].symbol().to_string()).collect::<String>()).collect()
 }
 
@@ -240,7 +243,7 @@ fn c_commits_the_staged_files_with_the_typed_message() {
     let mut p = Panel::new(&d).unwrap();
     // Empty message: refused, the prompt stays so nothing typed is lost.
     press(&mut p, "c");
-    assert!(draw(&mut p).join("\n").contains("commit: "));
+    assert!(draw(&mut p).join("\n").contains("commit message"));
     assert_eq!(p.handle_event(&key(KeyCode::Enter)), Outcome::None);
     assert!(
         matches!(p.mode, Mode::Commit(_))
@@ -250,11 +253,11 @@ fn c_commits_the_staged_files_with_the_typed_message() {
     );
     let shown = draw(&mut p).join("\n");
     assert!(
-        shown.contains("empty commit message") && shown.contains("commit: "),
-        "the refusal is visible above the prompt:\n{shown}"
+        shown.contains("empty commit message") && shown.contains("commit message"),
+        "the refusal is visible under the popup:\n{shown}"
     );
     press(&mut p, "fix b");
-    assert!(draw(&mut p).join("\n").contains("commit: fix b"));
+    assert!(draw(&mut p).join("\n").contains("fix b"));
     assert_eq!(p.handle_event(&key(KeyCode::Enter)), Outcome::Changed);
     let log = p.repo.commits(2).unwrap();
     assert_eq!(log[0].subject, "fix b");

@@ -80,6 +80,29 @@ pub(super) enum PromptKind {
     Amend(String),
 }
 
+impl PromptKind {
+    /// The title of the popup that asks this, or `None` for the commit search, which stays in the
+    /// status bar because the list changes as you type.
+    pub(super) fn popup_title(&self) -> Option<&'static str> {
+        Some(match self {
+            PromptKind::Search => return None,
+            PromptKind::NewBranch => "new branch",
+            PromptKind::NewStash => "stash message",
+            PromptKind::RenameBranch(_) => "rename branch",
+            PromptKind::RenameTag(_) => "rename tag",
+            PromptKind::RenameRemote(_) => "rename remote",
+            PromptKind::RenameRemoteBranch(_) => "rename on the remote",
+            PromptKind::RenameFolder { .. } => "rename folder",
+            PromptKind::BranchAt(_) => "new branch here",
+            PromptKind::TagAt(_) => "tag name",
+            PromptKind::Reword(_) => "message",
+            PromptKind::Amend(_) => "amend with message",
+            PromptKind::SwitchTo => "switch to (branch, tag or commit)",
+            PromptKind::AddSubmodule => "submodule url [path]",
+        })
+    }
+}
+
 /// The change waiting for a yes or no in the status bar.
 pub(super) enum Confirm {
     DeleteBranch {

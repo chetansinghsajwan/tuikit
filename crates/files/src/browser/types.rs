@@ -204,9 +204,14 @@ pub(super) enum BookmarkOp {
     Delete,
 }
 
-/// What the browser is waiting for: a normal key, a bookmark key, typed text or a confirmation.
+/// What the browser is waiting for: a normal key, a bookmark key, typed text, a confirmation or a pick
+/// from the ways to open a file.
 pub(super) enum Mode {
     Normal,
+
+    /// Picking how to open this path: the chooser and the openers its first rows stand for (the
+    /// last row is "other command", which asks for one).
+    Choose(PathBuf, ui::components::choose::Choose, Vec<utils::open::Opener>),
     Bookmark(BookmarkOp),
     Prompt(PromptKind, Input),
     Confirm(ConfirmKind, Vec<PathBuf>),

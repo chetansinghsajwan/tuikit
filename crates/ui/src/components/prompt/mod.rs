@@ -37,9 +37,8 @@ pub fn cursor(buf: &mut Buffer, area: Rect, label: &str, cursor: usize) {
 /// The narrowest a prompt popup is drawn, so a short or empty value still leaves room to type.
 const POPUP_MIN_WIDTH: u16 = 30;
 
-/// Draws `input` as a one-line popup titled `title`, centred in `area`, with the cursor marked.
-/// The popup grows with the text up to the area and scrolls the text once it is full.
-pub fn popup(cx: &Context, title: &str, input: &Input, area: Rect, buf: &mut Buffer) {
+/// The size of the popup that holds `input`: it grows with the text, from `POPUP_MIN_WIDTH`.
+fn popup_size(cx: &Context, input: &Input) -> (u16, u16) {
     // The border and padding around the one row of text, measured on the pane instead of guessed.
     let probe = Rect::new(0, 0, 100, 100);
     let content = Pane::new().inner(cx, probe);
@@ -49,12 +48,36 @@ pub fn popup(cx: &Context, title: &str, input: &Input, area: Rect, buf: &mut Buf
     // One extra cell holds the cursor when it sits after the last character.
     let text_width = u16::try_from(input.value().width() + 1).unwrap_or(u16::MAX);
     let width = text_width.saturating_add(chrome_width).max(POPUP_MIN_WIDTH);
-    let Some(inner) = Popup::new(title).size(width, 1 + chrome_height).draw(cx, area, buf) else {
+    (width, 1 + chrome_height)
+}
+
+/// Where `popup` draws the prompt for `input` in `area`, border included. A caller that draws
+/// something next to the popup, such as `Suggest`, uses it.
+pub fn popup_rect(cx: &Context, input: &Input, area: Rect) -> Rect {
+    let (width, height) = popup_size(cx, input);
+    Popup::new("").size(width, height).rect(cx, area)
+}
+
+/// Draws `input` as a one-line popup titled `title`, centred in `area`, with the cursor marked.
+/// The popup grows with the text up to the area and scrolls the text once it is full.
+pub fn popup(cx: &Context, title: &str, input: &Input, area: Rect, buf: &mut Buffer) {
+    draw_popup(cx, title, input, input.value(), area, buf);
+}
+
+/// Like `popup`, but the text shows as dots, for a password.
+pub fn popup_secret(cx: &Context, title: &str, input: &Input, area: Rect, buf: &mut Buffer) {
+    draw_popup(cx, title, input, &crate::components::footer::mask(input.value()), area, buf);
+}
+
+/// The popup of `popup` and `popup_secret`: `shown` is the text drawn for what `input` holds.
+fn draw_popup(cx: &Context, title: &str, input: &Input, shown: &str, area: Rect, buf: &mut Buffer) {
+    let (width, height) = popup_size(cx, input);
+    let Some(inner) = Popup::new(title).size(width, height).draw(cx, area, buf) else {
         return;
     };
 
     let scroll = input.visual_scroll(usize::from(inner.width));
-    let text = Paragraph::new(line(cx, "", input.value())).scroll((0, scroll as u16));
+    let text = Paragraph::new(line(cx, "", shown)).scroll((0, scroll as u16));
     text.render(inner, buf);
     cursor(buf, inner, "", input.visual_cursor().saturating_sub(scroll));
 }

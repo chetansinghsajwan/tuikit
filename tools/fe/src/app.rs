@@ -231,8 +231,8 @@ impl App {
                     }
                     return Request::Quit;
                 }
-                let result =
-                    with_suspended(host, || open(&path)).unwrap_or_else(|e| Err(e.to_string()));
+                let result = with_suspended(host, || utils::open::auto(&path))
+                    .unwrap_or_else(|e| Err(e.to_string()));
                 self.show_failure(result);
                 self.browser().refresh();
             }
@@ -354,24 +354,6 @@ impl App {
         self.scroll.view(inner, lines.len());
         Paragraph::new(self.scroll.window(&lines).to_vec()).render(inner, buf);
     }
-}
-
-/// Open with the editor (text) or the system opener (anything else).
-fn open(path: &Path) -> Result<(), String> {
-    if utils::file::is_text(path) {
-        return utils::open::with_command(&utils::open::editor()?, path);
-    }
-
-    let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
-    log::info!("opening {} with {opener}", path.display());
-    Command::new(opener)
-        .arg(path)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| format!("{opener}: {e}"))
 }
 
 /// Run `pick` over `root` and return the chosen path.

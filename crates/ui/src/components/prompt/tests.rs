@@ -122,3 +122,27 @@ fn a_prompt_popup_scrolls_a_text_longer_than_the_area() {
     assert!(flat.contains("hij"), "{flat}");
     assert!(!flat.contains("abcdefghij".repeat(10).as_str()));
 }
+
+#[test]
+fn a_secret_prompt_popup_shows_dots_not_the_text() {
+    let theme = Theme::default();
+    let cx = crate::Context::still(&theme);
+    let area = Rect::new(0, 0, 60, 20);
+    let mut buf = Buffer::empty(area);
+    popup_secret(&cx, "password", &Input::new("hunter2".into()), area, &mut buf);
+
+    let flat: String = (0..area.height)
+        .flat_map(|y| (0..area.width).map(move |x| (x, y)))
+        .map(|(x, y)| buf[(x, y)].symbol().to_string())
+        .collect();
+    assert!(flat.contains("•••••••") && !flat.contains("hunter2"), "{flat}");
+}
+
+#[test]
+fn the_popup_rect_is_the_one_the_popup_draws_in() {
+    let theme = Theme::default();
+    let cx = crate::Context::still(&theme);
+    let area = Rect::new(0, 0, 60, 20);
+    let rect = popup_rect(&cx, &Input::new("a.rs".into()), area);
+    assert!(rect.width >= POPUP_MIN_WIDTH && area.contains(rect.as_position()));
+}
