@@ -78,6 +78,12 @@ pub(super) enum PromptKind {
 
     /// Amend the last commit with what is staged, with this message (the old one is the value).
     Amend(String),
+
+    /// The folder of the new work tree where `target` is checked out and `source` merged in.
+    MergeWorkTree {
+        source: String,
+        target: String,
+    },
 }
 
 impl PromptKind {
@@ -99,6 +105,7 @@ impl PromptKind {
             PromptKind::Amend(_) => "amend with message",
             PromptKind::SwitchTo => "switch to (branch, tag or commit)",
             PromptKind::AddSubmodule => "submodule url [path]",
+            PromptKind::MergeWorkTree { .. } => "work tree folder",
         })
     }
 }
@@ -148,6 +155,12 @@ pub(super) enum Mode {
 
     /// The filter popup.
     Popup(ui::components::multi::Multi),
+
+    /// The merge popup: which branch, into which branch.
+    Merge(ui::components::form::Form),
+
+    /// A merge that stopped, and the chooser of what to do about it.
+    MergeStopped(MergeStop, ui::components::choose::Choose),
 }
 
 /// A row of the Refs tree: a section (Branches, Remotes, Tags), a folder (`feature/`, `origin/`) or a ref.

@@ -111,13 +111,7 @@ impl App {
                 };
                 self.mode = Mode::Prompt(kind, Input::new(shown));
             }
-            "branch.merge" => {
-                if b.is_head {
-                    self.show_message("cannot merge a branch into itself", true);
-                } else {
-                    self.mode = Mode::Confirm(Confirm::Merge(b.name));
-                }
-            }
+            "branch.merge" => self.open_merge(&b.name),
             _ => {}
         }
     }

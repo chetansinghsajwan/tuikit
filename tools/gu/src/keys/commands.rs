@@ -183,7 +183,7 @@ pub(super) const BRANCHES: &[Command] = &[
     Command {
         id: "branch.merge",
         name: "merge",
-        desc: "merge the branch into the checked-out one (asks first)",
+        desc: "merge the branch into another one, checked out or not (asks which)",
         basic: false,
     },
     Command {

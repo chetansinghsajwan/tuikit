@@ -36,7 +36,7 @@ pub fn hunks_of(before: &[u8], after: &[u8]) -> Vec<Hunk> {
 }
 
 pub use words::{Intraline, intraline};
-pub use worktree::{Operation, ResetMode, Side};
+pub use worktree::{MergeInto, Operation, ResetMode, Side, WorkTree};
 
 use std::path::{Path, PathBuf};
 

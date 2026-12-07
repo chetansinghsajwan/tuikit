@@ -149,6 +149,8 @@ impl App {
     pub(super) fn render_overlays(&mut self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
         match &self.mode {
             Mode::Popup(p) => p.render(area, buf, cx),
+            Mode::Merge(form) => form.render(area, buf, cx),
+            Mode::MergeStopped(_, choose) => choose.render(area, buf, cx),
             Mode::Prompt(kind, input) => {
                 let Some(title) = kind.popup_title() else { return };
                 ui::components::prompt::popup(cx, title, input, area, buf);

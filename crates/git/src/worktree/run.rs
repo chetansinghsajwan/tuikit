@@ -30,6 +30,20 @@ impl Repo {
         Err(Error(msg.lines().last().unwrap_or("git failed").to_string()))
     }
 
+    /// Run `git` and return its whole output, for commands whose failing exit code carries an
+    /// answer (`merge-tree` exits 1 on conflicts). Only a command that cannot start is an `Error`.
+    pub(crate) fn git_output(&self, args: &[&str]) -> Result<std::process::Output, Error> {
+        log::debug!("git {}", args.join(" "));
+        Command::new("git")
+            .current_dir(&self.root)
+            .args(["--no-pager", "-c", "core.quotepath=off"])
+            .args(args)
+            .env("GIT_TERMINAL_PROMPT", "0")
+            .env("GIT_EDITOR", "true")
+            .output()
+            .map_err(err)
+    }
+
     /// Like `git`, for commands that talk to a remote: never prompts (the TUI owns the
     /// terminal), and ssh runs in batch mode so a passphrase prompt cannot take over the screen
     /// (keys in an agent still work).

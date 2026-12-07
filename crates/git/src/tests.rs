@@ -730,3 +730,111 @@ fn submodules_are_listed_and_show_in_status() {
     r.submodule_remove("mod").unwrap();
     assert!(r.submodules().unwrap().is_empty());
 }
+
+/// Make `branch` at HEAD with one commit that writes `content` into `file`, and go back to `main`.
+fn branch_with(dir: &Path, branch: &str, file: &str, content: &str) {
+    git(dir, &["switch", "-q", "-c", branch]);
+    fs::write(dir.join(file), content).unwrap();
+    git(dir, &["add", "."]);
+    git(dir, &["commit", "-q", "-m", branch]);
+    git(dir, &["switch", "-q", "main"]);
+}
+
+#[test]
+fn merge_into_a_branch_that_is_not_checked_out() {
+    let d = repo("merge-into");
+    git(&d, &["branch", "target"]);
+    branch_with(&d, "feature", "new.txt", "new\n");
+    git(&d, &["switch", "-q", "target"]);
+    fs::write(d.join("other.txt"), "other\n").unwrap();
+    git(&d, &["add", "."]);
+    git(&d, &["commit", "-q", "-m", "other"]);
+    git(&d, &["switch", "-q", "main"]);
+
+    let r = Repo::discover(&d).unwrap();
+    assert_eq!(r.merge_into("feature", "target").unwrap(), MergeInto::Merged);
+
+    // The checked-out branch and its files did not move.
+    assert!(!d.join("new.txt").exists());
+    let parents = Command::new("git")
+        .args(["rev-list", "--parents", "-n", "1", "target"])
+        .current_dir(&d)
+        .output()
+        .unwrap();
+    assert_eq!(String::from_utf8_lossy(&parents.stdout).split_whitespace().count(), 3);
+    let files = Command::new("git")
+        .args(["ls-tree", "--name-only", "target"])
+        .current_dir(&d)
+        .output()
+        .unwrap();
+    let files = String::from_utf8_lossy(&files.stdout).into_owned();
+    assert!(files.contains("new.txt") && files.contains("other.txt"));
+}
+
+#[test]
+fn merge_into_fast_forwards_and_reports_up_to_date() {
+    let d = repo("merge-into-ff");
+    git(&d, &["branch", "target"]);
+    branch_with(&d, "feature", "new.txt", "new\n");
+
+    let r = Repo::discover(&d).unwrap();
+    assert_eq!(r.merge_into("feature", "target").unwrap(), MergeInto::FastForward);
+    assert_eq!(r.merge_into("feature", "target").unwrap(), MergeInto::UpToDate);
+}
+
+#[test]
+fn merge_into_conflicts_change_nothing() {
+    let d = repo("merge-into-conflict");
+    git(&d, &["branch", "target"]);
+    branch_with(&d, "feature", "a.txt", "feature\n");
+    git(&d, &["switch", "-q", "target"]);
+    fs::write(d.join("a.txt"), "target\n").unwrap();
+    git(&d, &["commit", "-q", "-am", "target"]);
+    git(&d, &["switch", "-q", "main"]);
+
+    let before =
+        Command::new("git").args(["rev-parse", "target"]).current_dir(&d).output().unwrap();
+    let r = Repo::discover(&d).unwrap();
+    assert_eq!(
+        r.merge_into("feature", "target").unwrap(),
+        MergeInto::Conflicts { files: vec!["a.txt".into()] }
+    );
+    let after = Command::new("git").args(["rev-parse", "target"]).current_dir(&d).output().unwrap();
+    assert_eq!(before.stdout, after.stdout);
+}
+
+#[test]
+fn merge_into_a_checked_out_branch_names_its_work_tree() {
+    let d = repo("merge-into-checked-out");
+    branch_with(&d, "feature", "new.txt", "new\n");
+
+    let r = Repo::discover(&d).unwrap();
+    assert_eq!(r.merge_into("feature", "main").unwrap(), MergeInto::CheckedOut { path: d.clone() });
+    assert!(r.merge_into("feature", "feature").is_err());
+    assert!(r.merge_into("missing", "feature").is_err());
+}
+
+#[test]
+fn a_new_work_tree_merges_and_stops_on_conflicts() {
+    let d = repo("work-tree");
+    git(&d, &["branch", "target"]);
+    branch_with(&d, "feature", "a.txt", "feature\n");
+    git(&d, &["switch", "-q", "target"]);
+    fs::write(d.join("a.txt"), "target\n").unwrap();
+    git(&d, &["commit", "-q", "-am", "target"]);
+    git(&d, &["switch", "-q", "main"]);
+
+    let r = Repo::discover(&d).unwrap();
+    let path = d.with_file_name(format!("git-test-{}-work-tree-target", std::process::id()));
+    let _ = fs::remove_dir_all(&path);
+    r.add_work_tree(&path, "target").unwrap();
+
+    let trees = r.work_trees().unwrap();
+    assert_eq!(trees.len(), 2);
+    assert!(trees.iter().any(|t| t.branch.as_deref() == Some("target")));
+
+    let err = r.merge_in_work_tree(&path, "feature").unwrap_err();
+    assert!(err.to_string().contains("resolve it in"), "{err}");
+    assert!(fs::read_to_string(path.join("a.txt")).unwrap().contains("<<<<<<<"));
+    let _ = fs::remove_dir_all(&path);
+}

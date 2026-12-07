@@ -48,7 +48,7 @@ impl App {
                 };
                 Footer::Question(q).line(cx)
             }
-            Mode::Popup(_) => Line::default(),
+            Mode::Popup(_) | Mode::Merge(_) | Mode::MergeStopped(..) => Line::default(),
             Mode::Normal if self.job.is_some() => {
                 Footer::Busy(self.job.as_ref().map(Job::label).unwrap_or("")).line(cx)
             }

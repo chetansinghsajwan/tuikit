@@ -48,6 +48,8 @@ mod commit;
 mod diff;
 mod head;
 mod index;
+mod merge;
+pub use merge::{MergeInto, WorkTree};
 mod operation;
 mod owner;
 mod remote;

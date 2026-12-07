@@ -20,6 +20,14 @@ impl App {
                 self.popup_key(p, key);
                 return Outcome::Continue;
             }
+            Mode::Merge(form) => {
+                self.merge_key(form, ev);
+                return Outcome::Continue;
+            }
+            Mode::MergeStopped(stop, choose) => {
+                self.merge_stopped_key(stop, choose, key);
+                return Outcome::Continue;
+            }
             Mode::Normal => {}
         }
         if self.focus == Focus::Files && self.files.captures_input(ev) {
@@ -84,6 +92,9 @@ impl App {
                 | PromptKind::Amend(_) => self.commit_submit(kind, value),
                 PromptKind::NewStash => self.stash_submit(kind, value),
                 PromptKind::AddSubmodule => self.submodule_submit(kind, value),
+                PromptKind::MergeWorkTree { source, target } => {
+                    self.merge_work_tree_submit(source, target, value)
+                }
             },
             Typed::Editing => {
                 self.suggest.set_typed_text(input.value());

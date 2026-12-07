@@ -8,6 +8,9 @@
 /// The popup to pick one thing from a short list.
 pub mod choose;
 
+/// The popup with a few labelled fields.
+pub mod form;
+
 /// The footer line.
 pub mod footer;
 

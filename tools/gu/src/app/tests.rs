@@ -990,6 +990,7 @@ fn a_stopped_operation_shows_in_the_status_line_and_can_be_aborted() {
     let row = ref_row(&app, "other");
     app.lists[0].set_cursor(row);
     press(&mut app, "M");
+    type_text(&mut app, "main"); // into the checked-out branch, which asks first
     press(&mut app, "y"); // the merge conflicts
     assert_eq!(app.operation_name(), Some("MERGING"), "{:?}", app.message);
     press(&mut app, "j"); // clears the failure message the merge left
@@ -999,4 +1000,121 @@ fn a_stopped_operation_shows_in_the_status_line_and_can_be_aborted() {
     press_raw(&mut app, 'o');
     press_raw(&mut app, 'a');
     assert_eq!(app.operation_name(), None, "{:?}", app.message);
+}
+
+/// Opens the merge popup on `source` in the Refs tab.
+fn open_merge(app: &mut Rig, source: &str) {
+    press(app, "3");
+    let row = ref_row(app, source);
+    app.lists[0].set_cursor(row);
+    press(app, "M");
+    assert!(matches!(app.mode, Mode::Merge(_)), "the merge popup is open");
+}
+
+#[test]
+fn merge_into_a_branch_that_is_not_checked_out() {
+    let d = repo("merge-popup");
+    git(&d, &["switch", "-q", "-c", "feat"]);
+    commit_file(&d, "f.txt", "f\n", "feature");
+    git(&d, &["switch", "-q", "other"]);
+    commit_file(&d, "o.txt", "o\n", "other moves");
+    git(&d, &["switch", "-q", "main"]);
+
+    let mut app = rig(&d);
+    open_merge(&mut app, "feat");
+    type_text(&mut app, "other");
+
+    // The checked-out branch and its files stay as they were.
+    assert!(matches!(app.mode, Mode::Normal), "{:?}", app.message);
+    assert_eq!(head(&d), "main");
+    assert!(!d.join("f.txt").exists());
+    let files = Command::new("git")
+        .args(["ls-tree", "--name-only", "other"])
+        .current_dir(&d)
+        .output()
+        .unwrap();
+    let files = String::from_utf8_lossy(&files.stdout).into_owned();
+    assert!(files.contains("f.txt") && files.contains("o.txt"), "{files}");
+}
+
+#[test]
+fn merge_into_the_checked_out_branch_asks_first() {
+    let d = repo("merge-popup-head");
+    git(&d, &["switch", "-q", "-c", "feat"]);
+    commit_file(&d, "f.txt", "f\n", "feature");
+    git(&d, &["switch", "-q", "main"]);
+
+    let mut app = rig(&d);
+    open_merge(&mut app, "feat");
+    type_text(&mut app, "main");
+    assert!(matches!(app.mode, Mode::Confirm(Confirm::Merge(_))));
+}
+
+#[test]
+fn an_empty_target_is_refused() {
+    let d = repo("merge-popup-empty");
+    let mut app = rig(&d);
+    open_merge(&mut app, "other");
+    app.handle_event(&key(KeyCode::Enter));
+    assert!(matches!(app.mode, Mode::Normal));
+    assert!(app.message.as_ref().is_some_and(|n| n.is_error), "{:?}", app.message);
+}
+
+#[test]
+fn a_conflicting_merge_offers_a_new_work_tree_to_resolve_it_in() {
+    let d = repo("merge-popup-conflict");
+    git(&d, &["switch", "-q", "-c", "feat"]);
+    commit_file(&d, "a.txt", "feature\n", "feature");
+    git(&d, &["switch", "-q", "other"]);
+    commit_file(&d, "a.txt", "other\n", "other");
+    git(&d, &["switch", "-q", "main"]);
+
+    let mut app = rig(&d);
+    open_merge(&mut app, "feat");
+    type_text(&mut app, "other");
+
+    // Nothing changed, and the chooser offers a way forward.
+    assert!(matches!(app.mode, Mode::MergeStopped(..)), "{:?}", app.message);
+    let rows = screen(&mut app).join("\n");
+    assert!(rows.contains("conflicts in a.txt"), "{rows}");
+    assert!(rows.contains("new work tree"), "{rows}");
+
+    // The new work tree: the folder is asked, then the merge stops there with its conflicts.
+    press(&mut app, "2");
+    assert!(matches!(app.mode, Mode::Prompt(PromptKind::MergeWorkTree { .. }, _)));
+    let Mode::Prompt(_, input) = &app.mode else { unreachable!() };
+    let tree = PathBuf::from(input.value());
+    let _ = fs::remove_dir_all(&tree);
+    app.handle_event(&key(KeyCode::Enter));
+
+    assert!(
+        app.message.as_ref().is_some_and(|n| n.is_error && n.text.contains("resolve it in")),
+        "{:?}",
+        app.message
+    );
+    assert!(fs::read_to_string(tree.join("a.txt")).unwrap().contains("<<<<<<<"));
+    assert_eq!(head(&d), "main");
+    let _ = fs::remove_dir_all(&tree);
+}
+
+#[test]
+fn a_branch_checked_out_in_another_work_tree_merges_there() {
+    let d = repo("merge-popup-elsewhere");
+    git(&d, &["switch", "-q", "-c", "feat"]);
+    commit_file(&d, "f.txt", "f\n", "feature");
+    git(&d, &["switch", "-q", "main"]);
+    let tree =
+        d.with_file_name(format!("git-ui-test-{}-merge-popup-elsewhere-tree", std::process::id()));
+    let _ = fs::remove_dir_all(&tree);
+    git(&d, &["worktree", "add", "-q", tree.to_str().unwrap(), "other"]);
+
+    let mut app = rig(&d);
+    open_merge(&mut app, "feat");
+    type_text(&mut app, "other");
+    assert!(matches!(app.mode, Mode::MergeStopped(..)), "{:?}", app.message);
+
+    press(&mut app, "1");
+    assert!(matches!(app.mode, Mode::Normal));
+    assert!(tree.join("f.txt").exists(), "{:?}", app.message);
+    let _ = fs::remove_dir_all(&tree);
 }

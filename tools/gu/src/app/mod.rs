@@ -40,6 +40,9 @@ mod jobs;
 /// The input modes: prompt, question, popup.
 mod modes;
 
+/// Merging a branch into another branch, checked out or not.
+mod merge;
+
 /// Small drawing helpers: ref pills, author colors, widths.
 mod pills;
 
@@ -66,6 +69,7 @@ mod types;
 
 /// How the list and the preview are drawn.
 mod view;
+use merge::MergeStop;
 use pills::*;
 pub use types::Outcome;
 use types::*;
