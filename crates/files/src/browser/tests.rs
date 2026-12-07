@@ -466,20 +466,24 @@ fn y_then_p_copies_and_x_then_p_moves_with_unique_names() {
 }
 
 #[test]
-fn footer_shows_the_prompt_and_messages_in_the_render() {
+fn the_prompt_shows_as_a_popup_and_messages_in_the_footer() {
     let d = tree("footer");
     let mut p = browser(&d);
     let area = Rect::new(0, 0, 40, 8);
     let draw = |p: &mut Browser| {
         let mut b = Buffer::empty(area);
-        p.render(area, &mut b, &ui::Context::new(&Theme::default()), true);
+        let theme = Theme::default();
+        let cx = ui::Context::new(&theme);
+        p.render(area, &mut b, &cx, true);
+        p.render_overlay(area, &mut b, &cx);
         (0..8)
             .map(|y| (0..40).map(|x| b[(x, y)].symbol().to_string()).collect::<String>() + "\n")
             .collect::<String>()
     };
     p.handle_event(&key(KeyCode::Char('a')));
     type_text(&mut p, "foo");
-    assert!(draw(&mut p).contains("new: foo"));
+    let shown = draw(&mut p);
+    assert!(shown.contains("foo") && shown.contains("new"), "{shown}");
     p.handle_event(&key(KeyCode::Esc));
     cursor_on(&mut p, "README.md");
     p.handle_event(&key(KeyCode::Char('D')));

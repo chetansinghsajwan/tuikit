@@ -71,23 +71,22 @@ impl Browser {
             || self.size_signature() != self.sizes_shown
     }
 
-    /// The text shown before the typed input for each kind of prompt.
-    pub(super) fn prompt_label(kind: &PromptKind) -> &'static str {
+    /// The title of the popup for each kind of prompt.
+    pub(super) fn prompt_title(kind: &PromptKind) -> &'static str {
         match kind {
-            PromptKind::Create(_) => "new: ",
-            PromptKind::Rename(_) => "rename: ",
-            PromptKind::OpenWith(_) => "open with: ",
+            PromptKind::Create(_) => "new",
+            PromptKind::Rename(_) => "rename",
+            PromptKind::OpenWith(_) => "open with",
         }
     }
 
-    /// The footer: a prompt, a confirmation question, or the last message.
+    /// The footer: a confirmation question, a bookmark wait, a paste or the last message. An
+    /// open prompt has no footer, `render_overlay` draws it.
     pub(super) fn footer(&self, cx: &ui::Context) -> Option<Line<'static>> {
         let theme = cx.theme;
         let c = &theme.colors;
         match &self.mode {
-            Mode::Prompt(kind, input) => {
-                Some(ui::components::prompt::line(cx, Self::prompt_label(kind), input.value()))
-            }
+            Mode::Prompt(..) => None,
             Mode::Confirm(kind, targets) => {
                 let what = if targets.len() == 1 {
                     targets[0]
@@ -129,6 +128,15 @@ impl Browser {
         }
     }
 
+    /// Draws what floats over the screen: the open prompt, as a popup centred in `area`. A host calls
+    /// it after everything else is drawn, with the most room it has, so the popup is not cut to the
+    /// browser's own pane.
+    pub fn render_overlay(&self, area: Rect, buf: &mut Buffer, cx: &ui::Context) {
+        if let Mode::Prompt(kind, input) = &self.mode {
+            ui::components::prompt::popup(cx, Self::prompt_title(kind), input, area, buf);
+        }
+    }
+
     /// Draw the browser in `area`; `focused` colors the border like any focused pane.
     pub fn render(&mut self, area: Rect, buf: &mut Buffer, cx: &ui::Context, focused: bool) {
         let theme = cx.theme;
@@ -150,14 +158,6 @@ impl Browser {
             let y = inner.bottom() - 1;
             let footer_area = Rect { y, height: 1, ..inner };
             Paragraph::new(line).render(footer_area, buf);
-            if let Mode::Prompt(kind, input) = &self.mode {
-                ui::components::prompt::cursor(
-                    buf,
-                    footer_area,
-                    Self::prompt_label(kind),
-                    input.visual_cursor(),
-                );
-            }
             inner.height -= 1;
             if inner.height == 0 {
                 return;

@@ -112,6 +112,9 @@ impl app::App for App {
             self.render_preview(area, buf, cx);
         }
 
+        // The prompt floats over the whole screen, not just the list.
+        self.tabs.active().render_overlay(area, buf, cx);
+
         self.shown = self.dirsize.as_ref().map(DirSize::state);
     }
 

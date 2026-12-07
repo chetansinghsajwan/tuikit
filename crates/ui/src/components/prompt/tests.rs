@@ -85,3 +85,40 @@ fn other_keys_edit_the_text_as_before() {
     edit(&mut input, &key(KeyCode::Left, KeyModifiers::NONE));
     assert_eq!(input.cursor(), 2);
 }
+
+#[test]
+fn a_prompt_popup_shows_the_title_the_text_and_the_cursor_inside_the_area() {
+    let theme = Theme::default();
+    let cx = crate::Context::still(&theme);
+    let area = Rect::new(0, 0, 60, 20);
+    let mut buf = Buffer::empty(area);
+    let input = Input::new("a.rs".into());
+    popup(&cx, "rename", &input, area, &mut buf);
+
+    // The popup is centred, so the text is on the middle row, and the cursor sits after it.
+    let row: Vec<&str> = (0..area.width).map(|x| buf[(x, 9)].symbol()).collect();
+    let rows: String = (0..area.height)
+        .map(|y| (0..area.width).map(|x| buf[(x, y)].symbol().to_string()).collect::<String>())
+        .collect();
+    assert!(rows.contains("rename"), "{rows}");
+    let x = row.iter().position(|cell| *cell == "a").expect("the text on the middle row") as u16;
+    assert!(buf[(x + 4, 9)].modifier.contains(Modifier::REVERSED));
+}
+
+#[test]
+fn a_prompt_popup_scrolls_a_text_longer_than_the_area() {
+    let theme = Theme::default();
+    let cx = crate::Context::still(&theme);
+    let area = Rect::new(0, 0, 40, 12);
+    let mut buf = Buffer::empty(area);
+    let input = Input::new("abcdefghij".repeat(10));
+    popup(&cx, "rename", &input, area, &mut buf);
+
+    // The end of the text shows, with the cursor after it, inside the popup.
+    let flat: String = (0..area.height)
+        .flat_map(|y| (0..area.width).map(move |x| (x, y)))
+        .map(|(x, y)| buf[(x, y)].symbol().to_string())
+        .collect();
+    assert!(flat.contains("hij"), "{flat}");
+    assert!(!flat.contains("abcdefghij".repeat(10).as_str()));
+}

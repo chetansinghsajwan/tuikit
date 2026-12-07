@@ -1,12 +1,15 @@
 //! The one-line text prompt (`label value` with a block cursor), shared by every query line and
 //! name prompt (new, rename, open with).
 
+use crate::Pane;
 use crate::components::Context;
+use crate::components::popup::Popup;
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{Event, KeyCode, KeyModifiers};
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
+use ratatui::widgets::{Paragraph, Widget};
 use tui_input::{Input, InputRequest, StateChanged, backend::crossterm::EventHandler};
 use unicode_width::UnicodeWidthStr;
 
@@ -29,6 +32,31 @@ pub fn cursor(buf: &mut Buffer, area: Rect, label: &str, cursor: usize) {
     {
         cell.set_style(Style::new().add_modifier(Modifier::REVERSED));
     }
+}
+
+/// The narrowest a prompt popup is drawn, so a short or empty value still leaves room to type.
+const POPUP_MIN_WIDTH: u16 = 30;
+
+/// Draws `input` as a one-line popup titled `title`, centred in `area`, with the cursor marked.
+/// The popup grows with the text up to the area and scrolls the text once it is full.
+pub fn popup(cx: &Context, title: &str, input: &Input, area: Rect, buf: &mut Buffer) {
+    // The border and padding around the one row of text, measured on the pane instead of guessed.
+    let probe = Rect::new(0, 0, 100, 100);
+    let content = Pane::new().inner(cx, probe);
+    let (chrome_width, chrome_height) =
+        (probe.width - content.width, probe.height - content.height);
+
+    // One extra cell holds the cursor when it sits after the last character.
+    let text_width = u16::try_from(input.value().width() + 1).unwrap_or(u16::MAX);
+    let width = text_width.saturating_add(chrome_width).max(POPUP_MIN_WIDTH);
+    let Some(inner) = Popup::new(title).size(width, 1 + chrome_height).draw(cx, area, buf) else {
+        return;
+    };
+
+    let scroll = input.visual_scroll(usize::from(inner.width));
+    let text = Paragraph::new(line(cx, "", input.value())).scroll((0, scroll as u16));
+    text.render(inner, buf);
+    cursor(buf, inner, "", input.visual_cursor().saturating_sub(scroll));
 }
 
 /// What a key did to an open prompt.
