@@ -267,7 +267,7 @@ impl App {
             Outcome::Command(id) => self.command(id),
             Outcome::Help => return Request::Help,
             Outcome::Palette => return Request::Palette,
-            Outcome::None | Outcome::Created(..) | Outcome::Moved(_) | Outcome::Deleted(_) => {}
+            Outcome::None | Outcome::Created { .. } | Outcome::Moved(_) | Outcome::Deleted(_) => {}
         }
         Request::None
     }

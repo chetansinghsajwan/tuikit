@@ -109,7 +109,7 @@ fn a_folder_with_several_kinds_of_change_shows_a_sign_for_each_in_a_fixed_order(
 /// The scope the cursor is in, as the table works it out for the highlighted indent guide.
 fn active_scope(p: &Browser) -> Option<ui::components::tree::Scope> {
     let depths: Vec<usize> = p.rows.iter().map(|r| usize::from(r.depth)).collect();
-    ui::components::tree::active_scope(&depths, p.list.cursor())
+    ui::components::tree::active_scope(&depths, p.table.cursor())
 }
 
 #[test]
@@ -123,10 +123,10 @@ fn the_active_indent_guide_is_the_scope_the_cursor_is_in() {
     let s = active_scope(&p).unwrap();
     assert_eq!((s.from, s.col, s.to), (deep, 1, at(&p, "inner.txt") + 1));
     // On an open folder: its own contents. On a top-level file: no guide.
-    p.list.set_cursor(src);
+    p.table.set_cursor(src);
     let s = active_scope(&p).unwrap();
     assert_eq!((s.from, s.col), (src, 0));
-    p.list.set_cursor(at(&p, "README.md"));
+    p.table.set_cursor(at(&p, "README.md"));
     assert!(active_scope(&p).is_none());
 }
 
@@ -336,7 +336,7 @@ fn cursor_on(p: &mut Browser, name: &str) {
         .iter()
         .position(|r| r.name == name)
         .unwrap_or_else(|| panic!("{name} in {:?}", names(p)));
-    p.list.set_cursor(i);
+    p.table.set_cursor(i);
 }
 
 #[test]
@@ -346,14 +346,20 @@ fn a_creates_in_the_folder_under_the_cursor_and_reports_it() {
     cursor_on(&mut p, "src");
     p.handle_event(&key(KeyCode::Char('a')));
     type_text(&mut p, "new.rs");
-    assert_eq!(p.handle_event(&key(KeyCode::Enter)), Outcome::Created(d.join("src/new.rs"), false));
+    assert_eq!(
+        p.handle_event(&key(KeyCode::Enter)),
+        Outcome::Created { path: d.join("src/new.rs"), kind: ItemKind::File }
+    );
     assert!(d.join("src/new.rs").is_file());
     // The folder opened and the cursor is on the new file.
     assert_eq!(p.current().unwrap(), d.join("src/new.rs"));
     // On a file the new item goes next to it; a trailing slash makes a folder.
     p.handle_event(&key(KeyCode::Char('a')));
     type_text(&mut p, "pkg/mod/");
-    assert_eq!(p.handle_event(&key(KeyCode::Enter)), Outcome::Created(d.join("src/pkg/mod"), true));
+    assert_eq!(
+        p.handle_event(&key(KeyCode::Enter)),
+        Outcome::Created { path: d.join("src/pkg/mod"), kind: ItemKind::Folder }
+    );
     assert!(d.join("src/pkg/mod").is_dir());
 }
 
@@ -396,7 +402,7 @@ fn r_renames_with_the_name_prefilled_and_keeps_folders_open() {
     type_text(&mut p, "lib");
     assert_eq!(
         p.handle_event(&key(KeyCode::Enter)),
-        Outcome::Moved(vec![(d.join("src"), d.join("lib"))])
+        Outcome::Moved(vec![Move { from: d.join("src"), to: d.join("lib") }])
     );
     assert!(d.join("lib/main.rs").is_file() && !d.join("src").exists());
     assert!(names(&p).contains(&"  main.rs".to_string()), "still expanded: {:?}", names(&p));
@@ -442,7 +448,10 @@ fn y_then_p_copies_and_x_then_p_moves_with_unique_names() {
     p.handle_event(&key(KeyCode::Char('x')));
     cursor_on(&mut p, "docs");
     let got = p.handle_event(&key(KeyCode::Char('p')));
-    assert_eq!(got, Outcome::Moved(vec![(d.join("src/main.rs"), d.join("docs/main.rs"))]));
+    assert_eq!(
+        got,
+        Outcome::Moved(vec![Move { from: d.join("src/main.rs"), to: d.join("docs/main.rs") }])
+    );
     assert!(!d.join("src/main.rs").exists() && d.join("docs/main.rs").is_file());
     // The cut clipboard is spent.
     p.handle_event(&key(KeyCode::Char('p')));
@@ -601,7 +610,7 @@ fn a_big_paste_runs_in_the_background_and_reports_when_done() {
     );
     let find = |p: &mut Browser, name: &str| {
         let rows = p.rows.iter().position(|r| r.name == name).unwrap();
-        p.list.set_cursor(rows);
+        p.table.set_cursor(rows);
     };
     // Cut big.bin into docs/: a move, so the end produces `Moved`.
     find(&mut p, "big.bin");
@@ -619,7 +628,7 @@ fn a_big_paste_runs_in_the_background_and_reports_when_done() {
     // The end waits for the next event.
     assert_eq!(
         p.handle_event(&key(KeyCode::Char('R'))),
-        Outcome::Moved(vec![(d.join("big.bin"), d.join("docs/big.bin"))])
+        Outcome::Moved(vec![Move { from: d.join("big.bin"), to: d.join("docs/big.bin") }])
     );
 
     // A copy (yank) of a folder with a few files, also in the background.

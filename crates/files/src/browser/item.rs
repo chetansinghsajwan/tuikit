@@ -8,7 +8,7 @@ impl Browser {
     pub(super) fn run_item_command(&mut self, id: &str) -> Outcome {
         match id {
             "item.open" => {
-                if let Some(row) = self.rows.get(self.list.cursor()) {
+                if let Some(row) = self.rows.get(self.table.cursor()) {
                     if row.is_dir {
                         self.toggle(Some(true));
                     } else {
@@ -19,14 +19,14 @@ impl Browser {
             "item.mark" => {
                 if let Some(path) = self.current().map(Path::to_path_buf) {
                     self.marked.toggle(path);
-                    self.list.move_by(1);
+                    self.table.move_by(1);
                 }
             }
             "item.create" => {
                 self.mode = Mode::Prompt(PromptKind::Create(self.target_dir()), Input::default())
             }
             "item.rename" => {
-                if let Some(row) = self.rows.get(self.list.cursor()) {
+                if let Some(row) = self.rows.get(self.table.cursor()) {
                     self.mode = Mode::Prompt(
                         PromptKind::Rename(row.path.clone()),
                         Input::new(row.name.clone()),
@@ -60,7 +60,7 @@ impl Browser {
             }
             "item.paste" => return self.paste(),
             "item.open_with" => {
-                if let Some(row) = self.rows.get(self.list.cursor()) {
+                if let Some(row) = self.rows.get(self.table.cursor()) {
                     self.mode =
                         Mode::Prompt(PromptKind::OpenWith(row.path.clone()), Input::default());
                 }

@@ -13,7 +13,7 @@ pub(super) struct Progress {
 
 /// What a finished paste did: the moves to tell the host, the count that worked and the failures.
 pub(super) struct PasteResult {
-    pub(super) moved: Vec<(PathBuf, PathBuf)>,
+    pub(super) moved: Vec<Move>,
     pub(super) done: usize,
     pub(super) failed: Vec<String>,
 
@@ -54,7 +54,7 @@ pub(super) fn run_paste(
             Ok(()) => {
                 res.done += 1;
                 if cut {
-                    res.moved.push((src, dest));
+                    res.moved.push(Move { from: src, to: dest });
                 }
             }
             Err(e) => res.failed.push(format!("{name}: {e}")),
@@ -132,7 +132,7 @@ impl Browser {
 
     /// Apply a finished paste: keep folders open across moves, refresh, report.
     pub(super) fn finish_paste(&mut self, result: PasteResult, dir: PathBuf) -> Outcome {
-        for (from, to) in &result.moved {
+        for Move { from, to } in &result.moved {
             self.remap_expanded(from, to);
         }
         self.expanded.insert(dir);

@@ -79,6 +79,13 @@ impl Columns {
     }
 }
 
+/// One path that was renamed or moved: where it was and where it is now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Move {
+    pub from: PathBuf,
+    pub to: PathBuf,
+}
+
 /// What the host should do after an event.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -90,11 +97,14 @@ pub enum Outcome {
     /// The user asked to leave the browser (Esc, `q`).
     Close,
 
-    /// A file or (`true`) folder was created.
-    Created(PathBuf, bool),
+    /// A file or a folder was created.
+    Created {
+        path: PathBuf,
+        kind: ItemKind,
+    },
 
-    /// Files were renamed or moved: `(from, to)`. Open buffers should follow.
-    Moved(Vec<(PathBuf, PathBuf)>),
+    /// Files were renamed or moved. Open buffers should follow.
+    Moved(Vec<Move>),
 
     /// Files were trashed or deleted.
     Deleted(Vec<PathBuf>),

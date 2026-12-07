@@ -4,7 +4,7 @@
 use crate::bookmarks::{self, Bookmarks};
 use crate::keys;
 use crate::meta;
-use crate::ops;
+use crate::ops::{self, ItemKind};
 use git::{Kind, Repo, Status};
 use ignore::WalkBuilder;
 use ratatui::buffer::Buffer;
@@ -56,7 +56,7 @@ mod types;
 mod view;
 use paste::*;
 use types::*;
-pub use types::{BrowserOptions, Columns, Outcome, Search};
+pub use types::{BrowserOptions, Columns, Move, Outcome, Search};
 
 /// Every command of the browser and its default keys, in the order the help lists them: each
 /// domain's own table.
@@ -87,7 +87,7 @@ pub struct Browser {
     rows: Vec<Row>,
 
     /// The cursor and the scroll over `rows`.
-    list: ui::components::table::Table,
+    table: ui::components::table::Table,
     git: Option<(Repo, Status)>,
     mode: Mode,
     marked: ui::components::table::Marks<PathBuf>,
@@ -132,7 +132,7 @@ impl Browser {
             opts,
             expanded: BTreeSet::new(),
             rows: Vec::new(),
-            list: ui::components::table::Table::new(),
+            table: ui::components::table::Table::new(),
             git: None,
             mode: Mode::Normal,
             marked: ui::components::table::Marks::new(),
@@ -187,15 +187,15 @@ impl Browser {
             }
         }
 
-        let keep = self.rows.get(self.list.cursor()).map(|r| r.path.clone());
+        let keep = self.rows.get(self.table.cursor()).map(|r| r.path.clone());
         self.rows.clear();
         let root = self.root.clone();
         self.build(&root, 0);
-        self.list.set_len(self.rows.len());
+        self.table.set_len(self.rows.len());
         if let Some(path) = keep
             && let Some(i) = self.rows.iter().position(|r| r.path == path)
         {
-            self.list.set_cursor(i);
+            self.table.set_cursor(i);
         }
     }
 
@@ -276,7 +276,7 @@ impl Browser {
         }
         self.refresh();
         if let Some(i) = self.rows.iter().position(|r| r.path == path) {
-            self.list.set_cursor(i);
+            self.table.set_cursor(i);
         }
     }
 
@@ -286,7 +286,7 @@ impl Browser {
         self.root = dir;
         self.expanded.clear();
         self.marked.clear();
-        self.list.reset();
+        self.table.reset();
         self.rebuild();
     }
 
@@ -310,7 +310,7 @@ impl Browser {
     pub fn wanted_width(&self, cx: &ui::Context) -> u16 {
         let chrome = 100 - Pane::new().inner(cx, Rect::new(0, 0, 100, 10)).width;
         let longest = self
-            .list
+            .table
             .shown()
             .iter()
             .filter_map(|&i| self.rows.get(i))
@@ -322,12 +322,12 @@ impl Browser {
 
     /// Path under the cursor.
     pub fn current(&self) -> Option<&Path> {
-        self.rows.get(self.list.cursor()).map(|r| r.path.as_path())
+        self.rows.get(self.table.cursor()).map(|r| r.path.as_path())
     }
 
     /// Open or close the folder under the cursor (`open` forces a state, `None` flips it).
     fn toggle(&mut self, open: Option<bool>) {
-        let Some(row) = self.rows.get(self.list.cursor()) else { return };
+        let Some(row) = self.rows.get(self.table.cursor()) else { return };
         if !row.is_dir {
             return;
         }
@@ -343,19 +343,19 @@ impl Browser {
 
     /// `h`: collapse an open folder, otherwise go to the parent folder's row.
     fn left(&mut self) {
-        let Some(row) = self.rows.get(self.list.cursor()) else { return };
+        let Some(row) = self.rows.get(self.table.cursor()) else { return };
         if row.is_dir && self.expanded.contains(&row.path) {
             self.toggle(Some(false));
         } else if let Some(parent) = row.path.parent()
             && let Some(i) = self.rows.iter().position(|r| r.path == parent)
         {
-            self.list.set_cursor(i);
+            self.table.set_cursor(i);
         }
     }
 
     /// Where `a` and `p` put things: the folder under the cursor, else its parent.
     fn target_dir(&self) -> PathBuf {
-        match self.rows.get(self.list.cursor()) {
+        match self.rows.get(self.table.cursor()) {
             Some(r) if r.is_dir => r.path.clone(),
             Some(r) => r.path.parent().map(Path::to_path_buf).unwrap_or_else(|| self.root.clone()),
             None => self.root.clone(),
@@ -577,10 +577,10 @@ impl Browser {
     /// Create the file or folder typed in the new prompt and move the cursor onto it.
     fn create(&mut self, dir: &Path, name: &str) -> Outcome {
         match ops::create(dir, name) {
-            Ok((path, is_dir)) => {
+            Ok((path, kind)) => {
                 self.show_message(format!("created {}", name.trim_end_matches('/')), false);
                 self.reveal(&path);
-                Outcome::Created(path, is_dir)
+                Outcome::Created { path, kind }
             }
             Err(e) => {
                 self.show_message(e.to_string(), true);
@@ -599,7 +599,7 @@ impl Browser {
                 self.marked.clear();
                 self.show_message(format!("renamed to {name}"), false);
                 self.reveal(&to);
-                Outcome::Moved(vec![(from.to_path_buf(), to)])
+                Outcome::Moved(vec![Move { from: from.to_path_buf(), to }])
             }
             Err(e) => {
                 self.show_message(e.to_string(), true);
@@ -655,18 +655,18 @@ impl Browser {
 /// The rows are what the shared movement walks.
 impl ui::core::Navigable for Browser {
     fn move_by(&mut self, delta: isize) {
-        self.list.move_by(delta);
+        self.table.move_by(delta);
     }
 
     fn page_row_count(&self) -> usize {
-        self.list.page_row_count()
+        self.table.page_row_count()
     }
 
     fn move_to_top(&mut self) {
-        self.list.move_to_top();
+        self.table.move_to_top();
     }
 
     fn move_to_bottom(&mut self) {
-        self.list.move_to_bottom();
+        self.table.move_to_bottom();
     }
 }

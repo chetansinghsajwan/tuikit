@@ -14,10 +14,10 @@ fn dir(name: &str) -> PathBuf {
 #[test]
 fn create_makes_files_and_folders_and_parents_and_refuses_bad_names() {
     let d = dir("create");
-    let (f, is_dir) = create(&d, "new.txt").unwrap();
-    assert!(f.is_file() && !is_dir);
-    let (sub, is_dir) = create(&d, "a/b/").unwrap();
-    assert!(sub.is_dir() && is_dir);
+    let (f, kind) = create(&d, "new.txt").unwrap();
+    assert!(f.is_file() && kind == ItemKind::File);
+    let (sub, kind) = create(&d, "a/b/").unwrap();
+    assert!(sub.is_dir() && kind == ItemKind::Folder);
     let (nested, _) = create(&d, "x/y/z.rs").unwrap();
     assert!(nested.is_file());
     assert_eq!(create(&d, "new.txt").unwrap_err().kind(), io::ErrorKind::AlreadyExists);

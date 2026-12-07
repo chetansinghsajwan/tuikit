@@ -33,7 +33,7 @@ impl Browser {
         }
         let mut running = self.dir_sizes.values().filter(|d| !d.state().1).count();
         let visible: Vec<PathBuf> = self
-            .list
+            .table
             .shown()
             .iter()
             .filter_map(|&i| self.rows.get(i))
@@ -53,7 +53,7 @@ impl Browser {
 
     /// The folder sizes of the visible rows and how far each count is.
     pub(super) fn size_signature(&self) -> Vec<(PathBuf, (u64, bool))> {
-        self.list
+        self.table
             .shown()
             .iter()
             .filter_map(|&i| self.rows.get(i))
@@ -166,7 +166,7 @@ impl Browser {
 
         // The list is taken out so the rows can read the browser while it scrolls. The folders above the
         // top row stay pinned at the top while scrolling (the table's tree), so the path is never lost.
-        let mut list = std::mem::take(&mut self.list);
+        let mut list = std::mem::take(&mut self.table);
         let sizes = &self.dir_sizes;
         let row = |i: usize| {
             let row = &self.rows[i];
@@ -236,7 +236,7 @@ impl Browser {
             .focused(focused)
             .tree(|i| usize::from(self.rows[i].depth))
             .render(cx, inner, buf);
-        self.list = list;
+        self.table = list;
         // The rows on screen are known now; their folder sizes start counting.
         self.count_visible_dirs();
         self.sizes_shown = self.size_signature();

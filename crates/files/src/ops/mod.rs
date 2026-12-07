@@ -22,9 +22,16 @@ fn check_relative(name: &str) -> io::Result<&Path> {
     Ok(p)
 }
 
+/// Whether a path is a file or a folder.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ItemKind {
+    File,
+    Folder,
+}
+
 /// Create `name` inside `dir`: a file, or a folder when `name` ends with `/`.
-/// Missing parent folders are created. Returns the new path and whether it is a folder.
-pub fn create(dir: &Path, name: &str) -> io::Result<(PathBuf, bool)> {
+/// Missing parent folders are created. Returns the new path and what it is.
+pub fn create(dir: &Path, name: &str) -> io::Result<(PathBuf, ItemKind)> {
     let rel_path = check_relative(name)?;
     let path = dir.join(rel_path);
     if path.symlink_metadata().is_ok() {
@@ -33,16 +40,16 @@ pub fn create(dir: &Path, name: &str) -> io::Result<(PathBuf, bool)> {
             format!("{} already exists", rel_path.display()),
         ));
     }
-    let is_dir = name.ends_with('/');
-    if is_dir {
+    if name.ends_with('/') {
         std::fs::create_dir_all(&path)?;
-    } else {
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::OpenOptions::new().write(true).create_new(true).open(&path)?;
+        return Ok((path, ItemKind::Folder));
     }
-    Ok((path, is_dir))
+
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::OpenOptions::new().write(true).create_new(true).open(&path)?;
+    Ok((path, ItemKind::File))
 }
 
 /// Rename `from` to `name` inside `from`'s folder (`name` may contain

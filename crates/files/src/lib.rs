@@ -17,4 +17,5 @@ pub mod ops;
 /// The browser itself: tree state, key handling and drawing.
 mod browser;
 
-pub use browser::{Browser, BrowserOptions, Columns, Outcome, Search};
+pub use browser::{Browser, BrowserOptions, Columns, Move, Outcome, Search};
+pub use ops::ItemKind;
