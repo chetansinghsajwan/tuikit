@@ -14,10 +14,10 @@ pub const STASH: Icon = Icon { glyph: "", color: Some(rgb(0x6d8086)) };
 pub const SUBMODULE: Icon = Icon { glyph: "", color: Some(rgb(0x59c2ff)) };
 pub const GIT: Icon = Icon { glyph: "", color: Some(rgb(0xf54d27)) };
 pub const DIAGNOSTICS: Icon = Icon { glyph: "", color: Some(rgb(0xffc107)) };
-pub const DIR: Icon = Icon { glyph: "", color: Some(rgb(0x03a9f4)) };
-pub const DIR_OPEN: Icon = Icon { glyph: "", color: Some(rgb(0x03a9f4)) };
+pub const DIR: Icon = Icon { glyph: "", color: Some(rgb(0x03a9f4)) };
+pub const DIR_OPEN: Icon = Icon { glyph: "", color: Some(rgb(0x03a9f4)) };
 pub const EXEC: Icon = Icon { glyph: "", color: Some(rgb(0x8bc34a)) };
-pub const FILE: Icon = Icon { glyph: "", color: Some(rgb(0xffffff)) };
+pub const FILE: Icon = Icon { glyph: "", color: Some(rgb(0xffffff)) };
 
 /// Icons by folder name (lowercase, sorted for binary search): `(name, glyph, rgb color)`.
 pub static DIRS: &[(&str, &str, u32)] = &[
@@ -264,6 +264,7 @@ pub static EXTS: &[(&str, &str, u32)] = &[
     ("aac", "", 0x00afff),
     ("ada", "", 0x599eff),
     ("adb", "", 0x599eff),
+    ("adoc", "", 0xffffff),
     ("ads", "", 0xa074c4),
     ("ai", "", 0xcbcb41),
     ("aif", "", 0x00afff),
@@ -609,6 +610,8 @@ pub static EXTS: &[(&str, &str, u32)] = &[
     ("rproj", "󰗆", 0x358a5b),
     ("rs", "", 0xdea584),
     ("rss", "", 0xfb9d3b),
+    ("rst", "", 0xffffff),
+    ("rtf", "", 0xffffff),
     ("s", "", 0x0071c5),
     ("sass", "", 0xf55385),
     ("sbt", "", 0xcc3e44),
@@ -677,6 +680,7 @@ pub static EXTS: &[(&str, &str, u32)] = &[
     ("test.ts", "", 0x519aba),
     ("test.tsx", "", 0x1354bf),
     ("tex", "", 0x3d6117),
+    ("text", "", 0xffffff),
     ("tf", "", 0x5f43e9),
     ("tfvars", "", 0x5f43e9),
     ("tgz", "", 0xeca517),
@@ -688,6 +692,7 @@ pub static EXTS: &[(&str, &str, u32)] = &[
     ("ts", "", 0x519aba),
     ("tscn", "", 0x6d8086),
     ("tsconfig", "", 0xff8700),
+    ("tsv", "", 0xffffff),
     ("tsx", "", 0x1354bf),
     ("ttf", "", 0xececec),
     ("twig", "", 0x8dc149),
@@ -706,6 +711,7 @@ pub static EXTS: &[(&str, &str, u32)] = &[
     ("vim", "", 0x019833),
     ("vsh", "", 0x5d87bf),
     ("vsix", "", 0x854cc7),
+    ("vtt", "", 0xffffff),
     ("vue", "", 0x8dc149),
     ("wasm", "", 0x5c4cdb),
     ("wav", "", 0x00afff),
