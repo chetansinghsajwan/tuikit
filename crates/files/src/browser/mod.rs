@@ -234,6 +234,7 @@ impl Browser {
                 size: e.metadata().map(|m| m.len()).unwrap_or(0),
                 modified: e.metadata().ok().and_then(|m| m.modified().ok()),
                 mode: e.metadata().map(|m| meta::mode_of(&m)).unwrap_or(0),
+                owner: e.metadata().map(|m| meta::owner_of(&m)).unwrap_or_default(),
                 path: e.into_path(),
                 depth: 0,
             })

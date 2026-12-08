@@ -47,7 +47,7 @@ impl Default for BrowserOptions {
 pub enum Columns {
     Off,
 
-    /// Permissions, size and modified time (the standalone app's default).
+    /// Permissions, owner, size and modified time (the standalone app's default).
     Full,
 
     /// Size (folders are counted in the background) and modified time.
@@ -72,7 +72,7 @@ impl Columns {
     pub(super) fn label(self) -> &'static str {
         match self {
             Columns::Off => "columns off",
-            Columns::Full => "permissions, size and time",
+            Columns::Full => "permissions, owner, size and time",
             Columns::SizeTime => "size and time",
             Columns::PermTime => "permissions and time",
         }
@@ -166,6 +166,9 @@ pub(super) struct Row {
     pub(super) size: u64,
     pub(super) modified: Option<std::time::SystemTime>,
     pub(super) mode: u32,
+
+    /// The name of the user who owns it (empty off Unix).
+    pub(super) owner: String,
 
     /// Git ignores it (only set while ignored files are shown).
     pub(super) ignored: bool,

@@ -782,3 +782,47 @@ fn open_with_lists_the_openers_and_the_last_row_asks_for_a_command() {
     );
     assert!(!p.is_busy());
 }
+
+#[cfg(unix)]
+#[test]
+fn the_full_layout_shows_the_owner_beside_the_permissions() {
+    let _ = config::init_default();
+    let d = tree("owner-column");
+    // A long login is cut the way the column cuts it.
+    let owner = ui::text::fit(&meta::owner_of(&std::fs::metadata(&d).unwrap()), 16);
+    let mut p = Browser::new(
+        &d,
+        BrowserOptions {
+            hidden: false,
+            git: false,
+            columns: Columns::Full,
+            bookmarks: None,
+            background_bytes: None,
+            leader: "space".into(),
+            commands: keymap::Commands::default(),
+        },
+    );
+    let area = Rect::new(0, 0, 90, 8);
+    let draw = |p: &mut Browser| {
+        let mut buf = Buffer::empty(area);
+        p.render(area, &mut buf, &ui::Context::new(&Theme::default()), true);
+        (0..8)
+            .map(|y| (0..90).map(|x| buf[(x, y)].symbol().to_string()).collect::<String>())
+            .collect::<Vec<_>>()
+    };
+
+    let text = draw(&mut p);
+    assert!(
+        text.iter().any(|l| l.contains("src") && l.contains("rwx") && l.contains(&owner)),
+        "{owner}: {text:?}"
+    );
+
+    // The layouts without the owner column do not show it.
+    leader(&mut p, "vc");
+    leader(&mut p, "vc");
+    let text = draw(&mut p);
+    assert!(
+        text.iter().any(|l| l.contains("src") && l.contains("rwx") && !l.contains(&owner)),
+        "{owner}: {text:?}"
+    );
+}

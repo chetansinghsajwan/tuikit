@@ -5806,6 +5806,7 @@ dependencies = [
  "infer",
  "log",
  "mime_guess",
+ "nix 0.31.3",
  "ratatui",
  "trash",
  "tui-input",
@@ -5815,6 +5816,7 @@ dependencies = [
  "tuikit-pv",
  "tuikit-ui",
  "tuikit-utils",
+ "unicode-width",
 ]
 
 [[package]]

@@ -394,7 +394,7 @@ fn extra_of(path: &Path, mime: &str) -> Option<(&'static str, String)> {
 fn unix(m: &fs::Metadata) -> (Option<String>, Option<String>, Option<u64>) {
     use std::os::unix::fs::MetadataExt;
     let p = perm_string(mode_of(m));
-    let owner = format!("{}:{}", name_for("/etc/passwd", m.uid()), name_for("/etc/group", m.gid()));
+    let owner = format!("{}:{}", user_name(m.uid()), group_name(m.gid()));
     (Some(p), Some(owner), Some(m.nlink()))
 }
 
@@ -404,19 +404,59 @@ fn unix(_: &fs::Metadata) -> (Option<String>, Option<String>, Option<u64>) {
     (None, None, None)
 }
 
-/// The name for an id in `/etc/passwd` or `/etc/group`, else the number.
+/// The name of the user with id `uid`, else the number. Asked of the system (so a directory
+/// service resolves it too, as on macOS) and remembered: a folder of files has few owners.
 #[cfg(unix)]
-fn name_for(file: &str, id: u32) -> String {
-    fs::read_to_string(file)
-        .ok()
-        .and_then(|t| {
-            t.lines().find_map(|l| {
-                let mut f = l.split(':');
-                let (name, _, n) = (f.next()?, f.next()?, f.next()?);
-                (n.parse::<u32>().ok()? == id).then(|| name.to_string())
-            })
+fn user_name(uid: u32) -> String {
+    use nix::unistd::{Uid, User};
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+
+    static KNOWN: OnceLock<Mutex<HashMap<u32, String>>> = OnceLock::new();
+    let mut known = KNOWN.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner());
+
+    known
+        .entry(uid)
+        .or_insert_with(|| match User::from_uid(Uid::from_raw(uid)) {
+            Ok(Some(user)) => user.name,
+            // A user the system does not know (a deleted account, a container's id): the number.
+            Ok(None) => uid.to_string(),
+            Err(e) => {
+                log::warn!("cannot look up user {uid}: {e}");
+                uid.to_string()
+            }
         })
-        .unwrap_or_else(|| id.to_string())
+        .clone()
+}
+
+/// The name of the group with id `gid`, else the number (asked of the system, as `user_name`).
+#[cfg(unix)]
+fn group_name(gid: u32) -> String {
+    use nix::unistd::{Gid, Group};
+
+    match Group::from_gid(Gid::from_raw(gid)) {
+        Ok(Some(group)) => group.name,
+        Ok(None) => gid.to_string(),
+        Err(e) => {
+            log::warn!("cannot look up group {gid}: {e}");
+            gid.to_string()
+        }
+    }
+}
+
+/// The name of the user who owns the path (empty off Unix, where there is no such thing).
+pub fn owner_of(m: &fs::Metadata) -> String {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        user_name(m.uid())
+    }
+
+    #[cfg(not(unix))]
+    {
+        let _ = m;
+        String::new()
+    }
 }
 
 #[cfg(test)]

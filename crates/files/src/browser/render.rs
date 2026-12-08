@@ -1,6 +1,10 @@
 //! Drawing, and what drawing needs: git signs, folder counts, the footer.
 
 use super::*;
+use unicode_width::UnicodeWidthStr;
+
+/// The most cells the owner column takes; a longer name is cut with `…`.
+const OWNER_MAX_WIDTH: usize = 16;
 
 /// The fewest cells a name keeps before the size and time columns drop, so a sidebar shows names only.
 const NAME_BEFORE_COLUMNS: u16 = 20;
@@ -173,6 +177,10 @@ impl Browser {
         // top row stay pinned at the top while scrolling (the table's tree), so the path is never lost.
         let mut list = std::mem::take(&mut self.table);
         let sizes = &self.dir_sizes;
+
+        // Every row's owner is padded to the widest one on screen, so the column lines up.
+        let owner_width =
+            self.rows.iter().map(|r| r.owner.width()).max().unwrap_or(0).min(OWNER_MAX_WIDTH);
         let row = |i: usize| {
             let row = &self.rows[i];
             let git = self.git_state(row);
@@ -191,6 +199,11 @@ impl Browser {
                 if matches!(mode, Columns::Full | Columns::PermTime) {
                     trailing.extend(meta::perm_spans(cx, &meta::perm_string(row.mode), false));
                     trailing.push(Span::styled(" ", muted));
+                }
+                if mode == Columns::Full && owner_width > 0 {
+                    let owner = ui::text::fit(&row.owner, owner_width);
+                    let pad = owner_width.saturating_sub(owner.width());
+                    trailing.push(Span::styled(format!("{owner}{} ", " ".repeat(pad)), muted));
                 }
                 let mut text = String::new();
                 if matches!(mode, Columns::Full | Columns::SizeTime) {
